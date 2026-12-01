@@ -58,7 +58,7 @@ Forge, and NeoForge. Source is written for 26.x; older lines are handled by `//?
 - **Version-specific code in `common/`.** Non-active nodes run `common/` through Stonecutter (`stonecutterProcessCommon`), so shared code uses the same `//? if >=26.3 {` blocks as the loader `src/` trees. Keep the files in the vcsVersion state, and never put a `*/` inside a disabled block. Datapack files whose format differs by version go in `common/src/main/resources-<mc>/`, which is merged over `common/src/main/resources` for every node at or above `<mc>` (`mergeCommonResources`).
 
 Stonecutter's real root script is `stonecutter.gradle.kts`; every build script is Kotlin DSL
-(`settings.gradle.kts` and each loader's `build.gradle.kts`, no root build script). Shared code/resources live under `common/`;
+(`settings.gradle.kts` and each loader's `build.gradle.kts`; the root `build.gradle.kts` is inert and exists only so Dependabot finds the Gradle project). Shared code/resources live under `common/`;
 loader nodes are `:<loader>:<mc>`. Resources are hand-authored; there is no datagen.
 
 Before handoff run:
