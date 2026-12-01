@@ -9,6 +9,12 @@
 - NeoForge builds for Minecraft 1.20.2 and 1.20.3. Minecraft 1.20.3 uses NeoForge 20.3.8-beta.
   These were listed under 0.8.1 but missed that release.
 
+### Changed
+
+- Build: every Gradle script is now Kotlin DSL (`settings.gradle.kts`, `stonecutter.gradle.kts` and each loader's
+  `build.gradle.kts`). The conversion is one to one: the jars, their contents and the build tasks are unchanged. The
+  unused root `build.gradle` is gone.
+
 ## [0.8.1]
 
 ### Added

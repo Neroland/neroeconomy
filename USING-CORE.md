@@ -5,7 +5,7 @@ artifact — there is no Core source checkout, submodule, or pinned git ref in t
 
 ## Where the artifact comes from
 
-`stonecutter.gradle` adds two repositories to every loader node, in this order:
+`stonecutter.gradle.kts` adds two repositories to every loader node, in this order:
 
 1. **`mavenLocal()`** — for local development. Run `./gradlew publishToMavenLocal` in the Core repo
    and this build picks it up first, so you can iterate on Core and NeroEconomy together.

@@ -16,7 +16,7 @@ Core Link module. Faction wallets remain deferred.
 Mod id: `neroeconomy`. Package: `za.co.neroland.neroeconomy`. Mojang mappings, Minecraft
 1.21.1, 1.21.4, 1.21.5, 1.21.8, 1.21.10, 1.21.11 (Java 21) and 26.1.2, 26.2, 26.3 (Java 25) on Fabric,
 Forge, and NeoForge. Source is written for 26.x; older lines are handled by `//?` blocks and the
-`legacyRenames` list in `stonecutter.gradle`.
+`legacyRenames` list in `stonecutter.gradle.kts`.
 
 ## Non-negotiable rules
 
@@ -57,7 +57,8 @@ Forge, and NeoForge. Source is written for 26.x; older lines are handled by `//?
 
 - **Version-specific code in `common/`.** Non-active nodes run `common/` through Stonecutter (`stonecutterProcessCommon`), so shared code uses the same `//? if >=26.3 {` blocks as the loader `src/` trees. Keep the files in the vcsVersion state, and never put a `*/` inside a disabled block. Datapack files whose format differs by version go in `common/src/main/resources-<mc>/`, which is merged over `common/src/main/resources` for every node at or above `<mc>` (`mergeCommonResources`).
 
-Stonecutter's real root script is `stonecutter.gradle`. Shared code/resources live under `common/`;
+Stonecutter's real root script is `stonecutter.gradle.kts`; every build script is Kotlin DSL
+(`settings.gradle.kts` and each loader's `build.gradle.kts`, no root build script). Shared code/resources live under `common/`;
 loader nodes are `:<loader>:<mc>`. Resources are hand-authored; there is no datagen.
 
 Before handoff run:
