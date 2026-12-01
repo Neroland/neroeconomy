@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Build: a comment-only root `build.gradle.kts` is back so Dependabot's Gradle updates work again; Gradle never
+  evaluates it.
+
 ## [0.8.2]
 
 ### Added
