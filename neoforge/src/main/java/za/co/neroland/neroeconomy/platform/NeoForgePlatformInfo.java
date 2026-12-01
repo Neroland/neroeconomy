@@ -38,7 +38,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
-//? if >=26.1 {
+//? if >=26.1.2 {
 import net.neoforged.neoforge.event.level.block.BreakBlockEvent;
 //?} else {
 /*import net.neoforged.neoforge.event.level.BlockEvent;
@@ -137,7 +137,7 @@ public final class NeoForgePlatformInfo implements PlatformInfo {
                 BountyHooks.entityKilled(event.getEntity(), event.getSource()));
         // Shop-break protection is otherwise Fabric-only. 26.x moved the break event out of
         // BlockEvent into event.level.block.BreakBlockEvent (ICancellableEvent).
-        //? if >=26.1 {
+        //? if >=26.1.2 {
         NeoForge.EVENT_BUS.addListener((BreakBlockEvent event) -> {
         //?} else {
         /*NeoForge.EVENT_BUS.addListener((BlockEvent.BreakEvent event) -> {

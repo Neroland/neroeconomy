@@ -156,7 +156,7 @@ val generateModMetadata = tasks.register<ProcessResources>("generateModMetadata"
         // Java the cell's classes are compiled for: 21 on 1.21.x, 25 on 26.x.
         "java_version" to project.extra["javaRelease"],
         "nerolandcore_version" to nerolandcoreVersion,
-        "access_widener" to (if (mc == "26.1.2") "\"accessWidener\": \"neroeconomy.accesswidener\"," else ""),
+        "access_widener" to (if (mc in listOf("26.1", "26.1.1", "26.1.2")) "\"accessWidener\": \"neroeconomy.accesswidener\"," else ""),
     )
     inputs.properties(props)
     expand(props)
@@ -179,9 +179,9 @@ tasks.named<Jar>("jar") {
 }
 
 loom.apply {
-    // BlockEntityType's constructor is private only in 26.1.2. Keep the widening out of 26.2's
+    // BlockEntityType's constructor is private only in 26.1-26.1.2. Keep the widening out of 26.2's
     // manifest and Loom transform so the cell does not retain obsolete privileged access.
-    if (mc == "26.1.2") {
+    if (mc in listOf("26.1", "26.1.1", "26.1.2")) {
         accessWidenerPath.set(file("$branchDir/src/main/resources/neroeconomy.accesswidener"))
     }
 
