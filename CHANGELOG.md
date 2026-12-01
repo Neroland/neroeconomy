@@ -2,12 +2,18 @@
 
 ## [Unreleased]
 
+## [0.8.2]
+
+### Added
+
+- NeoForge builds for Minecraft 1.20.2 and 1.20.3. Minecraft 1.20.3 uses NeoForge 20.3.8-beta.
+  These were listed under 0.8.1 but missed that release.
+
 ## [0.8.1]
 
 ### Added
 
-- Native NeoForge builds for Minecraft 1.20.2, 1.20.3 and 1.20.5. Minecraft 1.20.3 and 1.20.5
-  use NeoForge 20.3.8-beta and 20.5.21-beta, respectively.
+- Native NeoForge build for Minecraft 1.20.5, using NeoForge 20.5.21-beta.
 
 ### Changed
 
