@@ -15,6 +15,3 @@ minecraft.accessTransformers.from(rootProject.file("common/src/main/resources/ME
 
 // Benchmarks (tagged 'benchmark') run only when asked for: gradlew <node>:test -Pbenchmarks
 tasks.named<Test>("test") { useJUnitPlatform { if (!project.hasProperty("benchmarks")) excludeTags("benchmark") } }
-
-// NeroEconomy ships no mixins, so the legacy jar manifest names none.
-tasks.named<Jar>("jar") { manifest.attributes.remove("MixinConfigs") }
