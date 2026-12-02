@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-02
+
+### Changed
+
+- Build: the Gradle scripts now apply the shared Neroland convention plugins (`za.co.neroland.*` from
+  neroland-gradle) and keep only what NeroEconomy does differently. The NeoForge and Fabric jars are unchanged.
+
+### Fixed
+
+- Forge: the `forge` dependency in `mods.toml` is floored at the Forge build the jar compiles against, instead of
+  the major version only.
+- Forge: the bundled Sentry SDK is 8.64.0, the version the code compiles against (was 8.45.0).
+
 ## [0.9.0]
 
 ### Added
