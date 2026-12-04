@@ -2,8 +2,6 @@
 
 ## [Unreleased]
 
-## [0.11.0] - 2026-12-04
-
 ### Added
 
 - Create compatibility (data only): the Player Shop and the Auto-Trader are in Create's `create:non_movable` block

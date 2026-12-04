@@ -1,6 +1,6 @@
 # Create Compatibility
 
-Since 0.11.0, NeroEconomy ships optional data for [Create](https://github.com/Creators-of-Create/Create): a block tag
+NeroEconomy ships optional data for [Create](https://github.com/Creators-of-Create/Create): a block tag
 that tells Create's contraptions (mechanical pistons, bearings, gantries, rope pulleys, carts and the like) which
 NeroEconomy blocks they must leave where they are.
 
