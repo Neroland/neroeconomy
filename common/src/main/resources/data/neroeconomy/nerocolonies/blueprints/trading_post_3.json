@@ -1,0 +1,97 @@
+{
+  "name": "blueprint.neroeconomy.trading_post_3",
+  "category": "civic",
+  "stage": "growing",
+  "priority": 53,
+  "max": 1,
+  "level": 3,
+  "capacity": {"housing": 0, "storage": 0, "jobs": 0},
+  "palette": {
+    "#": "neroeconomy:bank_terminal[facing=south]",
+    "A": "neroeconomy:exchange_terminal[facing=south]",
+    "B": "neroeconomy:market_board[facing=south]",
+    "C": "neroeconomy:merchant_stall[facing=south]",
+    "D": "neroeconomy:trading_terminal[facing=south]",
+    "E": "nerolandcore:nero_alloy_block",
+    "F": "nerolandcore:plasma_glass_block",
+    "G": "nerolandcore:starsteel_block",
+    "H": "nerolandcore:void_crystal_block",
+    "_": "minecraft:air"
+  },
+  "layers": [
+    [
+      "GGGGGGGGGGGGG",
+      "GGGGGGGGGGGGG",
+      "GGGGGGGHGGGGG",
+      "GGHGGGGGGGGGG",
+      "GGGGGGGGGGGGG",
+      "GGGGGGGGGGGGG",
+      "GGGGHGGGGHGGG",
+      "GGGGGGGGGGGGG",
+      "GGGGGGGGGGGGG",
+      "GGHGGGHGGGGGG",
+      "GGGGGGGGGGGGG"
+    ],
+    [
+      "GEEEEEEEEEEEG",
+      "E___________E",
+      "E___________E",
+      "E___________E",
+      "E___________E",
+      "EA_C_D_B_#_CE",
+      "E___________E",
+      "E___________E",
+      "E___________E",
+      "E___________E",
+      "GEEEE___EEEEG"
+    ],
+    [
+      "GEFEFEFEFEFEG",
+      "E___________E",
+      "F___________F",
+      "E___________E",
+      "F___________F",
+      "E___________E",
+      "F___________F",
+      "E___________E",
+      "F___________F",
+      "E___________E",
+      "GEEEE___EEEEG"
+    ],
+    [
+      "GEEEEEEEEEEEG",
+      "E___________E",
+      "E___________E",
+      "E___________E",
+      "E___________E",
+      "E___________E",
+      "E___________E",
+      "E___________E",
+      "E___________E",
+      "E___________E",
+      "GEEEEEEEEEEEG"
+    ],
+    [
+      "GGGGGGGGGGGGG",
+      "GEEEEEEEEEEEG",
+      "GEEEEEEEEEEEG",
+      "GEEEEEEEEEEEG",
+      "GEEEEEEEEEEEG",
+      "GFFFFFFFFFFFG",
+      "GEEEEEEEEEEEG",
+      "GEEEEEEEEEEEG",
+      "GEEEEEEEEEEEG",
+      "GEEEEEEEEEEEG",
+      "GGGGGGGGGGGGG"
+    ]
+  ],
+  "materials": [
+    {"item": "nerolandcore:starsteel_block", "count": 87},
+    {"item": "nerolandcore:nero_alloy_block", "count": 86},
+    {"item": "nerolandcore:plasma_glass_block", "count": 24},
+    {"item": "nerolandcore:void_crystal_block", "count": 6},
+    {"item": "neroeconomy:exchange_terminal", "count": 1},
+    {"item": "neroeconomy:merchant_stall", "count": 1}
+  ],
+  "rotate": true
+}

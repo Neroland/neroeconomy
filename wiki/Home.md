@@ -25,6 +25,7 @@ in the repository lists what each version changed.
 - [Bounties and auctions](Bounties-and-Auctions.md)
 - [Credit Chip](Credit-Chip.md)
 - [Demos and the Trader's Handbook](Demos-and-Handbook.md)
+- [Colony Trading Post](Colony-Trading-Post.md): a NeroColonies building that sells a colony's exports
 
 ## How it works
 
