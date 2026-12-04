@@ -4,8 +4,6 @@
 
 ## [0.10.0] - 2026-12-04
 
-Built on the 26.3 cells and NeoForge 1.21.1 with the tests and `ecjCheck` green; not run in a game client.
-
 ### Added
 
 - The **Trading Post** for NeroColonies: three blueprint levels of a market hall
