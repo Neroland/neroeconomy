@@ -5,7 +5,7 @@ build in three levels. While a colony has a finished Trading Post, it sells its 
 few colony cycles, so its owner no longer has to walk to the colony beacon and press **Sell**.
 
 The Trading Post is **data only**. It adds no new block, item or recipe to NeroEconomy, and NeroEconomy does
-not depend on NeroColonies: without NeroColonies 0.24.0 or newer the files are simply never read.
+not depend on NeroColonies: without NeroColonies 1.0.0 or newer the files are simply never read.
 
 ## The building
 

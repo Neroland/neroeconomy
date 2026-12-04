@@ -6,9 +6,9 @@ Run from the repository root:
     python3 tools/gen_colony_blueprints.py           # write the JSON, then check it
     python3 tools/gen_colony_blueprints.py --check   # check the shipped JSON only (fails on drift)
 
-NeroColonies (0.18+) builds blueprints another mod ships under ``data/<modid>/nerocolonies/blueprints/``.
+NeroColonies (1.0.0+) builds blueprints another mod ships under ``data/<modid>/nerocolonies/blueprints/``.
 NeroEconomy ships one chain there, the Trading Post, levels I to III, and an export sales file
-(``data/neroeconomy/nerocolonies/export_sales/trading_post.json``, NeroColonies 0.24+) that makes a colony with a
+(``data/neroeconomy/nerocolonies/export_sales/trading_post.json``, NeroColonies 1.0.0+) that makes a colony with a
 finished Trading Post sell its export buffer on its own, through the colony beacon's own sale. Both are data only:
 NeroEconomy never depends on NeroColonies, and nothing here gates a NeroEconomy block, recipe or item.
 
