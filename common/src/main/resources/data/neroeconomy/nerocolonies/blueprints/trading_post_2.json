@@ -1,0 +1,87 @@
+{
+  "name": "blueprint.neroeconomy.trading_post_2",
+  "category": "civic",
+  "stage": "growing",
+  "priority": 52,
+  "max": 1,
+  "level": 2,
+  "upgrade_to": "neroeconomy:trading_post_3",
+  "capacity": {"housing": 0, "storage": 0, "jobs": 0},
+  "palette": {
+    "#": "neroeconomy:bank_terminal[facing=south]",
+    "A": "neroeconomy:market_board[facing=south]",
+    "B": "neroeconomy:merchant_stall[facing=south]",
+    "C": "neroeconomy:trading_terminal[facing=south]",
+    "D": "nerolandcore:nero_alloy_block",
+    "E": "nerolandcore:plasma_glass_block",
+    "F": "nerolandcore:starsteel_block",
+    "G": "nerolandcore:void_crystal_block",
+    "_": "minecraft:air"
+  },
+  "layers": [
+    [
+      "FFFFFFFFFFF",
+      "FFFFFFFFFFF",
+      "FFFFFGFFFFF",
+      "FFFFFFFFFFF",
+      "FFFFFFFFFFF",
+      "FFGFFFFGFFF",
+      "FFFFFFFFFFF",
+      "FFFFGFFFFFF",
+      "FFFFFFFFFFF"
+    ],
+    [
+      "FDDDDDDDDDF",
+      "D_________D",
+      "D_________D",
+      "D_B_C_A_#_D",
+      "D_________D",
+      "D_________D",
+      "D_________D",
+      "D_________D",
+      "FDDD___DDDF"
+    ],
+    [
+      "FDEDEDEDEDF",
+      "D_________D",
+      "E_________E",
+      "D_________D",
+      "E_________E",
+      "D_________D",
+      "E_________E",
+      "D_________D",
+      "FDDD___DDDF"
+    ],
+    [
+      "FDDDDDDDDDF",
+      "D_________D",
+      "D_________D",
+      "D_________D",
+      "D_________D",
+      "D_________D",
+      "D_________D",
+      "D_________D",
+      "FDDDDDDDDDF"
+    ],
+    [
+      "FFFFFFFFFFF",
+      "FDDDDDDDDDF",
+      "FDDDDDDDDDF",
+      "FDDDDDDDDDF",
+      "FEEEEEEEEEF",
+      "FDDDDDDDDDF",
+      "FDDDDDDDDDF",
+      "FDDDDDDDDDF",
+      "FFFFFFFFFFF"
+    ]
+  ],
+  "materials": [
+    {"item": "nerolandcore:starsteel_block", "count": 65},
+    {"item": "nerolandcore:nero_alloy_block", "count": 61},
+    {"item": "nerolandcore:plasma_glass_block", "count": 19},
+    {"item": "nerolandcore:void_crystal_block", "count": 4},
+    {"item": "neroeconomy:bank_terminal", "count": 1},
+    {"item": "neroeconomy:merchant_stall", "count": 1}
+  ],
+  "rotate": true
+}

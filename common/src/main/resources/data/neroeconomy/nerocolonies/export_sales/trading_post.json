@@ -1,0 +1,7 @@
+{
+  "buildings": [
+    {"building": "neroeconomy:trading_post_1", "items_per_sale": 32},
+    {"building": "neroeconomy:trading_post_2", "items_per_sale": 64},
+    {"building": "neroeconomy:trading_post_3", "items_per_sale": 128}
+  ]
+}
