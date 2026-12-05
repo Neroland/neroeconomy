@@ -1,9 +1,16 @@
 # Changelog
 
-## [Unreleased]
+## [0.11.0] - 2026-12-05
 
 ### Added
 
+- Marker cards on the "My shops" map layer (Neroland Core 1.27.0 map API): selecting one of your own shop markers in a
+  map mod that supports cards shows that shop's row of the Link module's `orders` section (base item name, stock
+  count, unit price), asked for as you. The card names the listing by the listing id the section already sends you,
+  never a position or a person, and offers no actions (every shop action moves value and needs a request id). Shops
+  with no listing, gallery demo shops and other players' listed shops carry no card. No new stored data.
+- Link module: the `orders` section takes an optional `listing` parameter that narrows its `shops` rows to one of the
+  requester's own listing ids (schema version unchanged).
 - Create compatibility (data only): the Player Shop and the Auto-Trader are in Create's `create:non_movable` block
   tag (`data/create/tags/block/non_movable.json`), so a Create contraption cannot move a block whose owner, listing
   and escrow are filed under its position. No dependency on Create; the tag is only read when Create is installed
@@ -11,7 +18,8 @@
 
 ### Changed
 
-- Dependencies: Neroland Core 1.26.4; NeoForge, Forge 26.3 and Fabric API patch updates on their Minecraft lines.
+- Dependencies: Neroland Core 1.27.0 (map marker cards); NeoForge, Forge 26.3 and Fabric API patch updates on their
+  Minecraft lines.
 
 ## [0.10.0] - 2026-12-04
 

@@ -57,4 +57,6 @@ When a shop owner's data is erased, the ownership record, the listing and its st
 shop block stays in the world without an owner, and anyone can break it. See
 [Privacy](Privacy-and-Erasure.md).
 
-**On maps.** With a map mod that reads Neroland Core's map registry, your own shops appear on your map as a "My shops" layer. Only you see them; other players' shops are never shown.
+**On maps.** With a map mod that reads Neroland Core's map registry, your own shops appear on your map as a "My shops" layer. Only you see them. Another player's shop appears on your map only if its owner turned on "List on maps" in the hub's Shop tab; that layer shows the shop's place and nothing about its owner.
+
+**Shop cards.** Select one of your own shop markers and a map mod that supports marker cards shows that shop's row from your `orders` summary: the item's base name, how many are in stock and the unit price, the same row the companion app shows you. The card asks the server as you, so it only ever shows your own shop. It offers no buttons: restocking, repricing and collecting earnings stay at the shop block, the hub and the app. A shop with nothing listed, a gallery demo shop and another player's listed shop have no card.

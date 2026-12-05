@@ -320,6 +320,11 @@ The full wire format, with a sample of every section and action, is in the NeroL
   `inGame` and `liveActions`. `stock_sell` with `structuredRefusal: true` returns a reduced-gain
   refusal as an ok result (`sold: false`, `payable`, `acceptParam`, `acceptValue`), accepted by
   sending the sale again with a new request id.
+- **`orders` with `listing=<listingId>`** (0.11.0) narrows the `shops` rows to that one listing, using
+  an id the section already sends the player in its own `shops` rows. Another player's id, a demo
+  shop's id or an unknown id narrows to no rows; anything that is not a listing id is ignored. The
+  rest of the section is unchanged, and the schema version stays 2. A map mod's "My shops" marker
+  card asks for exactly this.
 
 Schema 1 originally shipped keys that the companion app does not read. Each object now carries both
 the original keys and the keys the app reads. All times are wall-clock milliseconds since the Unix
