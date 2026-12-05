@@ -4,7 +4,7 @@ NeroEconomy supplies the persistent credits economy for Neroland servers: a ledg
 order book, shops, direct trade and offers, standing auto-trade rules, a private Vault, an exchange
 with companies and Savings Bonds, Merchant Houses that keep the market alive, jobs and auctions,
 and a companion app that can trade for you while you are offline. NeroEconomy requires Neroland Core
-1.24.0 or newer (below 2.0). Fabric supports Minecraft 1.20 through 1.20.6. Forge supports
+1.27.0 or newer (below 2.0). Fabric supports Minecraft 1.20 through 1.20.6. Forge supports
 1.20 through 1.20.4 and 1.20.6. NeoForge supports 1.20.2 through 1.20.6, using 20.3.8-beta
 for Minecraft 1.20.3 and 20.5.21-beta for Minecraft 1.20.5. Minecraft 1.21.1, 1.21.3, 1.21.4,
 1.21.5, 1.21.7–1.21.8, 1.21.9–1.21.10, 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2 and 26.3 are supported on
@@ -18,7 +18,7 @@ in the repository lists what each version changed.
 - [Vault](Vault.md)
 - [Trading](Trading.md): the order book, direct trade and offers
 - [Markets and terminals](Markets-and-Terminals.md)
-- [Player Shops](Player-Shops.md)
+- [Player Shops](Player-Shops.md): including your shops on a map, and their marker cards
 - [Auto-trading](Auto-Trading.md)
 - [Exchange and investing](Exchange-and-Investing.md)
 - [Contracts and delivery](Contracts-and-Delivery.md)

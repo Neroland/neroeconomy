@@ -116,6 +116,16 @@ final class LinkReads {
     // --- orders ------------------------------------------------------------------------------
 
     static LinkViews.Orders orders(MinecraftServer server, UUID player) {
+        return orders(server, player, "");
+    }
+
+    /**
+     * The {@code orders} section; with a non-empty {@code listingId} (from {@link #listingFilter}) its {@code shops}
+     * rows are narrowed to that one listing id. The rows are still only the requester's own, so a stranger's id,
+     * a demo row's id or an unknown id narrows to nothing. Every other part of the section is unchanged.
+     */
+    static LinkViews.Orders orders(MinecraftServer server, UUID player, String listingId) {
+        String only = listingId == null ? "" : listingId;
         EconomyStore store = EconomyStore.get(server);
         AccountId account = account(player);
         long now = now();
@@ -136,6 +146,7 @@ final class LinkReads {
         for (MarketListing listing : store.market().listingsOf(player)) {
             if (shops.size() >= LinkViews.MAX_ROWS) break;
             if (listing.source() != ListingSource.PLAYER_SHOP) continue;
+            if (!only.isEmpty() && !only.equals(listing.listingId().toString())) continue;
             ItemStack stock = listing.stock();
             boolean modified = !za.co.neroland.neroeconomy.market.MarketSavedData.pristine(stock);
             shops.add(new LinkViews.ShopRow(listing.listingId().toString(), new LinkViews.Goods(
@@ -150,6 +161,22 @@ final class LinkReads {
         return new LinkViews.Orders(sell, buy, shops, rules, EconomyConfig.MAX_RULES_PER_PLAYER.get(),
                 store.rules().valueToday(account, now), EconomyConfig.RULE_DAILY_VALUE_CAP.get(),
                 store.rules().pausedAll(account), wallNow());
+    }
+
+    /**
+     * The {@code listing} parameter of {@code orders} as a canonical (lower-case) listing id, or {@code ""} when it is
+     * absent or not a UUID, which means "every shop row", exactly as before the parameter existed.
+     */
+    static String listingFilter(String asked) {
+        if (asked == null) return "";
+        String value = asked.strip();
+        if (value.isEmpty() || value.length() > 36) return "";
+        try {
+            String canonical = UUID.fromString(value).toString();
+            return canonical.equalsIgnoreCase(value) ? canonical : "";
+        } catch (IllegalArgumentException notAnId) {
+            return "";
+        }
     }
 
     static LinkViews.RuleRow rule(TradeRule rule) {

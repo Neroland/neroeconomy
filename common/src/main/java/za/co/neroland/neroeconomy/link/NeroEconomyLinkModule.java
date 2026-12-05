@@ -48,7 +48,8 @@ import za.co.neroland.neroeconomy.vault.VaultStacks;
  * <p><b>Sections</b>, all scoped to the requesting player and bounded in size: {@code balance},
  * {@code transactions} ({@code cursor}, {@code limit}) and {@code market} ({@code q}, {@code page})
  * as in schema 1, and with {@code view=book} and {@code item} one item's order book as price
- * levels ({@link LinkViews#book}); {@code summary}, {@code orders}, {@code vault}, {@code stocks},
+ * levels ({@link LinkViews#book}); {@code summary}, {@code orders} ({@code listing}: one own listing id narrows
+ * its {@code shops} rows), {@code vault}, {@code stocks},
  * {@code portfolio}, {@code offers}, {@code jobs} ({@code view}: open, contracts, deliveries,
  * bounties or mine) and {@code auctions} ({@code view}: all or mine). Each read takes one token
  * from the player's {@code QUERY} budget; over budget, the last snapshot served for the same query
@@ -157,6 +158,9 @@ public final class NeroEconomyLinkModule implements LinkSnapshotProvider, LinkAc
             query = jobView(params.get("view"));
         } else if (AUCTIONS.equals(section)) {
             query = "mine".equals(params.get("view")) ? "mine" : "all";
+        } else if (ORDERS.equals(section)) {
+            // Optional: narrow the shops rows to one of the requester's own listing ids (a map marker card).
+            query = LinkReads.listingFilter(params.get("listing"));
         }
         String variant = variant(query, page, cursor, limit);
         if (!IntentGuard.withinBudget(player, RateLimiter.Budget.QUERY)) {
@@ -181,7 +185,7 @@ public final class NeroEconomyLinkModule implements LinkSnapshotProvider, LinkAc
     private static JsonObject schema2(MinecraftServer server, UUID player, String section, String view) {
         return switch (section) {
             case SUMMARY -> LinkViews.summary(LinkReads.summary(server, player));
-            case ORDERS -> LinkViews.orders(LinkReads.orders(server, player));
+            case ORDERS -> LinkViews.orders(LinkReads.orders(server, player, view));
             case VAULT -> LinkViews.vault(LinkReads.vault(server, player));
             case STOCKS -> LinkViews.stocks(LinkReads.stocks(server));
             case PORTFOLIO -> LinkViews.portfolio(LinkReads.portfolio(server, player));
