@@ -22,8 +22,8 @@ terminals go in it, never a Player Shop or an Auto-Trader. The sale is NeroColon
 no new block or item, nothing stored, and no Java or manifest dependency on NeroColonies.
 
 Mod id: `neroeconomy`. Package: `za.co.neroland.neroeconomy`. Mojang mappings, Minecraft
-1.21.1, 1.21.4, 1.21.5, 1.21.8, 1.21.10, 1.21.11 (Java 21) and 26.1.2, 26.2, 26.3 (Java 25) on Fabric,
-Forge, and NeoForge. Source is written for 26.x; older lines are handled by `//?` blocks and the
+1.20 through 26.4 (`mc_versions`; Java 17 for 1.20-1.20.4, Java 21 for 1.20.5-1.21.x, Java 25 for 26.x) on Fabric,
+Forge (all but 1.20.5 and 26.4, which Forge has no release for), and NeoForge (1.20.2+): 56 cells. Source is written for 26.x; older lines are handled by `//?` blocks and the
 `legacyRenames` list in `stonecutter.gradle.kts`.
 
 ## Non-negotiable rules

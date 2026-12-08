@@ -1,11 +1,12 @@
 # NeroEconomy
 
 NeroEconomy is a server-authoritative economy for the Neroland family of Minecraft mods.
-It requires Neroland Core 1.24.0 or newer (below 2.0). The Minecraft 1.20 line supports
+It requires Neroland Core 1.30.0 or newer (below 2.0). The Minecraft 1.20 line supports
 Fabric from 1.20 through 1.20.6, Forge from 1.20 through 1.20.4 and on 1.20.6, and
 NeoForge on 1.20.2 through 1.20.6. The NeoForge builds for Minecraft 1.20.3 and 1.20.5 use
 20.3.8-beta and 20.5.21-beta respectively. Use Java 17 through Minecraft 1.20.4 and Java 21 for
-1.20.5 and 1.20.6.
+1.20.5 and 1.20.6. Minecraft 1.21.1 through 26.3 are supported on Fabric, Forge and NeoForge, and
+26.4 on Fabric and NeoForge (Forge has no 26.4 release yet).
 
 ## Shipped features
 
