@@ -19,6 +19,10 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.minecraft.commands.Commands;
+//? if >=26.4 {
+/*import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
+*///?}
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -170,7 +174,12 @@ public final class MarketSavedData extends EconomySection implements EscrowHolde
 
     /** Whether this viewer is shown the gallery's demo rows: a creative-mode level-3 operator only. */
     public static boolean seesDemo(ServerPlayer viewer) {
+        //? if >=26.4 {
+        /*return viewer != null && viewer.isCreative()
+                && new PermissionCheck.Require(Permissions.COMMANDS_ADMIN).check(viewer.permissions());
+        *///?} else {
         return viewer != null && viewer.isCreative() && Commands.LEVEL_ADMINS.check(viewer.permissions());
+        //?}
     }
 
     /** Size of the stack's NBT encoding in bytes; unencodable stacks report the largest size. */

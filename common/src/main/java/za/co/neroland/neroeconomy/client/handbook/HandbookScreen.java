@@ -145,14 +145,22 @@ public final class HandbookScreen extends Screen {
     }
 
     @Override
+    //? if >=26.4 {
+    /*public void extractRenderState(GuiGraphicsExtractor g) {
+    *///?} else {
     public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
+    //?}
         //? if >=1.21.6 {
         drawPage(g);
         //?} elif <1.20.2 {
         /*renderBackground(g);
         drawPage(g);
         *///?}
+        //? if >=26.4 {
+        /*super.extractRenderState(g);
+        *///?} else {
         super.extractRenderState(g, mouseX, mouseY, partialTick);
+        //?}
     }
 
     //? if >=1.20.2 && <1.21.6 {

@@ -2,7 +2,11 @@ package za.co.neroland.neroeconomy.registry;
 
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Block;
+//? if >=26.4 {
+/*import net.minecraft.world.level.block.sounds.BlockSoundSets;
+*///?} else {
 import net.minecraft.world.level.block.SoundType;
+//?}
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 
@@ -41,7 +45,11 @@ public final class ModBlocks {
 
     private static BlockBehaviour.Properties properties() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F, 6.0F)
+                //? if >=26.4 {
+                /*.requiresCorrectToolForDrops().sound(BlockSoundSets.METAL).noOcclusion();
+                *///?} else {
                 .requiresCorrectToolForDrops().sound(SoundType.METAL).noOcclusion();
+                //?}
     }
 
     public static void init() {

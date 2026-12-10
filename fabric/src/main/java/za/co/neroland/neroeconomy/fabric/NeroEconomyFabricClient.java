@@ -24,11 +24,19 @@ public final class NeroEconomyFabricClient implements ClientModInitializer {
     public void onInitializeClient() {
         Services.NETWORK.registerClient();
         NeroEconomyCommon.LOGGER.info("[NeroEconomy] Fabric client bootstrap");
+        //? if >=26.4 {
+        /*menuScreen(ModMenuTypes.PLAYER_SHOP.get(), PlayerShopScreen::new);
+        menuScreen(ModMenuTypes.VAULT.get(), VaultScreen::new);
+        menuScreen(ModMenuTypes.DIRECT_TRADE.get(), DirectTradeScreen::new);
+        menuScreen(ModMenuTypes.AUTO_TRADER.get(), AutoTraderScreen::new);
+        menuScreen(ModMenuTypes.ECONOMY_HUB.get(), EconomyHubScreen::new);
+        *///?} else {
         MenuScreens.register(ModMenuTypes.PLAYER_SHOP.get(), PlayerShopScreen::new);
         MenuScreens.register(ModMenuTypes.VAULT.get(), VaultScreen::new);
         MenuScreens.register(ModMenuTypes.DIRECT_TRADE.get(), DirectTradeScreen::new);
         MenuScreens.register(ModMenuTypes.AUTO_TRADER.get(), AutoTraderScreen::new);
         MenuScreens.register(ModMenuTypes.ECONOMY_HUB.get(), EconomyHubScreen::new);
+        //?}
         // The Trader's Handbook: the item opens it on this client, and the book goes to and from its
         // demos, through the way this game version shows a screen.
         HandbookScreen.install(screen -> {
@@ -50,4 +58,18 @@ public final class NeroEconomyFabricClient implements ClientModInitializer {
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
                 GalleryCaptureHarness.registerClientCommands(dispatcher));
     }
+    //? if >=26.4 {
+
+    /*// 26.4 keeps menu screens in a client registry; Fabric leaves it open until mod initialisation ends.
+    private static <M extends net.minecraft.world.inventory.AbstractContainerMenu,
+            U extends net.minecraft.client.gui.screens.Screen & net.minecraft.client.gui.screens.inventory.MenuAccess<M>>
+            void menuScreen(net.minecraft.world.inventory.MenuType<M> type, MenuScreens.ScreenConstructor<M,
+                    U> constructor) {
+        net.minecraft.core.Registry.register(net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN,
+                net.minecraft.resources.ResourceKey.create(
+                        net.minecraft.client.core.registries.ClientRegistries.MENU_SCREEN,
+                        net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(type)),
+                constructor);
+    }
+    *///?}
 }

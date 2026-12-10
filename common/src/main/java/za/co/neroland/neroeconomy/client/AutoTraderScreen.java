@@ -326,8 +326,18 @@ public final class AutoTraderScreen extends TexturedContainerScreen<AutoTraderMe
      * cap, each with its share used. Only the owner's own rule, already on screen.
      */
     @Override
+    //? if >=26.4 {
+    /*public void extractContents(GuiGraphicsExtractor extractor) {
+        int mouseX = extractor.mouseX();
+        int mouseY = extractor.mouseY();
+    *///?} else {
     public void extractContents(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTick) {
+    //?}
+        //? if >=26.4 {
+        /*super.extractContents(extractor);
+        *///?} else {
         super.extractContents(extractor, mouseX, mouseY, partialTick);
+        //?}
         int mx = mouseX - this.leftPos;
         int my = mouseY - this.topPos;
         if (mx < PROGRESS_X || mx >= PROGRESS_X + PROGRESS_W || my < PROGRESS_Y - 1 || my >= PROGRESS_Y + 3 * LINE_H + 7) {
@@ -343,7 +353,11 @@ public final class AutoTraderScreen extends TexturedContainerScreen<AutoTraderMe
 
     /** The inventory sits in the middle of a wide panel and needs no caption of its own. */
     @Override
+    //? if >=26.4 {
+    /*protected void extractLabels(GuiGraphicsExtractor g) {
+    *///?} else {
     protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+    //?}
         g.text(this.font, this.title, this.titleLabelX, this.titleLabelY, TITLE, false);
     }
 }

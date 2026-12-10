@@ -194,7 +194,11 @@ public final class DirectTradeScreen extends TexturedContainerScreen<DirectTrade
 
     /** The title is the other player's name and can be long: it is cut to leave room for the balance. */
     @Override
+    //? if >=26.4 {
+    /*protected void extractLabels(GuiGraphicsExtractor g) {
+    *///?} else {
     protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+    //?}
         int room = RIGHT - this.titleLabelX - 4
                 - this.font.width(Component.translatable("gui.neroeconomy.wallet", this.menu.balance()));
         g.text(this.font, trim(this.title, Math.max(40, room)), this.titleLabelX, this.titleLabelY, TITLE, false);
@@ -205,10 +209,27 @@ public final class DirectTradeScreen extends TexturedContainerScreen<DirectTrade
      * item id, its own name when it carries a custom one, how many there are, how many
      * enchantments it has and how worn it is. The game's own tooltip comes first, unchanged.
      */
+    //? if >=26.4 {
+    /*// 26.4 draws slots as widgets, each with its own tooltip provider.
+    @Override
+    protected void updateSlotWidgets() {
+        List<net.minecraft.client.gui.components.inventory.SlotWidget> widgets = new ArrayList<>();
+        for (Slot slot : this.menu.slots) {
+            widgets.add(new net.minecraft.client.gui.components.inventory.SlotWidget(slot, this.minecraft,
+                    this.imageWidth, this.leftPos, this.topPos,
+                    (hovered, stack) -> Tooltip.createForItem(tradeTooltip(hovered, stack), stack)));
+        }
+        setSlotWidgets(widgets);
+    }
+
+    private List<Component> tradeTooltip(Slot hovered, ItemStack stack) {
+        List<Component> lines = new ArrayList<>(getTooltipFromItem(this.minecraft, stack));
+    *///?} else {
     @Override
     protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
         List<Component> lines = new ArrayList<>(super.getTooltipFromContainerItem(stack));
         Slot hovered = this.hoveredSlot;
+    //?}
         if (hovered == null || hovered.index >= DirectTradeMenu.INVENTORY_START || stack.isEmpty()) return lines;
         lines.add(Component.translatable("gui.neroeconomy.direct_trade.tooltip.id",
                 BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()).withStyle(ChatFormatting.AQUA));
