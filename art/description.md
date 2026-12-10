@@ -1,6 +1,6 @@
-[![NeroLink App — Beta](https://img.shields.io/badge/NeroLink_App-Now_in_Beta-60d4e8?style=for-the-badge)](https://nerolandmc.net/nerolink/#beta) [![Explore the Neroland ecosystem](https://img.shields.io/badge/Explore-The_Neroland_Ecosystem-1a5a6c?style=for-the-badge)](https://nerolandmc.net/ecosystem/)
+[![NeroLink App](https://img.shields.io/badge/NeroLink_App-Available_Now-60d4e8?style=for-the-badge)](https://nerolandmc.net/nerolink/) [![Explore the Neroland ecosystem](https://img.shields.io/badge/Explore-The_Neroland_Ecosystem-1a5a6c?style=for-the-badge)](https://nerolandmc.net/ecosystem/)
 
-> 📱 **NeroLink App Beta — your Neroland world on your phone.** Check energy, alerts and machines live, claim quest rewards and search your storage without logging in. **[Join the beta at nerolandmc.net →](https://nerolandmc.net/nerolink/#beta)**
+> 📱 **The NeroLink App — your Neroland world on your phone.** Check energy, alerts and machines live, claim quest rewards and search your storage without logging in. **[Get the app at nerolandmc.net →](https://nerolandmc.net/nerolink/)**
 >
 > 🌌 **Explore the Neroland ecosystem.** See how NeroEconomy fits together with the rest of the Nero mods — every mod, wiki and changelog in one place. **[View the ecosystem at nerolandmc.net →](https://nerolandmc.net/ecosystem/)** · [NeroEconomy on the website](https://nerolandmc.net/mods/neroeconomy/)
 
@@ -12,7 +12,7 @@
 
 NeroEconomy is the **economy** mod of the Neroland ecosystem. It adds credits, a private Vault, bank terminals, offline player shops, direct trade, a matching market, auto-trading, a fictional stock exchange, Merchant Houses, supply contracts, delivery jobs, bounties and server-wide auctions — a whole retail-and-work layer that gives players a reason to specialise and trade instead of every player building every machine. A miner can sell ore to a fabricator, a logistics player can run delivery jobs, and a trader can corner the auction house — or buy a share in a fictional company and watch the market move while the server sleeps.
 
-> ⚠️ **Beta.** NeroEconomy is in beta (`0.4.0-beta.1`, the 0.3 "living economy" release described below plus a NeroQuests quest chapter). Back up your world before upgrading from 0.2 — the four older stores are adopted into one combined store on first start — and expect rough edges. Bug reports are very welcome.
+> 💾 **Upgrading from 0.2?** Back up your world first: the four older stores are adopted into one combined store on first start. Bug reports are very welcome.
 
 Built on **Neroland Core**, so its currency API, progression gates, config framework, `c:` tags and data-erasure hook are shared with the rest of the lineup — NeroEconomy is the persistent provider behind Core's credits and never re-implements a competing currency.
 
