@@ -8,6 +8,8 @@
   accepts only its own command argument types, and this mod's commands used Brigadier's text and number arguments,
   which crashed the command setup. They now use Neroland Core's `CommandArguments`, which picks the right type for
   each Minecraft version; the commands work as before.
+  Tab completion goes through `CommandArguments.suggest` too, since 26.4 also rejects Brigadier's own suggestion
+  providers.
 
 ### Changed
 

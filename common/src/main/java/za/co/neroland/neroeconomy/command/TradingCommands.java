@@ -219,7 +219,7 @@ final class TradingCommands {
         return Commands.literal("order")
                 .then(Commands.literal("sell")
                         .then(Commands.literal("vault").then(Commands.argument("item", IdentifierArgument.id())
-                                .suggests(VAULT_ITEMS).then(Commands.argument("unitPrice", CommandArguments.longArg(1L))
+                                .suggests(CommandArguments.suggest(VAULT_ITEMS)).then(Commands.argument("unitPrice", CommandArguments.longArg(1L))
                                         .then(Commands.argument("quantity", CommandArguments.integer(1, MAX_QUANTITY))
                                                 .executes(TradingCommands::sellFromVault)))))
                         .then(Commands.argument("unitPrice", CommandArguments.longArg(1L))
@@ -227,12 +227,12 @@ final class TradingCommands {
                                 .then(Commands.argument("quantity", CommandArguments.integer(1, 64))
                                         .executes(context -> sellFromHand(context,
                                                 IntegerArgumentType.getInteger(context, "quantity"))))))
-                .then(Commands.literal("buy").then(Commands.argument("item", IdentifierArgument.id()).suggests(ITEM_IDS)
+                .then(Commands.literal("buy").then(Commands.argument("item", IdentifierArgument.id()).suggests(CommandArguments.suggest(ITEM_IDS))
                         .then(Commands.argument("quantity", CommandArguments.integer(1, MAX_QUANTITY))
                                 .then(Commands.argument("unitPrice", CommandArguments.longArg(1L))
                                         .executes(TradingCommands::buyOrder)))))
                 .then(Commands.literal("cancel").then(Commands.argument("id", CommandArguments.word())
-                        .suggests(own(TradingCommands::orderIds)).executes(TradingCommands::cancelOrder)))
+                        .suggests(CommandArguments.suggest(own(TradingCommands::orderIds))).executes(TradingCommands::cancelOrder)))
                 .then(Commands.literal("mine").executes(TradingCommands::myOrders));
     }
 
@@ -321,21 +321,21 @@ final class TradingCommands {
     static LiteralArgumentBuilder<CommandSourceStack> offer() {
         return Commands.literal("offer")
                 .then(Commands.literal("send").then(Commands.argument("player", CommandArguments.word())
-                        .suggests(PLAYER_NAMES)
+                        .suggests(CommandArguments.suggest(PLAYER_NAMES))
                         .then(Commands.literal("hand").then(withCreditsAndAsk(
                                 Commands.argument("handCount", CommandArguments.integer(1, 64)))))
                         .then(Commands.literal("vault").then(Commands.argument("giveItem", IdentifierArgument.id())
-                                .suggests(VAULT_ITEMS).then(withCreditsAndAsk(
+                                .suggests(CommandArguments.suggest(VAULT_ITEMS)).then(withCreditsAndAsk(
                                         Commands.argument("giveCount", CommandArguments.integer(1, MAX_QUANTITY))))))
                         .then(Commands.literal("credits").then(withAsk(
                                 Commands.argument("giveCredits", CommandArguments.longArg(1L)))))))
                 .then(Commands.literal("list").executes(TradingCommands::listOffers))
                 .then(Commands.literal("accept").then(Commands.argument("id", CommandArguments.word())
-                        .suggests(own(player -> offerIds(player, true, false))).executes(TradingCommands::acceptOffer)))
+                        .suggests(CommandArguments.suggest(own(player -> offerIds(player, true, false)))).executes(TradingCommands::acceptOffer)))
                 .then(Commands.literal("decline").then(Commands.argument("id", CommandArguments.word())
-                        .suggests(own(player -> offerIds(player, true, false))).executes(TradingCommands::declineOffer)))
+                        .suggests(CommandArguments.suggest(own(player -> offerIds(player, true, false)))).executes(TradingCommands::declineOffer)))
                 .then(Commands.literal("cancel").then(Commands.argument("id", CommandArguments.word())
-                        .suggests(own(player -> offerIds(player, false, true))).executes(TradingCommands::cancelOffer)))
+                        .suggests(CommandArguments.suggest(own(player -> offerIds(player, false, true)))).executes(TradingCommands::cancelOffer)))
                 .then(Commands.literal("mute").then(Commands.argument("muted", CommandArguments.bool())
                         .executes(TradingCommands::muteOffers)));
     }
@@ -345,7 +345,7 @@ final class TradingCommands {
         node.executes(TradingCommands::sendOffer);
         node.then(Commands.literal("ask")
                 .then(Commands.literal("item").then(Commands.argument("askItem", IdentifierArgument.id())
-                        .suggests(ITEM_IDS).then(Commands.argument("askCount", CommandArguments.integer(1, MAX_QUANTITY))
+                        .suggests(CommandArguments.suggest(ITEM_IDS)).then(Commands.argument("askCount", CommandArguments.integer(1, MAX_QUANTITY))
                                 .executes(TradingCommands::sendOffer)
                                 .then(Commands.literal("credits").then(Commands.argument("askCredits",
                                         CommandArguments.longArg(1L)).executes(TradingCommands::sendOffer))))))
@@ -531,15 +531,15 @@ final class TradingCommands {
     static LiteralArgumentBuilder<CommandSourceStack> trade() {
         return Commands.literal("trade")
                 .then(Commands.literal("accept").executes(context -> answerTrade(context, true))
-                        .then(Commands.argument("player", CommandArguments.word()).suggests(TRADE_ASKERS)
+                        .then(Commands.argument("player", CommandArguments.word()).suggests(CommandArguments.suggest(TRADE_ASKERS))
                                 .executes(context -> answerTrade(context, true))))
                 .then(Commands.literal("decline").executes(context -> answerTrade(context, false))
-                        .then(Commands.argument("player", CommandArguments.word()).suggests(TRADE_ASKERS)
+                        .then(Commands.argument("player", CommandArguments.word()).suggests(CommandArguments.suggest(TRADE_ASKERS))
                                 .executes(context -> answerTrade(context, false))))
                 // The same flag as "offer mute": one switch for offers and trade requests.
                 .then(Commands.literal("mute").then(Commands.argument("muted", CommandArguments.bool())
                         .executes(TradingCommands::muteOffers)))
-                .then(Commands.argument("player", CommandArguments.word()).suggests(PLAYER_NAMES)
+                .then(Commands.argument("player", CommandArguments.word()).suggests(CommandArguments.suggest(PLAYER_NAMES))
                         .executes(TradingCommands::requestTrade));
     }
 
@@ -579,18 +579,18 @@ final class TradingCommands {
                                 .then(Commands.literal("tag").then(ruleTail(RuleSide.SELL, true)))))
                 .then(Commands.literal("list").executes(TradingCommands::listRules))
                 .then(Commands.literal("pause").then(Commands.argument("id", CommandArguments.word())
-                        .suggests(own(TradingCommands::ruleIds)).executes(context -> pauseRule(context, true))))
+                        .suggests(CommandArguments.suggest(own(TradingCommands::ruleIds))).executes(context -> pauseRule(context, true))))
                 .then(Commands.literal("resume").then(Commands.argument("id", CommandArguments.word())
-                        .suggests(own(TradingCommands::ruleIds)).executes(context -> pauseRule(context, false))))
+                        .suggests(CommandArguments.suggest(own(TradingCommands::ruleIds))).executes(context -> pauseRule(context, false))))
                 .then(Commands.literal("delete").then(Commands.argument("id", CommandArguments.word())
-                        .suggests(own(TradingCommands::ruleIds)).executes(TradingCommands::deleteRule)))
+                        .suggests(CommandArguments.suggest(own(TradingCommands::ruleIds))).executes(TradingCommands::deleteRule)))
                 .then(Commands.literal("pause-all").then(Commands.argument("paused", CommandArguments.bool())
                         .executes(TradingCommands::pauseAllRules)));
     }
 
     /** {@code <id> <limitPrice> <perDay> <total>}: the same for every kind of rule. */
     private static ArgumentBuilder<CommandSourceStack, ?> ruleTail(RuleSide side, boolean tag) {
-        return Commands.argument("target", IdentifierArgument.id()).suggests(tag ? ITEM_TAGS : ITEM_IDS)
+        return Commands.argument("target", IdentifierArgument.id()).suggests(CommandArguments.suggest(tag ? ITEM_TAGS : ITEM_IDS))
                 .then(Commands.argument("limitPrice", CommandArguments.longArg(1L))
                         .then(Commands.argument("perDay", CommandArguments.integer(1, MAX_QUANTITY))
                                 .then(Commands.argument("total", CommandArguments.longArg(1L))

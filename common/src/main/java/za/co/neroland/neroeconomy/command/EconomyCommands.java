@@ -114,7 +114,7 @@ public final class EconomyCommands {
                 .then(Commands.literal("history").executes(EconomyCommands::history))
                 // The Economy Hub, as a shortcut for using the economy block the player stands at.
                 .then(Commands.literal("hub").executes(context -> hub(context, null))
-                        .then(Commands.argument("tab", CommandArguments.word()).suggests(HUB_TABS)
+                        .then(Commands.argument("tab", CommandArguments.word()).suggests(CommandArguments.suggest(HUB_TABS))
                                 .executes(context -> hub(context, StringArgumentType.getString(context, "tab")))))
                 .then(Commands.literal("privacy").then(Commands.literal("logging")
                         .then(Commands.argument("optOut", CommandArguments.bool())
@@ -659,9 +659,9 @@ public final class EconomyCommands {
         return Commands.literal(name)
                 .then(Commands.literal("post")
                         .then(Commands.literal("item").then(Commands.argument("target", IdentifierArgument.id())
-                                .suggests(ITEM_IDS).then(goodsTail(type, false))))
+                                .suggests(CommandArguments.suggest(ITEM_IDS)).then(goodsTail(type, false))))
                         .then(Commands.literal("tag").then(Commands.argument("target", IdentifierArgument.id())
-                                .suggests(ITEM_TAGS).then(goodsTail(type, true)))))
+                                .suggests(CommandArguments.suggest(ITEM_TAGS)).then(goodsTail(type, true)))))
                 .then(Commands.literal("claim").then(Commands.argument("id", CommandArguments.word())
                         .executes(EconomyCommands::claimJob)))
                 .then(Commands.literal("fulfill").then(Commands.argument("id", CommandArguments.word())
@@ -689,7 +689,7 @@ public final class EconomyCommands {
         return Commands.literal("bounty")
                 .then(Commands.literal("post")
                         .then(Commands.literal("entity").then(Commands.argument("target", IdentifierArgument.id())
-                                .suggests(ENTITY_IDS).then(bountyTail(false))))
+                                .suggests(CommandArguments.suggest(ENTITY_IDS)).then(bountyTail(false))))
                         // A bounty on a named player needs permission level 2 as well as the server
                         // policy switch; the switch is checked when the command runs, so turning it on
                         // or off takes effect at once.
@@ -736,7 +736,7 @@ public final class EconomyCommands {
         return Commands.literal("market")
                 .then(Commands.literal("mine").executes(EconomyCommands::listMine))
                 .then(Commands.literal("cancel").then(Commands.argument("id", CommandArguments.word())
-                        .suggests(OWN_ROWS).executes(EconomyCommands::cancelMine)));
+                        .suggests(CommandArguments.suggest(OWN_ROWS)).executes(EconomyCommands::cancelMine)));
     }
 
     /** The ids of everything of the caller's that {@code market cancel} could act on. */

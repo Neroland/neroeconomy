@@ -69,11 +69,11 @@ final class InvestCommands {
     private static LiteralArgumentBuilder<CommandSourceStack> trading(LiteralArgumentBuilder<CommandSourceStack> root,
             boolean practice) {
         return root
-                .then(Commands.literal("buy").then(Commands.argument("stock", IdentifierArgument.id()).suggests(STOCKS)
+                .then(Commands.literal("buy").then(Commands.argument("stock", IdentifierArgument.id()).suggests(CommandArguments.suggest(STOCKS))
                         .then(Commands.argument("credits", CommandArguments.longArg(1L))
                                 .executes(context -> buy(context, practice)))))
                 .then(Commands.literal("sell").then(Commands.argument("stock", IdentifierArgument.id())
-                        .suggests(held(practice))
+                        .suggests(CommandArguments.suggest(held(practice)))
                         .then(Commands.literal("all").executes(context -> sell(context, practice, true, false))
                                 .then(Commands.literal(ACCEPT).executes(context -> sell(context, practice, true, true))))
                         .then(Commands.argument("units", CommandArguments.longArg(1L))
@@ -83,10 +83,10 @@ final class InvestCommands {
                 .then(Commands.literal("portfolio").executes(context -> portfolio(context, practice)))
                 .then(Commands.literal("bond")
                         .then(Commands.literal("buy").then(Commands.argument("term", CommandArguments.word())
-                                .suggests(TERMS).then(Commands.argument("credits", CommandArguments.longArg(1L))
+                                .suggests(CommandArguments.suggest(TERMS)).then(Commands.argument("credits", CommandArguments.longArg(1L))
                                         .executes(context -> bondBuy(context, practice)))))
                         .then(Commands.literal("redeem").then(Commands.argument("id", CommandArguments.word())
-                                .suggests(bonds(practice)).executes(context -> bondRedeem(context, practice)))));
+                                .suggests(CommandArguments.suggest(bonds(practice))).executes(context -> bondRedeem(context, practice)))));
     }
 
     // --- tab-completion ----------------------------------------------------------------------
