@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Store page: the NeroLink app is out of beta, so the description now links to the app instead of the beta sign-up.
+
 ## [0.12.0] - 2026-12-08
 
 ### Added
