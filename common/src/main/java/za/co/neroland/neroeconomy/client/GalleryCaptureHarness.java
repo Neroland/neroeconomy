@@ -22,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
 
 import za.co.neroland.neroeconomy.gallery.GalleryLayout;
 import za.co.neroland.neroeconomy.platform.Services;
+import za.co.neroland.nerolandcore.command.CommandArguments;
 
 /**
  * CLIENT, creative-debug, <b>development environment only</b> (see {@link #available()}): the
@@ -182,9 +183,9 @@ public final class GalleryCaptureHarness {
                         .then(LiteralArgumentBuilder.<S>literal("capture")
                                 .executes(ctx -> startCapture("noon"))
                                 .then(LiteralArgumentBuilder.<S>literal("shot")
-                                        .then(RequiredArgumentBuilder.<S, String>argument("name", StringArgumentType.word())
+                                        .then(RequiredArgumentBuilder.<S, String>argument("name", CommandArguments.word())
                                                 .executes(ctx -> shotHere(StringArgumentType.getString(ctx, "name")))))
-                                .then(RequiredArgumentBuilder.<S, String>argument("time", StringArgumentType.word())
+                                .then(RequiredArgumentBuilder.<S, String>argument("time", CommandArguments.word())
                                         .executes(ctx -> startCapture(StringArgumentType.getString(ctx, "time"))))));
     }
 

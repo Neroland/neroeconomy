@@ -2,8 +2,20 @@
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-10
+
+### Fixed
+
+- Minecraft 26.4: creating or loading a world no longer stops on "Preparing for world creation". Minecraft 26.4
+  accepts only its own command argument types, and this mod's commands used Brigadier's text and number arguments,
+  which crashed the command setup. They now use Neroland Core's `CommandArguments`, which picks the right type for
+  each Minecraft version; the commands work as before.
+  Tab completion goes through `CommandArguments.suggest` too, since 26.4 also rejects Brigadier's own suggestion
+  providers.
+
 ### Changed
 
+- Dependencies: Neroland Core 1.32.0.
 - Store page: drop the out-of-date alpha and beta labels.
 - Store page: the NeroLink app is out of beta, so the description now links to the app instead of the beta sign-up.
 
