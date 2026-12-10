@@ -168,7 +168,11 @@ public final class EconomyHubScreen extends TexturedContainerScreen<EconomyHubMe
     boolean pressAt(int x, int y) {
         for (Map.Entry<Button, Runnable> entry : List.copyOf(this.presses.entrySet())) {
             Button button = entry.getKey();
+            //? if >=26.4 {
+            /*if (!this.children().contains(button) || !button.active || !button.isVisible()
+            *///?} else {
             if (!this.children().contains(button) || !button.active || !button.visible
+            //?}
                     || !button.isMouseOver(bodyLeft() + x, bodyTop() + y)) continue;
             entry.getValue().run();
             return true;
@@ -179,7 +183,11 @@ public final class EconomyHubScreen extends TexturedContainerScreen<EconomyHubMe
     /** Sets the text of the box at a body-relative point. @return whether there was one */
     boolean typeAt(int x, int y, String text) {
         for (var child : this.children()) {
+            //? if >=26.4 {
+            /*if (child instanceof EditBox box && box.isVisible() && box.isMouseOver(bodyLeft() + x, bodyTop() + y)) {
+            *///?} else {
             if (child instanceof EditBox box && box.visible && box.isMouseOver(bodyLeft() + x, bodyTop() + y)) {
+            //?}
                 box.setValue(text);
                 return true;
             }
@@ -194,7 +202,11 @@ public final class EconomyHubScreen extends TexturedContainerScreen<EconomyHubMe
         for (var child : this.children()) {
             if (!(child instanceof AbstractWidget widget) || keep.contains(widget)) continue;
             if (widget.getX() < left + w && widget.getX() + widget.getWidth() > left
+                    //? if >=26.4 {
+                    /*&& widget.getY() < top + h && widget.getY() + widget.getHeight() > top) widget.setVisible(false);
+                    *///?} else {
                     && widget.getY() < top + h && widget.getY() + widget.getHeight() > top) widget.visible = false;
+                    //?}
         }
     }
 
@@ -423,14 +435,29 @@ public final class EconomyHubScreen extends TexturedContainerScreen<EconomyHubMe
     }
 
     @Override
+    //? if >=26.4 {
+    /*protected void extractLabels(GuiGraphicsExtractor g) {
+    *///?} else {
     protected void extractLabels(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+    //?}
         g.text(this.font, Component.translatable(this.page.tab().key()), this.titleLabelX, this.titleLabelY, TITLE,
                 false);
     }
 
     @Override
+    //? if >=26.4 {
+    /*public void extractContents(GuiGraphicsExtractor extractor) {
+        int mouseX = extractor.mouseX();
+        int mouseY = extractor.mouseY();
+        float partialTick = extractor.partialTicks();
+    *///?} else {
     public void extractContents(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTick) {
+    //?}
+        //? if >=26.4 {
+        /*super.extractContents(extractor);
+        *///?} else {
         super.extractContents(extractor, mouseX, mouseY, partialTick);
+        //?}
         if (this.demo != null) this.demo.draw(extractor, mouseX, mouseY, partialTick);
         if (this.waiting || this.minecraft == null) return;
         HubTabView view = shown();
@@ -460,7 +487,11 @@ public final class EconomyHubScreen extends TexturedContainerScreen<EconomyHubMe
         int y = (int) Math.floor(event.y()) - bodyTop();
         Button control = null;
         for (Button button : running.controls())
+            //? if >=26.4 {
+            /*if (button.isVisible() && button.isMouseOver(event.x(), event.y())) control = button;
+            *///?} else {
             if (button.visible && button.isMouseOver(event.x(), event.y())) control = button;
+            //?}
         if (control != null) {
             control.mouseClicked(event, doubleClick);
             return true;

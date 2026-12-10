@@ -89,8 +89,18 @@ public final class AutoTraderMenu extends AbstractContainerMenu {
         for (int row = 0; row < 3; row++) for (int col = 0; col < 3; col++)
             addSlot(new OutputSlot(container, INPUTS + col + row * 3, OUTPUT_X + col * 18, PANE_Y + row * 18));
         for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++)
+            //? if >=26.4 {
+            /*addSlot(new Slot(inventory, col + row * 9 + 9, INVENTORY_X + col * 18, INVENTORY_Y + row * 18,
+                    Slot.Section.INVENTORY));
+            *///?} else {
             addSlot(new Slot(inventory, col + row * 9 + 9, INVENTORY_X + col * 18, INVENTORY_Y + row * 18));
+            //?}
+        //? if >=26.4 {
+        /*for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, INVENTORY_X + col * 18, HOTBAR_Y,
+                Slot.Section.HOTBAR));
+        *///?} else {
         for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, INVENTORY_X + col * 18, HOTBAR_Y));
+        //?}
     }
 
     public long balance() { return Packed64.read(data::get, 0); }
@@ -216,13 +226,21 @@ public final class AutoTraderMenu extends AbstractContainerMenu {
 
     /** An input slot: takes what may be traded, from an inventory that may supply it. */
     private final class InputSlot extends Slot {
+        //? if >=26.4 {
+        /*InputSlot(Container container, int slot, int x, int y) { super(container, slot, x, y, Slot.Section.INPUT); }
+        *///?} else {
         InputSlot(Container container, int slot, int x, int y) { super(container, slot, x, y); }
+        //?}
         @Override public boolean mayPlace(ItemStack stack) { return accepts(getContainerSlot(), stack); }
     }
 
     /** An output slot: what the rule bought. It can be emptied and never filled by hand. */
     private static final class OutputSlot extends Slot {
+        //? if >=26.4 {
+        /*OutputSlot(Container container, int slot, int x, int y) { super(container, slot, x, y, Slot.Section.RESULT); }
+        *///?} else {
         OutputSlot(Container container, int slot, int x, int y) { super(container, slot, x, y); }
+        //?}
         @Override public boolean mayPlace(ItemStack stack) { return false; }
     }
 

@@ -9,6 +9,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 import net.minecraft.commands.Commands;
+//? if >=26.4 {
+/*import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
+*///?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,7 +65,12 @@ final class HubAdmin {
 
     private MinecraftServer server() { return player.level().getServer(); }
 
+    //? if >=26.4 {
+    /*private boolean admin() { return new PermissionCheck.Require(Permissions.COMMANDS_ADMIN).check(
+            player.permissions()); }
+    *///?} else {
     private boolean admin() { return Commands.LEVEL_ADMINS.check(player.permissions()); }
+    //?}
 
     private static boolean mutations() { return EconomyConfig.ADMIN_MUTATIONS_ENABLED.get(); }
 

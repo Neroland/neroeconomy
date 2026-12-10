@@ -97,8 +97,18 @@ public final class DirectTradeMenu extends AbstractContainerMenu {
         for (int row = 0; row < 3; row++) for (int col = 0; col < 3; col++)
             addSlot(new ShownSlot(theirs, col + row * 3, THEIRS_X + col * 18, PANE_Y + row * 18));
         for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++)
+            //? if >=26.4 {
+            /*addSlot(new Slot(inventory, col + row * 9 + 9, INVENTORY_X + col * 18, INVENTORY_Y + row * 18,
+                    Slot.Section.INVENTORY));
+            *///?} else {
             addSlot(new Slot(inventory, col + row * 9 + 9, INVENTORY_X + col * 18, INVENTORY_Y + row * 18));
+            //?}
+        //? if >=26.4 {
+        /*for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, INVENTORY_X + col * 18, HOTBAR_Y,
+                Slot.Section.HOTBAR));
+        *///?} else {
         for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, INVENTORY_X + col * 18, HOTBAR_Y));
+        //?}
     }
 
     // --- what the screen shows ---------------------------------------------------------------
@@ -211,14 +221,24 @@ public final class DirectTradeMenu extends AbstractContainerMenu {
 
     /** A "you give" slot: this player's, while the trade is open for changes. */
     private final class GiveSlot extends Slot {
+        //? if >=26.4 {
+        /*GiveSlot(Container container, int slot, int x, int y) { super(container, slot, x, y,
+                Slot.Section.CONTAINER); }
+        *///?} else {
         GiveSlot(Container container, int slot, int x, int y) { super(container, slot, x, y); }
+        //?}
         @Override public boolean mayPlace(ItemStack stack) { return accepts(stack); }
         @Override public boolean mayPickup(Player user) { return mayEdit(); }
     }
 
     /** A "they give" slot: shown, and nothing else. */
     private static final class ShownSlot extends Slot {
+        //? if >=26.4 {
+        /*ShownSlot(Container container, int slot, int x, int y) { super(container, slot, x, y,
+                Slot.Section.CONTAINER); }
+        *///?} else {
         ShownSlot(Container container, int slot, int x, int y) { super(container, slot, x, y); }
+        //?}
         @Override public boolean mayPlace(ItemStack stack) { return false; }
         @Override public boolean mayPickup(Player user) { return false; }
     }

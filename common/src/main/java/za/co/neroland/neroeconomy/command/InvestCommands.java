@@ -14,7 +14,11 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+//? if >=26.4 {
+/*import net.minecraft.commands.suggestions.SuggestionContext;
+*///?} else {
 import net.minecraft.commands.SharedSuggestionProvider;
+//?}
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -92,7 +96,11 @@ final class InvestCommands {
         for (ExchangeViews.Product product : Investing.products(context.getSource().getServer()))
             if (product.tradeable() || product.statusKey().equals(TradeResult.HALTED.translationKey()))
                 ids.add(product.index() ? "index" : product.id());
+        //? if >=26.4 {
+        /*return SuggestionContext.suggest(ids, builder);
+        *///?} else {
         return SharedSuggestionProvider.suggest(ids, builder);
+        //?}
     };
 
     /** What the caller holds, real or practice: nobody else's. */
@@ -103,14 +111,22 @@ final class InvestCommands {
             List<String> ids = new ArrayList<>();
             for (ExchangeViews.HoldingView holding : view(player, practice).holdings())
                 ids.add(holding.stockId().equals(ExchangeApi.INDEX_ID) ? "index" : holding.stockId());
+            //? if >=26.4 {
+            /*return SuggestionContext.suggest(ids, builder);
+            *///?} else {
             return SharedSuggestionProvider.suggest(ids, builder);
+            //?}
         };
     }
 
     private static final SuggestionProvider<CommandSourceStack> TERMS = (context, builder) -> {
         List<String> keys = new ArrayList<>();
         for (BondTerm term : BondTerm.values()) keys.add(term.key());
+        //? if >=26.4 {
+        /*return SuggestionContext.suggest(keys, builder);
+        *///?} else {
         return SharedSuggestionProvider.suggest(keys, builder);
+        //?}
     };
 
     /** The caller's own bonds, as the short ids the portfolio shows. */
@@ -118,7 +134,11 @@ final class InvestCommands {
         return (context, builder) -> {
             ServerPlayer player = context.getSource().getPlayer();
             return player == null ? builder.buildFuture()
+                    //? if >=26.4 {
+                    /*: SuggestionContext.suggest(ShortIds.all(bondIds(player, practice)), builder);
+                    *///?} else {
                     : SharedSuggestionProvider.suggest(ShortIds.all(bondIds(player, practice)), builder);
+                    //?}
         };
     }
 

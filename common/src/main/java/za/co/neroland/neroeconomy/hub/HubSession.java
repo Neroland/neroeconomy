@@ -10,6 +10,10 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 import net.minecraft.commands.Commands;
+//? if >=26.4 {
+/*import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.Permissions;
+*///?}
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -104,7 +108,12 @@ public final class HubSession implements HubRouter.HubServices {
     /** What the rows of the page last built stand for. */
     public Map<UUID, HubPages.RowRef> rows() { return rows; }
 
+    //? if >=26.4 {
+    /*public boolean admin() { return new PermissionCheck.Require(Permissions.COMMANDS_ADMIN).check(
+            player.permissions()); }
+    *///?} else {
     public boolean admin() { return Commands.LEVEL_ADMINS.check(player.permissions()); }
+    //?}
 
     private MinecraftServer server() { return player.level().getServer(); }
 
