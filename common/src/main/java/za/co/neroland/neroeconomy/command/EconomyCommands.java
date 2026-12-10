@@ -75,6 +75,7 @@ import za.co.neroland.neroeconomy.obligation.FulfillResult;
 import za.co.neroland.neroeconomy.obligation.JobTargets;
 import za.co.neroland.neroeconomy.obligation.JobType;
 import za.co.neroland.neroeconomy.obligation.ObligationSavedData;
+import za.co.neroland.nerolandcore.command.CommandArguments;
 
 /** Server-authoritative command tree. No player identity or transaction detail is info-logged. */
 public final class EconomyCommands {
@@ -99,7 +100,7 @@ public final class EconomyCommands {
     private static LiteralArgumentBuilder<CommandSourceStack> root(String name) {
         return Commands.literal(name)
                 .then(Commands.literal("balance").executes(EconomyCommands::ownBalance)
-                        .then(Commands.argument("player", StringArgumentType.word())
+                        .then(Commands.argument("player", CommandArguments.word())
                                 //? if >=26.4 {
                                 /*.requires(Commands.hasPermission(new PermissionCheck.Require(
                                         Permissions.COMMANDS_GAMEMASTER)))
@@ -107,16 +108,16 @@ public final class EconomyCommands {
                                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                                 //?}
                                 .executes(EconomyCommands::otherBalance)))
-                .then(Commands.literal("pay").then(Commands.argument("player", StringArgumentType.word())
-                        .then(Commands.argument("amount", LongArgumentType.longArg(1L))
+                .then(Commands.literal("pay").then(Commands.argument("player", CommandArguments.word())
+                        .then(Commands.argument("amount", CommandArguments.longArg(1L))
                                 .executes(EconomyCommands::pay))))
                 .then(Commands.literal("history").executes(EconomyCommands::history))
                 // The Economy Hub, as a shortcut for using the economy block the player stands at.
                 .then(Commands.literal("hub").executes(context -> hub(context, null))
-                        .then(Commands.argument("tab", StringArgumentType.word()).suggests(HUB_TABS)
+                        .then(Commands.argument("tab", CommandArguments.word()).suggests(HUB_TABS)
                                 .executes(context -> hub(context, StringArgumentType.getString(context, "tab")))))
                 .then(Commands.literal("privacy").then(Commands.literal("logging")
-                        .then(Commands.argument("optOut", BoolArgumentType.bool())
+                        .then(Commands.argument("optOut", CommandArguments.bool())
                                 .executes(EconomyCommands::privacy))))
                 // Level 3 for the whole branch. The reports are always available to it; anything that
                 // changes the economy also needs adminMutationsEnabled, checked on every parse.
@@ -147,7 +148,7 @@ public final class EconomyCommands {
                                 .then(Commands.literal("step")
                                         .requires(source -> EconomyConfig.ADMIN_MUTATIONS_ENABLED.get())
                                         .executes(context -> simStep(context, 1))
-                                        .then(Commands.argument("steps", IntegerArgumentType.integer(1, MAX_FORCED_STEPS))
+                                        .then(Commands.argument("steps", CommandArguments.integer(1, MAX_FORCED_STEPS))
                                                 .executes(context -> simStep(context,
                                                         IntegerArgumentType.getInteger(context, "steps")))))))
                 //? if >=26.4 {
@@ -156,7 +157,7 @@ public final class EconomyCommands {
                 *///?} else {
                 .then(Commands.literal("export").requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
                 //?}
-                        .then(Commands.argument("player", StringArgumentType.word())
+                        .then(Commands.argument("player", CommandArguments.word())
                                 .executes(EconomyCommands::export)))
                 //? if >=26.4 {
                 /*.then(Commands.literal("erase").requires(Commands.hasPermission(new PermissionCheck.Require(
@@ -164,7 +165,7 @@ public final class EconomyCommands {
                 *///?} else {
                 .then(Commands.literal("erase").requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
                 //?}
-                        .then(Commands.argument("player", StringArgumentType.word())
+                        .then(Commands.argument("player", CommandArguments.word())
                                 .executes(EconomyCommands::erase)))
                 .then(goodsJobTree("contract", JobType.CONTRACT))
                 .then(goodsJobTree("delivery", JobType.DELIVERY))
@@ -183,8 +184,8 @@ public final class EconomyCommands {
 
     private static LiteralArgumentBuilder<CommandSourceStack> adminMutation(String name, TransactionType type) {
         return Commands.literal(name).requires(source -> EconomyConfig.ADMIN_MUTATIONS_ENABLED.get())
-                .then(Commands.argument("player", StringArgumentType.word())
-                        .then(Commands.argument("amount", LongArgumentType.longArg(0L))
+                .then(Commands.argument("player", CommandArguments.word())
+                        .then(Commands.argument("amount", CommandArguments.longArg(0L))
                                 .executes(context -> mutate(context, type))));
     }
 
@@ -661,11 +662,11 @@ public final class EconomyCommands {
                                 .suggests(ITEM_IDS).then(goodsTail(type, false))))
                         .then(Commands.literal("tag").then(Commands.argument("target", IdentifierArgument.id())
                                 .suggests(ITEM_TAGS).then(goodsTail(type, true)))))
-                .then(Commands.literal("claim").then(Commands.argument("id", StringArgumentType.word())
+                .then(Commands.literal("claim").then(Commands.argument("id", CommandArguments.word())
                         .executes(EconomyCommands::claimJob)))
-                .then(Commands.literal("fulfill").then(Commands.argument("id", StringArgumentType.word())
+                .then(Commands.literal("fulfill").then(Commands.argument("id", CommandArguments.word())
                         .executes(EconomyCommands::fulfillJob)))
-                .then(Commands.literal("release").then(Commands.argument("id", StringArgumentType.word())
+                .then(Commands.literal("release").then(Commands.argument("id", CommandArguments.word())
                         .executes(EconomyCommands::releaseJob)))
                 .then(Commands.literal("list").executes(context -> listJobs(context, type)));
     }
@@ -673,14 +674,14 @@ public final class EconomyCommands {
     /** Everything after the target: {@code <quantity> <payout>}, with the destination in between for a delivery. */
     private static RequiredArgumentBuilder<CommandSourceStack, Integer> goodsTail(JobType type, boolean tag) {
         RequiredArgumentBuilder<CommandSourceStack, Integer> quantity =
-                Commands.argument("quantity", IntegerArgumentType.integer(1, 2304));
-        if (type != JobType.DELIVERY) return quantity.then(Commands.argument("payout", LongArgumentType.longArg(1L))
+                Commands.argument("quantity", CommandArguments.integer(1, 2304));
+        if (type != JobType.DELIVERY) return quantity.then(Commands.argument("payout", CommandArguments.longArg(1L))
                 .executes(context -> postGoods(context, type, tag)));
         return quantity.then(Commands.argument("dimension", DimensionArgument.dimension())
-                .then(Commands.argument("x", IntegerArgumentType.integer())
-                        .then(Commands.argument("y", IntegerArgumentType.integer())
-                                .then(Commands.argument("z", IntegerArgumentType.integer())
-                                        .then(Commands.argument("payout", LongArgumentType.longArg(1L))
+                .then(Commands.argument("x", CommandArguments.integer())
+                        .then(Commands.argument("y", CommandArguments.integer())
+                                .then(Commands.argument("z", CommandArguments.integer())
+                                        .then(Commands.argument("payout", CommandArguments.longArg(1L))
                                                 .executes(context -> postGoods(context, type, tag)))))));
     }
 
@@ -699,33 +700,33 @@ public final class EconomyCommands {
                         .then(Commands.literal("player").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                         //?}
                                 .then(Commands.argument("target", EntityArgument.player()).then(bountyTail(true)))))
-                .then(Commands.literal("claim").then(Commands.argument("id", StringArgumentType.word())
+                .then(Commands.literal("claim").then(Commands.argument("id", CommandArguments.word())
                         .executes(EconomyCommands::claimJob)))
-                .then(Commands.literal("release").then(Commands.argument("id", StringArgumentType.word())
+                .then(Commands.literal("release").then(Commands.argument("id", CommandArguments.word())
                         .executes(EconomyCommands::releaseJob)))
                 .then(Commands.literal("list").executes(context -> listJobs(context, JobType.BOUNTY)));
     }
 
     /** {@code <payout> [quantity]}: a bounty's quantity is the number of proven kills it takes to settle, default one. */
     private static RequiredArgumentBuilder<CommandSourceStack, Long> bountyTail(boolean onPlayer) {
-        return Commands.argument("payout", LongArgumentType.longArg(1L))
+        return Commands.argument("payout", CommandArguments.longArg(1L))
                 .executes(context -> postBounty(context, onPlayer, 1))
-                .then(Commands.argument("quantity", IntegerArgumentType.integer(1, 2304))
+                .then(Commands.argument("quantity", CommandArguments.integer(1, 2304))
                         .executes(context -> postBounty(context, onPlayer,
                                 IntegerArgumentType.getInteger(context, "quantity"))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> auctionTree() {
         return Commands.literal("auction")
-                .then(Commands.literal("create").then(Commands.argument("quantity", IntegerArgumentType.integer(1, 64))
-                        .then(Commands.argument("minimumBid", LongArgumentType.longArg(1L))
-                                .then(Commands.argument("minutes", IntegerArgumentType.integer(1, 10080))
+                .then(Commands.literal("create").then(Commands.argument("quantity", CommandArguments.integer(1, 64))
+                        .then(Commands.argument("minimumBid", CommandArguments.longArg(1L))
+                                .then(Commands.argument("minutes", CommandArguments.integer(1, 10080))
                                         .executes(context -> createAuction(context, false))
-                                        .then(Commands.argument("interplanetary", BoolArgumentType.bool())
+                                        .then(Commands.argument("interplanetary", CommandArguments.bool())
                                                 .executes(context -> createAuction(context,
                                                         BoolArgumentType.getBool(context, "interplanetary"))))))))
-                .then(Commands.literal("bid").then(Commands.argument("id", StringArgumentType.word())
-                        .then(Commands.argument("amount", LongArgumentType.longArg(1L))
+                .then(Commands.literal("bid").then(Commands.argument("id", CommandArguments.word())
+                        .then(Commands.argument("amount", CommandArguments.longArg(1L))
                                 .executes(EconomyCommands::bid))))
                 .then(Commands.literal("list").executes(EconomyCommands::listAuctions));
     }
@@ -734,7 +735,7 @@ public final class EconomyCommands {
     private static LiteralArgumentBuilder<CommandSourceStack> marketTree() {
         return Commands.literal("market")
                 .then(Commands.literal("mine").executes(EconomyCommands::listMine))
-                .then(Commands.literal("cancel").then(Commands.argument("id", StringArgumentType.word())
+                .then(Commands.literal("cancel").then(Commands.argument("id", CommandArguments.word())
                         .suggests(OWN_ROWS).executes(EconomyCommands::cancelMine)));
     }
 

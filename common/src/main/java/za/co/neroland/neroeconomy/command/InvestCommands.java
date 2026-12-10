@@ -40,6 +40,7 @@ import za.co.neroland.neroeconomy.exchange.TradeResult;
 import za.co.neroland.neroeconomy.exchange.TradingTerms;
 import za.co.neroland.neroeconomy.text.ShortIds;
 import za.co.neroland.neroeconomy.text.TimeText;
+import za.co.neroland.nerolandcore.command.CommandArguments;
 
 /**
  * The exchange commands under the economy roots: {@code invest list}, {@code buy}, {@code sell},
@@ -69,22 +70,22 @@ final class InvestCommands {
             boolean practice) {
         return root
                 .then(Commands.literal("buy").then(Commands.argument("stock", IdentifierArgument.id()).suggests(STOCKS)
-                        .then(Commands.argument("credits", LongArgumentType.longArg(1L))
+                        .then(Commands.argument("credits", CommandArguments.longArg(1L))
                                 .executes(context -> buy(context, practice)))))
                 .then(Commands.literal("sell").then(Commands.argument("stock", IdentifierArgument.id())
                         .suggests(held(practice))
                         .then(Commands.literal("all").executes(context -> sell(context, practice, true, false))
                                 .then(Commands.literal(ACCEPT).executes(context -> sell(context, practice, true, true))))
-                        .then(Commands.argument("units", LongArgumentType.longArg(1L))
+                        .then(Commands.argument("units", CommandArguments.longArg(1L))
                                 .executes(context -> sell(context, practice, false, false))
                                 .then(Commands.literal(ACCEPT)
                                         .executes(context -> sell(context, practice, false, true))))))
                 .then(Commands.literal("portfolio").executes(context -> portfolio(context, practice)))
                 .then(Commands.literal("bond")
-                        .then(Commands.literal("buy").then(Commands.argument("term", StringArgumentType.word())
-                                .suggests(TERMS).then(Commands.argument("credits", LongArgumentType.longArg(1L))
+                        .then(Commands.literal("buy").then(Commands.argument("term", CommandArguments.word())
+                                .suggests(TERMS).then(Commands.argument("credits", CommandArguments.longArg(1L))
                                         .executes(context -> bondBuy(context, practice)))))
-                        .then(Commands.literal("redeem").then(Commands.argument("id", StringArgumentType.word())
+                        .then(Commands.literal("redeem").then(Commands.argument("id", CommandArguments.word())
                                 .suggests(bonds(practice)).executes(context -> bondRedeem(context, practice)))));
     }
 
