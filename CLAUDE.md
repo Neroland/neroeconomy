@@ -23,7 +23,7 @@ no new block or item, nothing stored, and no Java or manifest dependency on Nero
 
 Mod id: `neroeconomy`. Package: `za.co.neroland.neroeconomy`. Mojang mappings, Minecraft
 1.20 through 26.4 (`mc_versions`; Java 17 for 1.20-1.20.4, Java 21 for 1.20.5-1.21.x, Java 25 for 26.x) on Fabric,
-Forge (all but 1.20.5 and 26.4, which Forge has no release for), and NeoForge (1.20.2+): 56 cells. Source is written for 26.x; older lines are handled by `//?` blocks and the
+Forge (all but 1.20.5, which Forge has no release for), and NeoForge (1.20.2+): 57 cells. Source is written for 26.x; older lines are handled by `//?` blocks and the
 `legacyRenames` list in `stonecutter.gradle.kts`.
 
 ## Non-negotiable rules

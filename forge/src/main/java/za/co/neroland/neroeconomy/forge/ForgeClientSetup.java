@@ -30,11 +30,19 @@ final class ForgeClientSetup {
     /*static void init(IEventBus bus) {
         bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> {
     *///?}
+            //? if >=26.4 {
+            /*screen(ModMenuTypes.PLAYER_SHOP.get(), PlayerShopScreen::new);
+            screen(ModMenuTypes.VAULT.get(), VaultScreen::new);
+            screen(ModMenuTypes.DIRECT_TRADE.get(), DirectTradeScreen::new);
+            screen(ModMenuTypes.AUTO_TRADER.get(), AutoTraderScreen::new);
+            screen(ModMenuTypes.ECONOMY_HUB.get(), EconomyHubScreen::new);
+            *///?} else {
             MenuScreens.register(ModMenuTypes.PLAYER_SHOP.get(), PlayerShopScreen::new);
             MenuScreens.register(ModMenuTypes.VAULT.get(), VaultScreen::new);
             MenuScreens.register(ModMenuTypes.DIRECT_TRADE.get(), DirectTradeScreen::new);
             MenuScreens.register(ModMenuTypes.AUTO_TRADER.get(), AutoTraderScreen::new);
             MenuScreens.register(ModMenuTypes.ECONOMY_HUB.get(), EconomyHubScreen::new);
+            //?}
         }));
         // The Trader's Handbook: the item opens it on this client, and the book goes to and from its
         // demos, through the way this game version shows a screen.
@@ -70,4 +78,29 @@ final class ForgeClientSetup {
                 GalleryCaptureHarness.registerClientCommands(event.getDispatcher()));
         *///?}
     }
+
+    //? if >=26.4 {
+    /*private static <M extends net.minecraft.world.inventory.AbstractContainerMenu,
+            U extends net.minecraft.client.gui.screens.Screen & net.minecraft.client.gui.screens.inventory.MenuAccess<M>>
+            void screen(net.minecraft.world.inventory.MenuType<? extends M> type, MenuScreens.ScreenConstructor<M, U> ctor) {
+        registerClient(net.minecraft.client.core.registries.BuiltInClientRegistries.MENU_SCREEN,
+                net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(type), ctor);
+    }
+
+    // 26.4 keeps screens/renderers in client registries. Forge 26.4 freezes them before mods load and fires no
+    // register event for them, so each registry is opened just long enough to add this mod's entries.
+    @SuppressWarnings("unchecked")
+    private static <T> void registerClient(net.minecraft.core.Registry<T> registry,
+            net.minecraft.resources.Identifier id, T value) {
+        net.minecraft.core.MappedRegistry<T> mapped = (net.minecraft.core.MappedRegistry<T>) registry;
+        synchronized (mapped) {
+            mapped.unfreeze();
+            try {
+                net.minecraft.core.Registry.register(mapped, id, value);
+            } finally {
+                mapped.freeze();
+            }
+        }
+    }
+    *///?}
 }

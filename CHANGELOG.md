@@ -4,12 +4,12 @@
 
 ### Added
 
-- Minecraft 26.4 on NeoForge and Fabric. Forge has not released 26.4 yet, so there is no Forge 26.4 jar for now.
+- Minecraft 26.4 on NeoForge, Fabric and Forge.
 - The code is updated for the Minecraft 26.4 API (block sound sets, menu slot sections, the new screen, command permission and client registry calls).
 
 ### Changed
 
-- Dependencies: Neroland Core 1.30.1, Forge 26.2-65.1.7, Forge 26.3-66.1.11, JEI 29.54.0.123 (26.1.2), JEI 31.25.0.136
+- Dependencies: Forge 26.4-67.0.0, NeoForge 26.4.0.4-beta, Fabric API 0.169.3+26.4, Neroland Core 1.31.0, Forge 26.2-65.1.7, Forge 26.3-66.1.11, JEI 29.54.0.123 (26.1.2), JEI 31.25.0.136
   (26.3), the Neroland convention plugins 0.3.0.
 
 ## [0.11.0] - 2026-12-05
