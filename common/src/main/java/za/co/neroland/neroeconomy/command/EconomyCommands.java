@@ -19,14 +19,14 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 //? if >=26.4 {
-/*import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
-*///?}
-//? if >=26.4 {
-/*import net.minecraft.commands.suggestions.SuggestionContext;
-*///?} else {
-import net.minecraft.commands.SharedSuggestionProvider;
 //?}
+//? if >=26.4 {
+import net.minecraft.commands.suggestions.SuggestionContext;
+//?} else {
+/*import net.minecraft.commands.SharedSuggestionProvider;
+*///?}
 import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
@@ -102,11 +102,11 @@ public final class EconomyCommands {
                 .then(Commands.literal("balance").executes(EconomyCommands::ownBalance)
                         .then(Commands.argument("player", CommandArguments.word())
                                 //? if >=26.4 {
-                                /*.requires(Commands.hasPermission(new PermissionCheck.Require(
+                                .requires(Commands.hasPermission(new PermissionCheck.Require(
                                         Permissions.COMMANDS_GAMEMASTER)))
-                                *///?} else {
-                                .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                                //?}
+                                //?} else {
+                                /*.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                                *///?}
                                 .executes(EconomyCommands::otherBalance)))
                 .then(Commands.literal("pay").then(Commands.argument("player", CommandArguments.word())
                         .then(Commands.argument("amount", CommandArguments.longArg(1L))
@@ -122,11 +122,11 @@ public final class EconomyCommands {
                 // Level 3 for the whole branch. The reports are always available to it; anything that
                 // changes the economy also needs adminMutationsEnabled, checked on every parse.
                 //? if >=26.4 {
-                /*.then(Commands.literal("admin").requires(Commands.hasPermission(new PermissionCheck.Require(
+                .then(Commands.literal("admin").requires(Commands.hasPermission(new PermissionCheck.Require(
                         Permissions.COMMANDS_ADMIN)))
-                *///?} else {
-                .then(Commands.literal("admin").requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
-                //?}
+                //?} else {
+                /*.then(Commands.literal("admin").requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+                *///?}
                         .then(adminMutation("give", TransactionType.ADMIN_GRANT))
                         .then(adminMutation("take", TransactionType.ADMIN_TAKE))
                         .then(adminMutation("set", TransactionType.ADMIN_SET))
@@ -152,19 +152,19 @@ public final class EconomyCommands {
                                                 .executes(context -> simStep(context,
                                                         IntegerArgumentType.getInteger(context, "steps")))))))
                 //? if >=26.4 {
-                /*.then(Commands.literal("export").requires(Commands.hasPermission(new PermissionCheck.Require(
+                .then(Commands.literal("export").requires(Commands.hasPermission(new PermissionCheck.Require(
                         Permissions.COMMANDS_ADMIN)))
-                *///?} else {
-                .then(Commands.literal("export").requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
-                //?}
+                //?} else {
+                /*.then(Commands.literal("export").requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+                *///?}
                         .then(Commands.argument("player", CommandArguments.word())
                                 .executes(EconomyCommands::export)))
                 //? if >=26.4 {
-                /*.then(Commands.literal("erase").requires(Commands.hasPermission(new PermissionCheck.Require(
+                .then(Commands.literal("erase").requires(Commands.hasPermission(new PermissionCheck.Require(
                         Permissions.COMMANDS_ADMIN)))
-                *///?} else {
-                .then(Commands.literal("erase").requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
-                //?}
+                //?} else {
+                /*.then(Commands.literal("erase").requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+                *///?}
                         .then(Commands.argument("player", CommandArguments.word())
                                 .executes(EconomyCommands::erase)))
                 .then(goodsJobTree("contract", JobType.CONTRACT))
@@ -527,16 +527,16 @@ public final class EconomyCommands {
     private static final SuggestionProvider<CommandSourceStack> HUB_TABS = (context, builder) -> {
         ServerPlayer player = context.getSource().getPlayer();
         //? if >=26.4 {
-        /*boolean admin = player != null
+        boolean admin = player != null
                 && new PermissionCheck.Require(Permissions.COMMANDS_ADMIN).check(player.permissions());
-        *///?} else {
-        boolean admin = player != null && Commands.LEVEL_ADMINS.check(player.permissions());
-        //?}
+        //?} else {
+        /*boolean admin = player != null && Commands.LEVEL_ADMINS.check(player.permissions());
+        *///?}
         //? if >=26.4 {
-        /*return SuggestionContext.suggest(HubTab.visibleTabs(admin).stream().map(HubTab::id), builder);
-        *///?} else {
-        return SharedSuggestionProvider.suggest(HubTab.visibleTabs(admin).stream().map(HubTab::id), builder);
-        //?}
+        return SuggestionContext.suggest(HubTab.visibleTabs(admin).stream().map(HubTab::id), builder);
+        //?} else {
+        /*return SharedSuggestionProvider.suggest(HubTab.visibleTabs(admin).stream().map(HubTab::id), builder);
+        *///?}
     };
 
     /**
@@ -550,11 +550,11 @@ public final class EconomyCommands {
         if (tabName != null) {
             tab = HubTab.parse(tabName);
             //? if >=26.4 {
-            /*if (tab == null || !tab.visible(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN).check(
+            if (tab == null || !tab.visible(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN).check(
                     player.permissions())))
-            *///?} else {
-            if (tab == null || !tab.visible(Commands.LEVEL_ADMINS.check(player.permissions())))
-            //?}
+            //?} else {
+            /*if (tab == null || !tab.visible(Commands.LEVEL_ADMINS.check(player.permissions())))
+            *///?}
                 return TradingCommands.fail(context, "command.neroeconomy.hub.unknown_tab", tabName);
         }
         BlockEntity anchor = HubOpener.nearestAnchor(player);
@@ -636,23 +636,23 @@ public final class EconomyCommands {
     // live registries before any payout is escrowed.
     private static final SuggestionProvider<CommandSourceStack> ITEM_IDS = (context, builder) ->
             //? if >=26.4 {
-            /*SuggestionContext.suggestResource(BuiltInRegistries.ITEM.keySet(), builder);
-            *///?} else {
-            SharedSuggestionProvider.suggestResource(BuiltInRegistries.ITEM.keySet(), builder);
-            //?}
+            SuggestionContext.suggestResource(BuiltInRegistries.ITEM.keySet(), builder);
+            //?} else {
+            /*SharedSuggestionProvider.suggestResource(BuiltInRegistries.ITEM.keySet(), builder);
+            *///?}
     private static final SuggestionProvider<CommandSourceStack> ITEM_TAGS = (context, builder) ->
             //? if >=26.4 {
-            /*SuggestionContext.suggestResource(
-            *///?} else {
-            SharedSuggestionProvider.suggestResource(
-            //?}
+            SuggestionContext.suggestResource(
+            //?} else {
+            /*SharedSuggestionProvider.suggestResource(
+            *///?}
                     BuiltInRegistries.ITEM.getTags().map(tag -> tag.key().location()), builder);
     private static final SuggestionProvider<CommandSourceStack> ENTITY_IDS = (context, builder) ->
             //? if >=26.4 {
-            /*SuggestionContext.suggestResource(BuiltInRegistries.ENTITY_TYPE.keySet(), builder);
-            *///?} else {
-            SharedSuggestionProvider.suggestResource(BuiltInRegistries.ENTITY_TYPE.keySet(), builder);
-            //?}
+            SuggestionContext.suggestResource(BuiltInRegistries.ENTITY_TYPE.keySet(), builder);
+            //?} else {
+            /*SharedSuggestionProvider.suggestResource(BuiltInRegistries.ENTITY_TYPE.keySet(), builder);
+            *///?}
 
     /** {@code contract} and {@code delivery}: jobs that ask for goods, by item id or by item tag. */
     private static LiteralArgumentBuilder<CommandSourceStack> goodsJobTree(String name, JobType type) {
@@ -694,11 +694,11 @@ public final class EconomyCommands {
                         // policy switch; the switch is checked when the command runs, so turning it on
                         // or off takes effect at once.
                         //? if >=26.4 {
-                        /*.then(Commands.literal("player").requires(Commands.hasPermission(
+                        .then(Commands.literal("player").requires(Commands.hasPermission(
                                 new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
-                        *///?} else {
-                        .then(Commands.literal("player").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                        //?}
+                        //?} else {
+                        /*.then(Commands.literal("player").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                        *///?}
                                 .then(Commands.argument("target", EntityArgument.player()).then(bountyTail(true)))))
                 .then(Commands.literal("claim").then(Commands.argument("id", CommandArguments.word())
                         .executes(EconomyCommands::claimJob)))
@@ -758,10 +758,10 @@ public final class EconomyCommands {
         ServerPlayer player = context.getSource().getPlayer();
         return player == null ? builder.buildFuture()
                 //? if >=26.4 {
-                /*: SuggestionContext.suggest(ShortIds.all(ownRows(player)), builder);
-                *///?} else {
-                : SharedSuggestionProvider.suggest(ShortIds.all(ownRows(player)), builder);
-                //?}
+                : SuggestionContext.suggest(ShortIds.all(ownRows(player)), builder);
+                //?} else {
+                /*: SharedSuggestionProvider.suggest(ShortIds.all(ownRows(player)), builder);
+                *///?}
     };
 
     private static int postGoods(CommandContext<CommandSourceStack> context, JobType type, boolean tag)
@@ -1060,11 +1060,11 @@ public final class EconomyCommands {
                 // de-opping a player takes effect at once.
                 .requires(source -> EconomyConfig.ADMIN_MUTATIONS_ENABLED.get()
                         //? if >=26.4 {
-                        /*&& Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN)).test(
+                        && Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN)).test(
                                 source))
-                        *///?} else {
-                        && Commands.hasPermission(Commands.LEVEL_ADMINS).test(source))
-                        //?}
+                        //?} else {
+                        /*&& Commands.hasPermission(Commands.LEVEL_ADMINS).test(source))
+                        *///?}
                 .executes(context -> gallerySafely(context.getSource(), false))
                 .then(Commands.literal("clear").executes(context -> gallerySafely(context.getSource(), true)));
     }

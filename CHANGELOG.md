@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-11
+
+### Changed
+
+- Dependencies: Neroland Core 1.33.0, Forge 26.4-67.0.2 and NeoForge 26.4.0.16-beta.
+- The Speed, Efficiency, Range and Capacity Modules now come from Neroland Core (`nerolandcore:speed_module`,
+  `nerolandcore:efficiency_module`, `nerolandcore:range_module`, `nerolandcore:capacity_module`). Their commodity
+  entries moved from `commodities/compat/nerocolonies.json` to a new `commodities/compat/nerolandcore.json`, with the
+  same prices, House and sector; the NeroColonies file keeps only the colony staple-food tag.
+- Build: the main development target is now Minecraft 26.4 (settings plugin 0.4.0); older lines are backports.
+
 ## [0.12.1] - 2026-12-10
 
 ### Fixed

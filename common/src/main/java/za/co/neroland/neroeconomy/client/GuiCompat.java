@@ -26,10 +26,10 @@ public final class GuiCompat {
     public static void blit(GuiGraphicsExtractor g, Identifier texture, int x, int y, float u, float v, int w, int h,
             int texW, int texH) {
         //? if >=26.4 {
-        /*g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, texture, x, y, u, v, w, h, texW, texH);
-        *///?} else if >=1.21.6 {
-        g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture, x, y, u, v, w, h, texW, texH);
-        //?} else if >=1.21.2 {
+        g.blit(net.minecraft.client.gui.GuiPipeline.TEXTURED, texture, x, y, u, v, w, h, texW, texH);
+        //?} else if >=1.21.6 {
+        /*g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, texture, x, y, u, v, w, h, texW, texH);
+        *///?} else if >=1.21.2 {
         /*g.blit(net.minecraft.client.renderer.RenderType::guiTextured, texture, x, y, u, v, w, h, texW, texH);
         *///?} else {
         /*g.blit(texture, x, y, u, v, w, h, texW, texH);
@@ -89,10 +89,10 @@ public final class GuiCompat {
     /** Draws a widget the screen manages itself (not through its renderables). */
     public static void widget(AbstractWidget widget, GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         //? if >=26.4 {
-        /*widget.extractRenderState(g);
-        *///?} else if >=26.1 {
-        widget.extractRenderState(g, mouseX, mouseY, partialTick);
-        //?} else {
+        widget.extractRenderState(g);
+        //?} else if >=26.1 {
+        /*widget.extractRenderState(g, mouseX, mouseY, partialTick);
+        *///?} else {
         /*widget.render(g, mouseX, mouseY, partialTick);
         *///?}
     }

@@ -43,10 +43,10 @@ public final class GuardTesting {
     /** The id of every commodity file that ships, in id order. */
     public static final List<String> SHIPPED_FILES = List.of("neroeconomy:building", "neroeconomy:c_gems_and_dusts",
             "neroeconomy:c_ingots", "neroeconomy:compat/neroagriculture", "neroeconomy:compat/nerocolonies",
-            "neroeconomy:compat/nerocreatures", "neroeconomy:compat/nerodecor", "neroeconomy:compat/nerologistics",
-            "neroeconomy:compat/neronotes", "neroeconomy:compat/neropower", "neroeconomy:compat/nerospace",
-            "neroeconomy:compat/nerotech", "neroeconomy:farming", "neroeconomy:metals_and_gems",
-            "neroeconomy:mob_drops");
+            "neroeconomy:compat/nerocreatures", "neroeconomy:compat/nerodecor", "neroeconomy:compat/nerolandcore",
+            "neroeconomy:compat/nerologistics", "neroeconomy:compat/neronotes", "neroeconomy:compat/neropower",
+            "neroeconomy:compat/nerospace", "neroeconomy:compat/nerotech", "neroeconomy:farming",
+            "neroeconomy:metals_and_gems", "neroeconomy:mob_drops");
     /** The id of every guard data file that ships. */
     public static final List<String> SHIPPED_GUARD_FILES = List.of("neroeconomy:nerotech");
     /** This mod's own recipes. */

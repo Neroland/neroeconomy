@@ -82,17 +82,17 @@ public final class VaultMenu extends AbstractContainerMenu implements TerminalAn
             addSlot(new VaultSlot(grid, col + row * COLUMNS, GRID_X + col * 18, GRID_Y + row * 18));
         for (int row = 0; row < 3; row++) for (int col = 0; col < COLUMNS; col++)
             //? if >=26.4 {
-            /*addSlot(new Slot(inventory, col + row * COLUMNS + 9, GRID_X + col * 18, INVENTORY_Y + row * 18,
+            addSlot(new Slot(inventory, col + row * COLUMNS + 9, GRID_X + col * 18, INVENTORY_Y + row * 18,
                     Slot.Section.INVENTORY));
-            *///?} else {
-            addSlot(new Slot(inventory, col + row * COLUMNS + 9, GRID_X + col * 18, INVENTORY_Y + row * 18));
-            //?}
+            //?} else {
+            /*addSlot(new Slot(inventory, col + row * COLUMNS + 9, GRID_X + col * 18, INVENTORY_Y + row * 18));
+            *///?}
         //? if >=26.4 {
-        /*for (int col = 0; col < COLUMNS; col++) addSlot(new Slot(inventory, col, GRID_X + col * 18, HOTBAR_Y,
+        for (int col = 0; col < COLUMNS; col++) addSlot(new Slot(inventory, col, GRID_X + col * 18, HOTBAR_Y,
                 Slot.Section.HOTBAR));
-        *///?} else {
-        for (int col = 0; col < COLUMNS; col++) addSlot(new Slot(inventory, col, GRID_X + col * 18, HOTBAR_Y));
-        //?}
+        //?} else {
+        /*for (int col = 0; col < COLUMNS; col++) addSlot(new Slot(inventory, col, GRID_X + col * 18, HOTBAR_Y));
+        *///?}
     }
 
     /** Menu button: back to the Economy Hub, on its Vault tab, at the same terminal. */
@@ -194,11 +194,11 @@ public final class VaultMenu extends AbstractContainerMenu implements TerminalAn
     /** A grid slot: usable up to the cap, and only for goods the vault accepts. */
     private final class VaultSlot extends Slot {
         //? if >=26.4 {
-        /*VaultSlot(Container container, int slot, int x, int y) { super(container, slot, x, y,
+        VaultSlot(Container container, int slot, int x, int y) { super(container, slot, x, y,
                 Slot.Section.CONTAINER); }
-        *///?} else {
-        VaultSlot(Container container, int slot, int x, int y) { super(container, slot, x, y); }
-        //?}
+        //?} else {
+        /*VaultSlot(Container container, int slot, int x, int y) { super(container, slot, x, y); }
+        *///?}
 
         @Override public boolean mayPlace(ItemStack stack) {
             return VaultMenu.this.mayPlace(getContainerSlot(), getItem(), stack);

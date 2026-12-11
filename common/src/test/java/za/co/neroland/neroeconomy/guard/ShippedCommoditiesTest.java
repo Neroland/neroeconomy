@@ -115,7 +115,8 @@ class ShippedCommoditiesTest {
         expected.put("neroeconomy:compat/nerospace", 12);
         expected.put("neroeconomy:compat/neroagriculture", 11);
         expected.put("neroeconomy:compat/nerocreatures", 10);
-        expected.put("neroeconomy:compat/nerocolonies", 5);
+        expected.put("neroeconomy:compat/nerocolonies", 1);
+        expected.put("neroeconomy:compat/nerolandcore", 4);
         expected.put("neroeconomy:compat/nerologistics", 7);
         expected.put("neroeconomy:compat/neropower", 7);
         expected.put("neroeconomy:compat/nerodecor", 8);
@@ -128,7 +129,7 @@ class ShippedCommoditiesTest {
         // No warning at all: every vanilla item and tag named exists, and what is optional is quiet.
         assertTrue(registry.report().problems().isEmpty(), () -> problems(registry).toString());
         assertTrue(registry.report().clashes().isEmpty(), () -> registry.report().clashes().toString());
-        assertEquals(9, registry.report().gatedFiles());
+        assertEquals(10, registry.report().gatedFiles());
         assertEquals(6, registry.report().files());
         // The four vanilla files load whole; the convention-tag files find nothing to price.
         assertEquals(13 + 19 + 23 + 15, registry.commodities().size());

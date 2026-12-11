@@ -88,17 +88,17 @@ public final class VaultScreen extends TexturedContainerScreen<VaultMenu> {
 
     @Override
     //? if >=26.4 {
-    /*public void extractContents(GuiGraphicsExtractor extractor) {
+    public void extractContents(GuiGraphicsExtractor extractor) {
         int mouseX = extractor.mouseX();
         int mouseY = extractor.mouseY();
-    *///?} else {
-    public void extractContents(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTick) {
-    //?}
+    //?} else {
+    /*public void extractContents(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTick) {
+    *///?}
         //? if >=26.4 {
-        /*super.extractContents(extractor);
-        *///?} else {
-        super.extractContents(extractor, mouseX, mouseY, partialTick);
-        //?}
+        super.extractContents(extractor);
+        //?} else {
+        /*super.extractContents(extractor, mouseX, mouseY, partialTick);
+        *///?}
         Component tip = tooltipAt(mouseX - this.leftPos, mouseY - this.topPos);
         if (tip != null && this.minecraft != null) {
             GuiCompat.tooltip(extractor, this.font, Tooltip.splitTooltip(this.minecraft, tip), mouseX, mouseY);

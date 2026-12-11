@@ -4,9 +4,9 @@ import com.mojang.serialization.MapCodec;
 
 import net.minecraft.commands.Commands;
 //? if >=26.4 {
-/*import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
-*///?}
+//?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -63,10 +63,10 @@ public final class AutoTraderBlock extends BaseEntityBlock {
     public static boolean canBreak(Level level, BlockPos pos, Player player) {
         if (!(level.getBlockEntity(pos) instanceof AutoTraderBlockEntity trader)) return true;
         //? if >=26.4 {
-        /*boolean operator = new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER).check(player.permissions());
-        *///?} else {
-        boolean operator = Commands.LEVEL_GAMEMASTERS.check(player.permissions());
-        //?}
+        boolean operator = new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER).check(player.permissions());
+        //?} else {
+        /*boolean operator = Commands.LEVEL_GAMEMASTERS.check(player.permissions());
+        *///?}
         // While the economy is frozen the owner records cannot be read, so "no owner on record"
         // proves nothing: only an operator may break one until the store is back.
         if (!level.isClientSide() && EconomyHealth.frozen()) return operator;

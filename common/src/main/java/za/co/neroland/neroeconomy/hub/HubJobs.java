@@ -8,9 +8,9 @@ import java.util.UUID;
 
 import net.minecraft.commands.Commands;
 //? if >=26.4 {
-/*import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.server.permissions.Permissions;
-*///?}
+//?}
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -68,11 +68,11 @@ final class HubJobs {
 
     private boolean playerBountiesAllowed() {
         //? if >=26.4 {
-        /*return EconomyConfig.PLAYER_BOUNTIES_ENABLED.get()
+        return EconomyConfig.PLAYER_BOUNTIES_ENABLED.get()
                 && new PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER).check(player.permissions());
-        *///?} else {
-        return EconomyConfig.PLAYER_BOUNTIES_ENABLED.get() && Commands.LEVEL_GAMEMASTERS.check(player.permissions());
-        //?}
+        //?} else {
+        /*return EconomyConfig.PLAYER_BOUNTIES_ENABLED.get() && Commands.LEVEL_GAMEMASTERS.check(player.permissions());
+        *///?}
     }
 
     // --- reading -----------------------------------------------------------------------------

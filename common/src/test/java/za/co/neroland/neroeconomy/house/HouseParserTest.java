@@ -105,7 +105,8 @@ class HouseParserTest {
         Set<String> named = new TreeSet<>();
         for (String file : List.of("building", "c_gems_and_dusts", "c_ingots", "farming", "metals_and_gems", "mob_drops",
                 "compat/neroagriculture", "compat/nerocolonies", "compat/nerocreatures", "compat/nerodecor",
-                "compat/nerologistics", "compat/neronotes", "compat/neropower", "compat/nerospace", "compat/nerotech")) {
+                "compat/nerolandcore", "compat/nerologistics", "compat/neronotes", "compat/neropower", "compat/nerospace",
+                "compat/nerotech")) {
             JsonElement element = resource("/data/neroeconomy/neroeconomy/commodities/" + file + ".json");
             if (element == null) continue;
             List<JsonElement> entries = new java.util.ArrayList<>();
