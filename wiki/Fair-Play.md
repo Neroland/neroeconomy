@@ -94,7 +94,7 @@ players are.
   player's items can reach the economy through a survival player or a hopper), edit data packs
   (prices, Merchant Houses, companies), edit or replace the save file, or move the host clock (a
   forward jump within the catch-up cap looks like real time passing). Turn off
-  `adminMutationsEnabled` to remove the in-game credit commands; nothing a mod does can remove file
+  `adminMutationsEnabled` to switch off the in-game credit commands; nothing a mod does can remove file
   or console access.
 - **`online-mode=false` servers.** With authentication off, a client can claim any name and so any
   account, and can create new accounts without limit. Locked starting credits, per-account caps, the

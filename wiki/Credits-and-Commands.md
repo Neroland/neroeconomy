@@ -115,8 +115,8 @@ See [Bounties and auctions](Bounties-and-Auctions.md) for the rules.
 
 The commands that change the economy (`admin give|take|set`, `admin market`, `admin sim step`,
 `admin health accept`) and the `gallery` commands also need `adminMutationsEnabled=true`; with it off
-they are not available at all. The reports (`admin supply`, `stocks`, `houses`, `reload-check`,
-`health`, `sim`) are always available to level 3. An `admin` command never overflows a balance or takes it below zero.
+they still appear for level 3 but refuse to run, with a message saying the switch is off. The reports
+(`admin supply`, `stocks`, `houses`, `reload-check`, `health`, `sim`) are always available to level 3. An `admin` command never overflows a balance or takes it below zero.
 Its only log line is written at debug level and holds the reason code: no player name, UUID or
 amount.
 

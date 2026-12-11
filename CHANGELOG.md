@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-11
+
+### Fixed
+
+- Fabric 26.4: the game crashed while creating or loading a world, because the commands that change the economy
+  (`/eco admin give`, `take`, `set`, `market`, `sim step`, `health accept`) and `/eco gallery` used a check that
+  Minecraft 26.4 no longer accepts. They now check `adminMutationsEnabled` when they run: with it off they are
+  listed for level-3 operators but refuse with a message, instead of being hidden.
+
+### Changed
+
+- Dependencies: Forge 26.4-67.0.4 and NeoForge 26.4.0.19-beta.
+
 ## [0.13.0] - 2026-12-11
 
 ### Changed
