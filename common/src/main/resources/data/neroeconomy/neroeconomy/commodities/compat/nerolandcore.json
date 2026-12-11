@@ -1,0 +1,8 @@
+{
+  "commodities": [
+    { "item": "nerolandcore:speed_module", "reference_price": 22, "npc_daily_demand": 16, "class": "crafted", "house": "settlers", "sector": "colonies" },
+    { "item": "nerolandcore:efficiency_module", "reference_price": 30, "npc_daily_demand": 16, "class": "crafted", "house": "settlers", "sector": "colonies" },
+    { "item": "nerolandcore:range_module", "reference_price": 50, "npc_daily_demand": 16, "class": "crafted", "house": "settlers", "sector": "colonies" },
+    { "item": "nerolandcore:capacity_module", "reference_price": 36, "npc_daily_demand": 16, "class": "crafted", "house": "settlers", "sector": "colonies" }
+  ]
+}
