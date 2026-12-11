@@ -62,15 +62,15 @@ public final class PlayerShopMenu extends AbstractContainerMenu {
                 () -> GoodsSource.allowed(player)));
         for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++)
             //? if >=26.4 {
-            /*addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 132 + row * 18, Slot.Section.INVENTORY));
-            *///?} else {
-            addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 132 + row * 18));
-            //?}
+            addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 132 + row * 18, Slot.Section.INVENTORY));
+            //?} else {
+            /*addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 132 + row * 18));
+            *///?}
         //? if >=26.4 {
-        /*for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, 8 + col * 18, 190, Slot.Section.HOTBAR));
-        *///?} else {
-        for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, 8 + col * 18, 190));
-        //?}
+        for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, 8 + col * 18, 190, Slot.Section.HOTBAR));
+        //?} else {
+        /*for (int col = 0; col < 9; col++) addSlot(new Slot(inventory, col, 8 + col * 18, 190));
+        *///?}
     }
 
     public boolean owner() { return data.get(OWNER_SLOT) != 0; }
@@ -126,10 +126,10 @@ public final class PlayerShopMenu extends AbstractContainerMenu {
         private final BooleanSupplier maySupply;
         ShopSlot(Container container, int slot, int x, int y, BooleanSupplier owner, BooleanSupplier maySupply) {
             //? if >=26.4 {
-            /*super(container, slot, x, y, Slot.Section.CONTAINER);
-            *///?} else {
-            super(container, slot, x, y);
-            //?}
+            super(container, slot, x, y, Slot.Section.CONTAINER);
+            //?} else {
+            /*super(container, slot, x, y);
+            *///?}
             this.owner = owner;
             this.maySupply = maySupply;
         }

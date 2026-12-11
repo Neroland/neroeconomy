@@ -11,6 +11,7 @@
   `nerolandcore:efficiency_module`, `nerolandcore:range_module`, `nerolandcore:capacity_module`). Their commodity
   entries moved from `commodities/compat/nerocolonies.json` to a new `commodities/compat/nerolandcore.json`, with the
   same prices, House and sector; the NeroColonies file keeps only the colony staple-food tag.
+- Build: the main development target is now Minecraft 26.4 (settings plugin 0.4.0); older lines are backports.
 
 ## [0.12.1] - 2026-12-10
 

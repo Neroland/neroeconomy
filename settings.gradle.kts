@@ -30,11 +30,7 @@ pluginManagement {
 // The Stonecutter version tree (:<loader>:<mc> for every mc_versions entry; NeoForge from 1.20.2, Forge without
 // 1.20.5), foojay, and the plugin versions every node uses all come from za.co.neroland.settings.
 plugins {
-    id("za.co.neroland.settings") version "0.3.0"
+    id("za.co.neroland.settings") version "0.4.0"
 }
 
 rootProject.name = "neroeconomy"
-
-neroland {
-    vcsVersion = "26.2"   // reset point for commits / default checkout
-}

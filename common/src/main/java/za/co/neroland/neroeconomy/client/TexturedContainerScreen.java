@@ -111,20 +111,20 @@ public abstract class TexturedContainerScreen<T extends AbstractContainerMenu> e
     }
 
     //? if >=26.4 {
-    /*@Override
+    @Override
     public void extractContents(GuiGraphicsExtractor extractor) {
         drawPanel(extractor);
         super.extractContents(extractor);
         extractForeground(extractor);
     }
-    *///?} else if >=26.1 {
-    @Override
+    //?} else if >=26.1 {
+    /*@Override
     public void extractContents(GuiGraphicsExtractor extractor, int mouseX, int mouseY, float partialTick) {
         drawPanel(extractor);
         super.extractContents(extractor, mouseX, mouseY, partialTick);
         extractForeground(extractor);
     }
-    //?} else {
+    *///?} else {
     /*// Before 26.1 vanilla's render() paints the background (renderBg: the panel), the slots and the labels
     // in one pass and leaves the hovered-slot tooltip to the subclass. extractContents is this class's own
     // hook there: it runs right after, so readouts and overlays keep their 26.x order above the slots.
@@ -162,10 +162,10 @@ public abstract class TexturedContainerScreen<T extends AbstractContainerMenu> e
 
     @Override
     //? if >=26.4 {
-    /*protected void extractLabels(GuiGraphicsExtractor extractor) {
-    *///?} else {
-    protected void extractLabels(GuiGraphicsExtractor extractor, int mouseX, int mouseY) {
-    //?}
+    protected void extractLabels(GuiGraphicsExtractor extractor) {
+    //?} else {
+    /*protected void extractLabels(GuiGraphicsExtractor extractor, int mouseX, int mouseY) {
+    *///?}
         extractor.text(this.font, this.title, this.titleLabelX, this.titleLabelY, TITLE, false);
         extractor.text(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, SUBTLE, false);
     }

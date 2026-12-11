@@ -141,10 +141,10 @@ public final class ForgePlatformInfo implements PlatformInfo {
         //? if >=1.20.4 {
         game.addListener((TickEvent.ServerTickEvent.Post event) -> NeroEconomyCommon.CURRENCY_PROVIDER.tick(event.getServer()));
         //?} else {
-        game.addListener((TickEvent.ServerTickEvent event) -> {
+        /^game.addListener((TickEvent.ServerTickEvent event) -> {
             if (event.phase == TickEvent.Phase.END) NeroEconomyCommon.CURRENCY_PROVIDER.tick(event.getServer());
         });
-        //?}
+        ^///?}
         game.addListener((OnDatapackSyncEvent event) -> {
             if (event.getPlayer() == null) {
                 StockData.reload(event.getPlayerList().getServer());

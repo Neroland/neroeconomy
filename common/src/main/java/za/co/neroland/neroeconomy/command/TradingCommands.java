@@ -22,10 +22,10 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 //? if >=26.4 {
-/*import net.minecraft.commands.suggestions.SuggestionContext;
-*///?} else {
-import net.minecraft.commands.SharedSuggestionProvider;
-//?}
+import net.minecraft.commands.suggestions.SuggestionContext;
+//?} else {
+/*import net.minecraft.commands.SharedSuggestionProvider;
+*///?}
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -157,10 +157,10 @@ final class TradingCommands {
             ServerPlayer player = context.getSource().getPlayer();
             return player == null ? builder.buildFuture()
                     //? if >=26.4 {
-                    /*: SuggestionContext.suggest(ShortIds.all(rows.apply(player)), builder);
-                    *///?} else {
-                    : SharedSuggestionProvider.suggest(ShortIds.all(rows.apply(player)), builder);
-                    //?}
+                    : SuggestionContext.suggest(ShortIds.all(rows.apply(player)), builder);
+                    //?} else {
+                    /*: SharedSuggestionProvider.suggest(ShortIds.all(rows.apply(player)), builder);
+                    *///?}
         };
     }
 
@@ -177,10 +177,10 @@ final class TradingCommands {
 
     private static final SuggestionProvider<CommandSourceStack> ITEM_IDS = (context, builder) ->
             //? if >=26.4 {
-            /*SuggestionContext.suggestResource(BuiltInRegistries.ITEM.keySet(), builder);
-            *///?} else {
-            SharedSuggestionProvider.suggestResource(BuiltInRegistries.ITEM.keySet(), builder);
-            //?}
+            SuggestionContext.suggestResource(BuiltInRegistries.ITEM.keySet(), builder);
+            //?} else {
+            /*SharedSuggestionProvider.suggestResource(BuiltInRegistries.ITEM.keySet(), builder);
+            *///?}
 
     /** The unmodified items in the caller's own vault. */
     private static final SuggestionProvider<CommandSourceStack> VAULT_ITEMS = (context, builder) -> {
@@ -192,26 +192,26 @@ final class TradingCommands {
             if (id != null) items.add(id);
         }
         //? if >=26.4 {
-        /*return SuggestionContext.suggestResource(items, builder);
-        *///?} else {
-        return SharedSuggestionProvider.suggestResource(items, builder);
-        //?}
+        return SuggestionContext.suggestResource(items, builder);
+        //?} else {
+        /*return SharedSuggestionProvider.suggestResource(items, builder);
+        *///?}
     };
 
     private static final SuggestionProvider<CommandSourceStack> ITEM_TAGS = (context, builder) ->
             //? if >=26.4 {
-            /*SuggestionContext.suggestResource(
-            *///?} else {
-            SharedSuggestionProvider.suggestResource(
-            //?}
+            SuggestionContext.suggestResource(
+            //?} else {
+            /*SharedSuggestionProvider.suggestResource(
+            *///?}
                     BuiltInRegistries.ITEM.getTags().map(tag -> tag.key().location()), builder);
 
     private static final SuggestionProvider<CommandSourceStack> PLAYER_NAMES = (context, builder) ->
             //? if >=26.4 {
-            /*SuggestionContext.suggest(context.getSource().getServer().getPlayerNames(), builder);
-            *///?} else {
-            SharedSuggestionProvider.suggest(context.getSource().getOnlinePlayerNames(), builder);
-            //?}
+            SuggestionContext.suggest(context.getSource().getServer().getPlayerNames(), builder);
+            //?} else {
+            /*SharedSuggestionProvider.suggest(context.getSource().getOnlinePlayerNames(), builder);
+            *///?}
 
     // --- order -------------------------------------------------------------------------------
 
@@ -518,10 +518,10 @@ final class TradingCommands {
     /** The players who have asked the caller for a trade; nobody else's requests are offered. */
     private static final SuggestionProvider<CommandSourceStack> TRADE_ASKERS = (context, builder) ->
             //? if >=26.4 {
-            /*SuggestionContext.suggest(DirectTrades.askerNames(context.getSource().getPlayer()), builder);
-            *///?} else {
-            SharedSuggestionProvider.suggest(DirectTrades.askerNames(context.getSource().getPlayer()), builder);
-            //?}
+            SuggestionContext.suggest(DirectTrades.askerNames(context.getSource().getPlayer()), builder);
+            //?} else {
+            /*SharedSuggestionProvider.suggest(DirectTrades.askerNames(context.getSource().getPlayer()), builder);
+            *///?}
 
     /**
      * {@code trade <player>}, {@code trade accept|decline [player]} and {@code trade mute <true|false>}.
