@@ -16,6 +16,7 @@
   "bond.neroeconomy.7d": "7-Day Savings Bond",
   "bond.neroeconomy.7d.description": "Pays the best fixed interest, after seven days. It cannot lose: cashed in early, it returns what you put in, without the interest.",
   "chapter.neroeconomy.traders_ledger.title": "Trader's Ledger",
+  "command.neroeconomy.admin.mutations_off": "Changes to the economy are switched off on this server (adminMutationsEnabled is false).",
   "command.neroeconomy.admin_failed": "Balance mutation failed validation.",
   "command.neroeconomy.admin_success": "Balance mutation completed.",
   "command.neroeconomy.auction.bid_failed": "Bid rejected by the live auction state.",

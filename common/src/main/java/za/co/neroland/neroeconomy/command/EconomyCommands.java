@@ -120,7 +120,7 @@ public final class EconomyCommands {
                         .then(Commands.argument("optOut", CommandArguments.bool())
                                 .executes(EconomyCommands::privacy))))
                 // Level 3 for the whole branch. The reports are always available to it; anything that
-                // changes the economy also needs adminMutationsEnabled, checked on every parse.
+                // changes the economy also needs adminMutationsEnabled, read again every time it runs.
                 //? if >=26.4 {
                 .then(Commands.literal("admin").requires(Commands.hasPermission(new PermissionCheck.Require(
                         Permissions.COMMANDS_ADMIN)))
@@ -136,21 +136,20 @@ public final class EconomyCommands {
                         .then(Commands.literal("reload-check").executes(EconomyCommands::reloadCheck))
                         .then(Commands.literal("health").executes(EconomyCommands::health)
                                 .then(Commands.literal("accept")
-                                        .requires(source -> EconomyConfig.ADMIN_MUTATIONS_ENABLED.get())
-                                        .executes(EconomyCommands::acceptFreshStart)))
+                                        .executes(whenMutationsOn(EconomyCommands::acceptFreshStart))))
                         // The report is always available; running steps by hand changes the economy.
                         // The operator's market freeze: trading stops, reads, collecting and refunds go on.
                         .then(Commands.literal("market")
-                                .requires(source -> EconomyConfig.ADMIN_MUTATIONS_ENABLED.get())
-                                .then(Commands.literal("close").executes(context -> marketSwitch(context, true)))
-                                .then(Commands.literal("open").executes(context -> marketSwitch(context, false))))
+                                .then(Commands.literal("close")
+                                        .executes(whenMutationsOn(context -> marketSwitch(context, true))))
+                                .then(Commands.literal("open")
+                                        .executes(whenMutationsOn(context -> marketSwitch(context, false)))))
                         .then(Commands.literal("sim").executes(EconomyCommands::simStatus)
                                 .then(Commands.literal("step")
-                                        .requires(source -> EconomyConfig.ADMIN_MUTATIONS_ENABLED.get())
-                                        .executes(context -> simStep(context, 1))
+                                        .executes(whenMutationsOn(context -> simStep(context, 1)))
                                         .then(Commands.argument("steps", CommandArguments.integer(1, MAX_FORCED_STEPS))
-                                                .executes(context -> simStep(context,
-                                                        IntegerArgumentType.getInteger(context, "steps")))))))
+                                                .executes(whenMutationsOn(context -> simStep(context,
+                                                        IntegerArgumentType.getInteger(context, "steps"))))))))
                 //? if >=26.4 {
                 .then(Commands.literal("export").requires(Commands.hasPermission(new PermissionCheck.Require(
                         Permissions.COMMANDS_ADMIN)))
@@ -183,10 +182,25 @@ public final class EconomyCommands {
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> adminMutation(String name, TransactionType type) {
-        return Commands.literal(name).requires(source -> EconomyConfig.ADMIN_MUTATIONS_ENABLED.get())
+        return Commands.literal(name)
                 .then(Commands.argument("player", CommandArguments.word())
                         .then(Commands.argument("amount", CommandArguments.longArg(0L))
-                                .executes(context -> mutate(context, type))));
+                                .executes(whenMutationsOn(context -> mutate(context, type)))));
+    }
+
+    /**
+     * Runs {@code command} only while {@code adminMutationsEnabled} is on, read again on every run, so turning the
+     * switch off takes effect at once. Minecraft 26.4 accepts only a permission check as a node's requirement, so
+     * the switch is checked here, when the command runs, and the caller is told why it was refused.
+     */
+    private static Command<CommandSourceStack> whenMutationsOn(Command<CommandSourceStack> command) {
+        return context -> {
+            if (!EconomyConfig.ADMIN_MUTATIONS_ENABLED.get()) {
+                context.getSource().sendFailure(Component.translatable("command.neroeconomy.admin.mutations_off"));
+                return 0;
+            }
+            return command.run(context);
+        };
     }
 
     /** Tells the caller the economy is frozen. @return true when it is, so the command must stop */
@@ -1056,17 +1070,16 @@ public final class EconomyCommands {
 
     private static LiteralArgumentBuilder<CommandSourceStack> galleryTree() {
         return Commands.literal("gallery")
-                // Checked again every time the command is parsed, so turning the switch off or
-                // de-opping a player takes effect at once.
-                .requires(source -> EconomyConfig.ADMIN_MUTATIONS_ENABLED.get()
-                        //? if >=26.4 {
-                        && Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN)).test(
-                                source))
-                        //?} else {
-                        /*&& Commands.hasPermission(Commands.LEVEL_ADMINS).test(source))
-                        *///?}
-                .executes(context -> gallerySafely(context.getSource(), false))
-                .then(Commands.literal("clear").executes(context -> gallerySafely(context.getSource(), true)));
+                // The permission is checked on every parse, so de-opping a player takes effect at once;
+                // adminMutationsEnabled is read again every time the command runs.
+                //? if >=26.4 {
+                .requires(Commands.hasPermission(new PermissionCheck.Require(Permissions.COMMANDS_ADMIN)))
+                //?} else {
+                /*.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+                *///?}
+                .executes(whenMutationsOn(context -> gallerySafely(context.getSource(), false)))
+                .then(Commands.literal("clear")
+                        .executes(whenMutationsOn(context -> gallerySafely(context.getSource(), true))));
     }
 
     /**
