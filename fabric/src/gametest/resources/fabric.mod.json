@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "neroeconomy_gallery",
+  "version": "0.0.0",
+  "name": "NeroEconomy Gallery Capture (dev only)",
+  "description": "Dev-only client game test that captures the NeroEconomy gallery images. Lives in the Fabric 26.4 gametest source set and is never part of the release jar.",
+  "license": "All Rights Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": [
+      "za.co.neroland.neroeconomy.gallery.GalleryCaptureClientGameTest"
+    ]
+  },
+  "depends": {
+    "neroeconomy": "*",
+    "fabric-client-gametest-api-v1": "*"
+  }
+}
