@@ -1,26 +1,175 @@
 {
-  "prefix": "neroeconomy",
-  "origin": { "pos": [0.5, 200.0, 0.5], "yaw": 0.0, "pitch": 0.0 },
-  "setup": [
-    "fill -68 199 -68 30 199 30 minecraft:polished_tuff",
-    "fill -1 199 -66 1 199 22 minecraft:waxed_cut_copper",
-    "fill -66 199 -1 22 199 1 minecraft:waxed_cut_copper",
-    "fill -4 199 -4 4 199 4 minecraft:waxed_cut_copper",
-    "setblock 0 199 0 minecraft:gold_block",
-    "wait 10",
-    "/neroeconomy gallery",
-    "wait 40"
+ "prefix": "neroeconomy",
+ "origin": {
+  "pos": [
+   0.5,
+   200.0,
+   0.5
   ],
-  "shots": [
-    { "slug": "trading_hall", "commands": [], "camera": [-2.5, 202.7, 19.3], "yaw": -30.0, "pitch": 16.0 },
-    { "slug": "plaza_overview", "commands": [], "camera": [-6.0, 222.4, -6.0], "yaw": -45.0, "pitch": 43.0 },
-    { "slug": "player_shop_row", "commands": [], "camera": [19.5, 201.4, -6.0], "yaw": -39.8, "pitch": 11.0 },
-    { "slug": "exchange_floor", "commands": [], "camera": [3.0, 201.0, -39.0], "yaw": 153.4, "pitch": 10.0 },
-    { "slug": "merchant_stall", "commands": [], "camera": [-59.0, 201.0, -2.0], "yaw": 63.4, "pitch": 10.0 },
-    { "slug": "market_screen", "commands": [], "camera": [-0.5, 201.0, 21.5], "yaw": 0.0, "pitch": 3.0, "open": [-1, 202, 24] },
-    { "slug": "player_shop_screen", "commands": [], "camera": [21.5, 201.0, 0.5], "yaw": -90.0, "pitch": 5.0, "open": [24, 201, 0] },
-    { "slug": "market_board_orders_screen", "commands": [], "camera": [-21.5, 201.0, -0.5], "yaw": 90.0, "pitch": 5.0, "open": [-24, 201, -1] },
-    { "slug": "bank_wallet_screen", "commands": [], "camera": [1.5, 201.0, 21.5], "yaw": 0.0, "pitch": 3.0, "open": [1, 202, 24] },
-    { "slug": "exchange_invest_screen", "commands": [], "camera": [0.5, 201.0, -41.5], "yaw": 180.0, "pitch": 5.0, "open": [0, 201, -44] }
-  ]
+  "yaw": 0.0,
+  "pitch": 0.0
+ },
+ "setup": [
+  "time set noon",
+  "effect give @a minecraft:night_vision infinite 0 true",
+  "fill -68 199 -68 30 199 30 minecraft:polished_tuff",
+  "fill -1 199 -66 1 199 22 minecraft:waxed_cut_copper",
+  "fill -66 199 -1 22 199 1 minecraft:waxed_cut_copper",
+  "fill -4 199 -4 4 199 4 minecraft:waxed_cut_copper",
+  "setblock 0 199 0 minecraft:gold_block",
+  "wait 10",
+  "/neroeconomy gallery",
+  "wait 40"
+ ],
+ "shots": [
+  {
+   "slug": "trading_hall",
+   "commands": [],
+   "camera": [
+    -1.0,
+    201.0,
+    20.6
+   ],
+   "yaw": -15.0,
+   "pitch": 9.0
+  },
+  {
+   "slug": "auto_trader_line",
+   "commands": [],
+   "camera": [
+    0.5,
+    201.0,
+    -58.0
+   ],
+   "yaw": 180.0,
+   "pitch": 6.0
+  },
+  {
+   "slug": "player_shop_row",
+   "commands": [],
+   "camera": [
+    19.5,
+    201.4,
+    -6.0
+   ],
+   "yaw": -39.8,
+   "pitch": 11.0
+  },
+  {
+   "slug": "exchange_floor",
+   "commands": [
+    "kill @e[type=minecraft:armor_stand,x=-1.5,y=202,z=-43.5,distance=..1]",
+    "kill @e[type=minecraft:armor_stand,x=2.5,y=202,z=-43.5,distance=..1]",
+    "wait 5"
+   ],
+   "camera": [
+    0.5,
+    201.0,
+    -38.0
+   ],
+   "yaw": 180.0,
+   "pitch": 6.0
+  },
+  {
+   "slug": "merchant_stall",
+   "commands": [],
+   "camera": [
+    -59.0,
+    201.0,
+    -2.0
+   ],
+   "yaw": 63.4,
+   "pitch": 10.0
+  },
+  {
+   "slug": "market_screen",
+   "commands": [],
+   "camera": [
+    -0.5,
+    201.0,
+    21.5
+   ],
+   "yaw": 0.0,
+   "pitch": 3.0,
+   "open": [
+    -1,
+    202,
+    24
+   ]
+  },
+  {
+   "slug": "player_shop_screen",
+   "commands": [],
+   "camera": [
+    21.5,
+    201.0,
+    0.5
+   ],
+   "yaw": -90.0,
+   "pitch": 5.0,
+   "open": [
+    24,
+    201,
+    0
+   ]
+  },
+  {
+   "slug": "market_board_orders_screen",
+   "commands": [],
+   "camera": [
+    -21.5,
+    201.0,
+    -0.5
+   ],
+   "yaw": 90.0,
+   "pitch": 5.0,
+   "open": [
+    -24,
+    201,
+    -1
+   ],
+   "invoke": [
+    [
+     "startDemo"
+    ]
+   ]
+  },
+  {
+   "slug": "bank_wallet_screen",
+   "commands": [],
+   "camera": [
+    1.5,
+    201.0,
+    21.5
+   ],
+   "yaw": 0.0,
+   "pitch": 3.0,
+   "open": [
+    1,
+    202,
+    24
+   ],
+   "invoke": [
+    [
+     "startDemo"
+    ]
+   ]
+  },
+  {
+   "slug": "exchange_invest_screen",
+   "commands": [],
+   "camera": [
+    0.5,
+    201.0,
+    -41.5
+   ],
+   "yaw": 180.0,
+   "pitch": 5.0,
+   "open": [
+    0,
+    201,
+    -44
+   ]
+  }
+ ]
 }
