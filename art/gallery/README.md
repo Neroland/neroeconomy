@@ -42,3 +42,9 @@ the server as the player.
 ## Add or retune a shot
 
 Edit `gallery_shots.json`, run the task again and look at the result.
+
+## Graphics backend
+
+The capture runs on OpenGL: the task writes that choice into the run directory's `options.txt` before the game starts.
+On a new checkout the game may write its own options first and stop with a graphics device error; run the task
+again and it uses OpenGL.
