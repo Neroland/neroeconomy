@@ -115,6 +115,12 @@ final class HubWalletView extends HubTabView {
     private static final int DATA_TOP = 52;
     private static final int DATA_ROW = 10;
 
+    /** Activity rows: left edge, right edge (amount, right-aligned), gap between columns, time cap. */
+    private static final int HISTORY_LEFT = 10;
+    private static final int HISTORY_RIGHT = 246;
+    private static final int HISTORY_GAP = 5;
+    private static final int HISTORY_TIME_MAX_W = 110;
+
     @Override
     void draw(GuiGraphicsExtractor g) {
         if (myData()) {
@@ -147,14 +153,26 @@ final class HubWalletView extends HubTabView {
             s.text(g, Component.translatable("gui.neroeconomy.hub.wallet.history_empty"), 10, 110, 236,
                     TexturedContainerScreen.SUBTLE);
         }
-        for (int index = 0; index < this.page.rows().size() && index < this.visibleRows; index++) {
+        // The time column is as wide as the widest time on the page (capped), and the description
+        // starts after it and ends before the amount, so the three columns never overlap.
+        int rows = Math.min(this.page.rows().size(), this.visibleRows);
+        int timeW = 0;
+        for (int index = 0; index < rows; index++) {
+            timeW = Math.max(timeW, s.width(Component.literal(TimeText.utcMinutes(this.page.rows().get(index).num(0)))));
+        }
+        timeW = Math.min(timeW, HISTORY_TIME_MAX_W);
+        int descX = HISTORY_LEFT + timeW + HISTORY_GAP;
+        for (int index = 0; index < rows; index++) {
             HubPage.Row row = this.page.rows().get(index);
             int y = this.listY + index * this.rowH + 1;
             boolean incoming = row.flag(HubPage.FLAG_A);
-            s.text(g, Component.literal(TimeText.utcMinutes(row.num(0))), 10, y, TexturedContainerScreen.SUBTLE);
-            s.text(g, Component.translatable(row.title()), 98, y, 100, TexturedContainerScreen.TITLE);
-            s.textRight(g, Component.translatable(incoming ? "gui.neroeconomy.hub.wallet.in"
-                    : "gui.neroeconomy.hub.wallet.out", row.num(1)), 246, y,
+            Component amountText = Component.translatable(incoming ? "gui.neroeconomy.hub.wallet.in"
+                    : "gui.neroeconomy.hub.wallet.out", row.num(1));
+            int descW = HISTORY_RIGHT - s.width(amountText) - HISTORY_GAP - descX;
+            s.text(g, Component.literal(TimeText.utcMinutes(row.num(0))), HISTORY_LEFT, y, timeW,
+                    TexturedContainerScreen.SUBTLE);
+            if (descW > 0) s.text(g, Component.translatable(row.title()), descX, y, descW, TexturedContainerScreen.TITLE);
+            s.textRight(g, amountText, HISTORY_RIGHT, y,
                     incoming ? EconomyHubScreen.GOOD : TexturedContainerScreen.SUBTLE);
         }
         drawPageText(g, 54, 191);

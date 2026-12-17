@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+## [0.13.3] - 2026-12-17
+
+### Added
+
+- Gallery images in `art/gallery/`, taken by the new `captureGallery` Gradle task (a Fabric 26.4 client game test that
+  builds the gallery scene and saves 1920x1080 screenshots; see `art/gallery/README.md`).
+
+### Changed
+
+- Builds against Neroland Core 1.35.2. Neroland Core 1.35.2 or newer is now required.
+
+### Fixed
+
+- The shop's "−10" price button has its hover text.
+- The wallet's recent activity list no longer draws the time over the description: the columns are sized from the
+  text.
+
 ## [0.13.2] - 2026-12-14
 
 ### Changed
