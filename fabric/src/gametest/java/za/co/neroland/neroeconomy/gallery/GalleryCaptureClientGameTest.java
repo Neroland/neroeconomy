@@ -72,6 +72,9 @@ public final class GalleryCaptureClientGameTest implements FabricClientGameTest 
                 })
                 .create()) {
             world.getConnection().waitForChunksRender();
+            // The window takes the image size, so screens lay themselves out for the frame that is saved.
+            context.getInput().resizeWindow(1920, 1080);
+            context.waitTicks(5);
             context.runOnClient(mc -> {
                 mc.options.bobView().set(false);
                 if (!mc.gui.hud.isHidden()) {

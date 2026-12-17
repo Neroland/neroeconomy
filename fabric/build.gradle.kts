@@ -83,6 +83,12 @@ if (nerolandNode.mc == "26.4") {
                     text + "telemetryEnabled=false\n"
                 f.writeText(text, Charsets.UTF_8)
             }
+            // OpenGL for the capture: the Vulkan backend loses the device on some drivers when a screen opens.
+            val options = file("$galleryRunDir/options.txt")
+            val backend = "preferredGraphicsBackend:\"opengl\""
+            val lines = if (options.exists()) options.readLines(Charsets.UTF_8) else emptyList()
+            options.writeText((lines.filterNot { it.startsWith("preferredGraphicsBackend:") } + backend)
+                .joinToString("\n", postfix = "\n"), Charsets.UTF_8)
         }
     }
     tasks.matching { it.name == "runClientGameTest" }.configureEach { dependsOn(prepareGalleryRun) }
