@@ -13,6 +13,12 @@
 
 - Builds against Neroland Core 1.35.2. Neroland Core 1.35.2 or newer is now required.
 
+### Fixed
+
+- The shop's "−10" price button has its hover text.
+- The wallet's recent activity list no longer draws the time over the description: the columns are sized from the
+  text.
+
 ## [0.13.2] - 2026-12-14
 
 ### Changed

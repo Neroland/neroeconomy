@@ -1440,6 +1440,7 @@
   "gui.neroeconomy.shop.price_down_1": "−1",
   "gui.neroeconomy.shop.price_down_1.tooltip": "Lower the price by 1 credit.",
   "gui.neroeconomy.shop.price_down_10": "−10",
+  "gui.neroeconomy.shop.price_down_10.tooltip": "Lower the price by 10 credits.",
   "gui.neroeconomy.shop.price_up_1": "+1",
   "gui.neroeconomy.shop.price_up_1.tooltip": "Raise the price by 1 credit.",
   "gui.neroeconomy.shop.price_up_10": "+10",
