@@ -44,13 +44,13 @@ tasks.named<Jar>("jar") {
 }
 
 // ------------------------------------------------------------------------------------------------------------
-// Gallery capture (DEV ONLY, LOCAL ONLY, Fabric 26.4 cell only). A Fabric client game test in its own `gametest`
+// Gallery capture (DEV ONLY, LOCAL ONLY, Fabric 26.4.1 cell only). A Fabric client game test in its own `gametest`
 // source set (fabric/src/gametest) opens the game, builds the gallery scene and writes 1920x1080 PNGs to art/gallery/.
-//   ./gradlew :fabric:26.4:captureGallery        (see art/gallery/README.md)
+//   ./gradlew :fabric:26.4.1:captureGallery        (see art/gallery/README.md)
 // It opens a game window, so it is opt-in: nothing here is a dependency of build/check/assemble/publish, and the
 // gametest source set is never packed into `jar`.
 // ------------------------------------------------------------------------------------------------------------
-if (nerolandNode.mc == "26.4") {
+if (nerolandNode.mc == "26.4.1") {
     val galleryBranchDir = project.parent!!.projectDir
     (project.extensions.getByName("fabricApi") as FabricApiExtension).configureTests {
         createSourceSet.set(true)
@@ -94,7 +94,7 @@ if (nerolandNode.mc == "26.4") {
     tasks.matching { it.name == "runClientGameTest" }.configureEach { dependsOn(prepareGalleryRun) }
     tasks.register("captureGallery") {
         group = "gallery"
-        description = "Opens the game (Fabric 26.4) and captures the gallery images into art/gallery/. Local only."
+        description = "Opens the game (Fabric 26.4.1) and captures the gallery images into art/gallery/. Local only."
         dependsOn(prepareGalleryRun, "runClientGameTest")
     }
     val captureGalleryPath = "${project.path}:captureGallery"
