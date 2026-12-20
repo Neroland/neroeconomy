@@ -6,7 +6,7 @@ automatically from the game.
 ## Run it
 
 ```
-./gradlew :fabric:26.4:captureGallery
+./gradlew :fabric:26.4.1:captureGallery
 ```
 
 (`gradlew.bat` on Windows.) This is a **local** task: it opens a Minecraft window on your desktop, creates a throwaway
@@ -14,9 +14,9 @@ creative world, builds the showcase scene, saves a 1920x1080 screenshot per shot
 window alone while it runs.
 
 It is opt-in. Nothing in the normal build depends on it (`build`, `check`, `assemble` and the publish tasks never run
-it), and its code lives in the Fabric 26.4 `gametest` source set (`fabric/src/gametest/`), which is not part of the
+it), and its code lives in the Fabric 26.4.1 `gametest` source set (`fabric/src/gametest/`), which is not part of the
 released mod jar. Crash reporting is switched off for the capture run's own game folder
-(`fabric/versions/26.4/runs/gallery/`).
+(`fabric/versions/26.4.1/runs/gallery/`).
 
 The images contain no player data: the HUD, hand and chat are hidden, no player names are in frame, and the run uses the
 development placeholder account.
