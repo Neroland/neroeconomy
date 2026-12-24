@@ -21,6 +21,11 @@ blueprints folder>`. Edit the Python, never the JSON. `colony/ColonyBlueprintsTe
 terminals go in it, never a Player Shop or an Auto-Trader. The sale is NeroColonies' own (same payee and budgets);
 no new block or item, nothing stored, and no Java or manifest dependency on NeroColonies.
 
+0.15.0 adds the demo-world exhibit: `demo/NeroEconomyDemoModule` (Core's `DemoModule`, gated `>=26.3`), registered in
+`NeroEconomyCommon.init()`. Its Player Shops are demo shops under the all-zero account
+(`GalleryBuilder.stockDemoShop`, shared with the gallery); its Merchant Stalls sell for real. Screenshots:
+`:fabric:26.4.1:captureDemo` with `fabric/src/gametest/resources/demo_shots.json` (`art/demo/README.md`).
+
 Mod id: `neroeconomy`. Package: `za.co.neroland.neroeconomy`. Mojang mappings, Minecraft
 1.20 through 26.4.1 (`mc_versions`; Java 17 for 1.20-1.20.4, Java 21 for 1.20.5-1.21.x, Java 25 for 26.x) on Fabric,
 Forge (all but 1.20.5, which Forge has no release for), and NeoForge (1.20.2+): 60 cells. Source is written for 26.x; older lines are handled by `//?` blocks and the

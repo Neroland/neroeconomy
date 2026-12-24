@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-24
+
+### Added
+
+- A NeroEconomy exhibit in Neroland Core's demo world (Singleplayer, Nero Mods Demo) on Minecraft 26.3 and newer: three
+  sample Player Shops, three Merchant House stalls that sell for real, a bank and a trading hall, each with a short sign.
+
+### Changed
+
+- Requires Neroland Core 1.37.2.
+- Updated NeoForge, Forge and Fabric API to their latest builds.
+
+### Fixed
+
+- The creative inventory no longer crashes when a Forge client joins a server without NeroEconomy.
+
 ## [0.14.0] - 2026-12-20
 
 ### Added

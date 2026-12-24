@@ -121,6 +121,8 @@ public final class NeroEconomyCommon {
         ModBlockEntities.init();
         ModMenuTypes.init();
         za.co.neroland.neroeconomy.map.ShopMapLayers.register(); // Map layer through Core's map registry.
+        //? if >=26.3
+        za.co.neroland.neroeconomy.demo.NeroEconomyDemoModule.register(); // Exhibit in Core's demo world.
         // 4. Link is always last and can never prevent the mod from loading.
         try {
             za.co.neroland.neroeconomy.link.NeroEconomyLinkModule.register();

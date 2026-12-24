@@ -42,10 +42,12 @@ public final class ModItems {
     public static void init() {
     }
 
-    /** Every NeroEconomy item, in display order, for {@link ModCreativeTab}. Resolved when the tab is built. */
-    public static List<ItemLike> creativeContents() {
-        return List.of(BANK_TERMINAL.get(), PLAYER_SHOP.get(), TRADING_TERMINAL.get(), MARKET_BOARD.get(),
-                AUTO_TRADER.get(), EXCHANGE_TERMINAL.get(), MERCHANT_STALL.get(), CREDIT_CHIP.get(),
-                TRADERS_HANDBOOK.get());
+    /**
+     * Every NeroEconomy item, in display order, for {@link ModCreativeTab}. Entries stay unresolved: on Forge an entry
+     * can be unbound in a session, so the tab resolves each one on its own.
+     */
+    public static List<RegistryEntry<? extends ItemLike>> creativeContents() {
+        return List.of(BANK_TERMINAL, PLAYER_SHOP, TRADING_TERMINAL, MARKET_BOARD, AUTO_TRADER, EXCHANGE_TERMINAL,
+                MERCHANT_STALL, CREDIT_CHIP, TRADERS_HANDBOOK);
     }
 }

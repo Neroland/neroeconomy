@@ -1,0 +1,157 @@
+{
+  "modId": "neroeconomy",
+  "shots": [
+    {
+      "slug": "plot",
+      "camera": [
+        -4,
+        12,
+        10
+      ],
+      "target": [
+        14,
+        0,
+        10
+      ],
+      "settleTicks": 100
+    },
+    {
+      "slug": "entrance",
+      "camera": [
+        -9,
+        2.5,
+        10.5
+      ],
+      "target": [
+        15,
+        2.5,
+        10.5
+      ]
+    },
+    {
+      "slug": "shops",
+      "camera": [
+        8.5,
+        2,
+        13.5
+      ],
+      "target": [
+        8.5,
+        2.8,
+        6
+      ]
+    },
+    {
+      "slug": "houses",
+      "camera": [
+        21.5,
+        2,
+        13.5
+      ],
+      "target": [
+        21.5,
+        2.8,
+        6
+      ]
+    },
+    {
+      "slug": "bank",
+      "camera": [
+        8.5,
+        1,
+        9.2
+      ],
+      "target": [
+        8.5,
+        3.2,
+        15
+      ]
+    },
+    {
+      "slug": "hall",
+      "camera": [
+        21.5,
+        1.2,
+        9.3
+      ],
+      "target": [
+        21.5,
+        3.4,
+        15
+      ]
+    },
+    {
+      "slug": "shop_screen",
+      "camera": [
+        8.5,
+        1,
+        9.5
+      ],
+      "target": [
+        8.5,
+        1.6,
+        7.5
+      ],
+      "open": [
+        8,
+        1,
+        7
+      ]
+    },
+    {
+      "slug": "stall_screen",
+      "camera": [
+        17.5,
+        1,
+        9.5
+      ],
+      "target": [
+        17.5,
+        1.6,
+        7.5
+      ],
+      "open": [
+        17,
+        1,
+        7
+      ],
+      "settleTicks": 100
+    },
+    {
+      "slug": "bank_screen",
+      "camera": [
+        8.5,
+        1,
+        12
+      ],
+      "target": [
+        8.5,
+        1.6,
+        14.5
+      ],
+      "open": [
+        8,
+        1,
+        14
+      ]
+    },
+    {
+      "slug": "exchange_screen",
+      "camera": [
+        20.5,
+        1,
+        13
+      ],
+      "target": [
+        20.5,
+        2.6,
+        15.5
+      ],
+      "open": [
+        20,
+        2,
+        15
+      ]
+    }
+  ]
+}

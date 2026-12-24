@@ -305,8 +305,13 @@ public final class GalleryBuilder {
      */
     private void primeShop(BlockPos pos, ItemStack stock, long unitPrice) {
         place(pos, ModBlocks.PLAYER_SHOP.get().defaultBlockState());
+        stockDemoShop(level, pos, operator.getUUID(), stock, unitPrice);
+    }
+
+    /** Turns the Player Shop already placed at {@code pos} into a stocked demo shop; also used by the demo world. */
+    public static void stockDemoShop(ServerLevel level, BlockPos pos, UUID owner, ItemStack stock, long unitPrice) {
         if (!(level.getBlockEntity(pos) instanceof PlayerShopBlockEntity shop)) return;
-        shop.claim(operator.getUUID());
+        shop.claim(owner);
         shop.markDemo();
         shop.setPrice(unitPrice);
         shop.setItem(PlayerShopBlockEntity.OFFER_SLOT, stock);
