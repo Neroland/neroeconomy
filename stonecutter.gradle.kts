@@ -1,5 +1,4 @@
 import dev.kikugie.stonecutter.build.StonecutterBuildExtension
-import groovy.json.JsonOutput
 import za.co.neroland.gradle.findPython
 import za.co.neroland.gradle.pyenvRoot
 import za.co.neroland.gradle.pythonCandidates
@@ -89,19 +88,6 @@ subprojects {
         tasks.withType<JavaCompile>().configureEach { enabled = false }
         tasks.withType<Test>().configureEach { enabled = false }
         return@subprojects
-    }
-
-    // 1.20.x: NeroEconomy ships no pack.mcmeta of its own, so write one (the shared rewrite then sets its
-    // pack_format and supported_formats).
-    if (name == "1.20" || name.startsWith("1.20.")) {
-        tasks.named<ProcessResources>("processResources") {
-            val pr = this
-            doLast {
-                File(pr.destinationDir, "pack.mcmeta").writeText(JsonOutput.toJson(mapOf(
-                        "pack" to mapOf("description" to "NeroEconomy resources and data", "pack_format" to 0)
-                )), Charsets.UTF_8)
-            }
-        }
     }
 
     // Before 1.20.5 the shared tests need their resources and JUnit extension auto-detection.
