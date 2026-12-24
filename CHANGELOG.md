@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Rewritten store page description: shorter, current, with a first-hour guide.
+
 ## [0.14.1] - 2026-12-24
 
 ### Fixed
