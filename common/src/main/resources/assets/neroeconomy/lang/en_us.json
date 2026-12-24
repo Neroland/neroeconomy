@@ -1461,6 +1461,7 @@
   "gui.neroeconomy.shop.purchase_success": "Bought %s × %s. You paid %s credits.",
   "gui.neroeconomy.shop.role.buyer": "Buyer view",
   "gui.neroeconomy.shop.role.owner": "Owner controls",
+  "gui.neroeconomy.shop.role.sample": "Sample, not for sale",
   "gui.neroeconomy.shop.section.buyer": "Buyer",
   "gui.neroeconomy.shop.section.owner": "Owner controls",
   "gui.neroeconomy.shop.stock": "Stock: %s",

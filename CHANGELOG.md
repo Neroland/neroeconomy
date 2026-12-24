@@ -17,6 +17,8 @@
 ### Fixed
 
 - The creative inventory no longer crashes when a Forge client joins a server without NeroEconomy.
+- Sample shops keep their goods on show: the idle limit for shop listings no longer empties them.
+- The Buy button is greyed out in a sample shop, which says it is not for sale.
 
 ## [0.14.1] - 2026-12-24
 
