@@ -35,7 +35,8 @@ public final class PlayerShopMenu extends AbstractContainerMenu {
     private static final int PRICE_SLOT = OWNER_SLOT + 1;
     private static final int BALANCE_SLOT = PRICE_SLOT + Packed64.SLOTS;
     private static final int STOCK_SLOT = BALANCE_SLOT + Packed64.SLOTS;
-    private static final int DATA_COUNT = STOCK_SLOT + 1;
+    private static final int SAMPLE_SLOT = STOCK_SLOT + 1;
+    private static final int DATA_COUNT = SAMPLE_SLOT + 1;
     private final Container shop;
     private final ContainerData data;
     private final PlayerShopBlockEntity blockEntity;
@@ -78,6 +79,8 @@ public final class PlayerShopMenu extends AbstractContainerMenu {
     public long price() { return Packed64.read(data::get, PRICE_SLOT); }
     public long balance() { return Packed64.read(data::get, BALANCE_SLOT); }
     public int stock() { return data.get(STOCK_SLOT); }
+    /** A gallery or exhibit shop: it shows its goods and never sells them. */
+    public boolean sample() { return data.get(SAMPLE_SLOT) != 0; }
 
     @Override public boolean stillValid(Player player) {
         // The client-side menu wraps a plain container and has no block to stay near.
@@ -156,7 +159,7 @@ public final class PlayerShopMenu extends AbstractContainerMenu {
 
         @Override public int get(int index) {
             // The gauge shows the executed price, not the base price: any active shock or modifier
-            // would otherwise make the displayed quote one the server will never charge. Ten slots
+            // would otherwise make the displayed quote one the server will never charge. Eleven slots
             // are read per sync, so the quote, the balance and the stock are each worked out once per
             // tick and every slot reads that snapshot.
             Snapshot now = snapshot.get(player.level().getServer().getTickCount(), () -> new Snapshot(
@@ -164,6 +167,7 @@ public final class PlayerShopMenu extends AbstractContainerMenu {
                     CurrencyApi.getBalance(player.getUUID(), NeroEconomyCommon.CREDITS), shop.stockCount()));
             if (index == OWNER_SLOT) return now.owner() ? 1 : 0;
             if (index == STOCK_SLOT) return now.stock();
+            if (index == SAMPLE_SLOT) return shop.isDemo() ? 1 : 0;
             if (index >= PRICE_SLOT && index < BALANCE_SLOT) return Packed64.get(now.price(), index - PRICE_SLOT);
             if (index >= BALANCE_SLOT && index < STOCK_SLOT) return Packed64.get(now.balance(), index - BALANCE_SLOT);
             return 0;

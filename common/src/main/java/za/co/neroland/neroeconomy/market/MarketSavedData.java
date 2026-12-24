@@ -1118,7 +1118,8 @@ public final class MarketSavedData extends EconomySection implements EscrowHolde
                 entry.setValue(listing);
                 changed = true;
             }
-            boolean idle = listing.source() == ListingSource.PLAYER_SHOP && idleDays > 0
+            // A sample shop never sells, so standing idle is what it is for.
+            boolean idle = listing.source() == ListingSource.PLAYER_SHOP && !listing.demo() && idleDays > 0
                     && now - listing.lastActivityAt() >= idleDays * MILLIS_PER_DAY;
             if (listing.expiresAt() > now && !idle) continue;
             // A demo row backs nothing, so it leaves without a delivery.

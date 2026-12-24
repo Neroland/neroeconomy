@@ -93,15 +93,15 @@ public final class PlayerShopScreen extends TexturedContainerScreen<PlayerShopMe
         boolean owner = this.menu.owner();
         this.ownerButtons.forEach(button -> button.active = owner);
         if (this.buyButton != null) {
-            this.buyButton.active = !owner;
+            this.buyButton.active = !owner && !this.menu.sample();
         }
     }
 
     @Override
     protected void extractForeground(GuiGraphicsExtractor g) {
         boolean owner = this.menu.owner();
-        labelRight(g, Component.translatable(owner ? "gui.neroeconomy.shop.role.owner"
-                : "gui.neroeconomy.shop.role.buyer"), RIGHT + 1, 6, SUBTLE);
+        labelRight(g, Component.translatable(owner ? "gui.neroeconomy.shop.role.owner" : this.menu.sample()
+                ? "gui.neroeconomy.shop.role.sample" : "gui.neroeconomy.shop.role.buyer"), RIGHT + 1, 6, SUBTLE);
 
         label(g, Component.translatable("gui.neroeconomy.shop.section.buyer"), 11, 19, SUBTLE);
         labelRight(g, Component.translatable("gui.neroeconomy.wallet", this.menu.balance()), RIGHT, 19, CREDIT);

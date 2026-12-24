@@ -105,4 +105,22 @@ if (nerolandNode.mc == "26.4.1") {
             }
         }
     }
+
+    // The Nero Mods Demo exhibit, through the real world list, picker and demo world; same rules as captureGallery.
+    //   ./gradlew :fabric:26.4.1:captureDemo          (shots go to build/demo-capture/, listed in demo_shots.json)
+    val demoOutDir = layout.buildDirectory.dir("demo-capture")
+    tasks.register("captureDemo") {
+        group = "gallery"
+        description = "Opens the game (Fabric 26.4.1), builds the Nero Mods Demo world and screenshots it. Local only."
+        dependsOn(prepareGalleryRun, "runClientGameTest")
+    }
+    val captureDemoPath = "${project.path}:captureDemo"
+    gradle.taskGraph.whenReady {
+        if (hasTask(captureDemoPath)) {
+            tasks.named<JavaExec>("runClientGameTest").configure {
+                systemProperty("neroland.demo.capture", "true")
+                systemProperty("neroland.demo.outDir", demoOutDir.get().asFile.absolutePath)
+            }
+        }
+    }
 }
