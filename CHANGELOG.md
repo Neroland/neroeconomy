@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-24
+
+### Fixed
+
+- **Forge for Minecraft 1.21.1 and later:** NeroEconomy's models, textures, names, recipes, loot tables and tags load
+  again. The jar had no `pack.mcmeta`, so Forge skipped all of the mod's resources and data.
+
+### Changed
+
+- Requires Neroland Core 1.37.1.
+- Dependencies: NeoForge 26.4.1.5-beta, Forge 1.20.6-50.2.17, 1.21.1-52.1.22, 1.21.11-61.2.6, 26.1.2-64.1.8,
+  26.2-65.1.10, 26.3-66.1.13 and 26.4.1-68.0.2, Fabric API 0.170.0 for 26.3 and 0.170.1 for 26.4.1.
+
 ## [0.14.0] - 2026-12-20
 
 ### Added
