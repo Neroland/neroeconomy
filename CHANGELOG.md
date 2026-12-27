@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- For contributors: the Run, Debug and Server tasks in the workspace now build the Neroland mods they need before the game
+  starts, through `tools/launch.py`. They also cover Minecraft 26.4.1.
+
 ## [0.15.0] - 2026-12-24
 
 ### Added
