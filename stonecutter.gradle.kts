@@ -111,19 +111,20 @@ subprojects {
 }
 
 // ---------------------------------------------------------------------------
-// Regenerate deterministic placeholder textures with the stdlib-only PNG generator.
+// Regenerate the deterministic textures (block sprites, their animated fronts, items, GUI sheets).
+// Needs Pillow (pip install Pillow): block textures are finished by tools/neroland_style.py.
 // Run on demand: `./gradlew genAssets`. Python auto-detected; override -PpythonCmd=.
 // ---------------------------------------------------------------------------
 tasks.register("genAssets") {
     group = "neroeconomy"
-    description = "Regenerate deterministic stdlib-only NeroEconomy PNG assets."
+    description = "Regenerate the deterministic NeroEconomy PNG assets."
     val repoRoot = rootProject.projectDir
     val pythonOverride = providers.gradleProperty("pythonCmd").orNull
     val pyenv = pyenvRoot()
     doLast {
         val python = findPython(pythonCandidates(pythonOverride, pyenv), repoRoot)
                 ?: throw GradleException("genAssets: no Python found; set -PpythonCmd=<path>. pyenv root: $pyenv")
-        listOf("tools/gen_textures.py", "tools/gen_gui.py").forEach { script ->
+        listOf("tools/gen_textures.py", "tools/gen_animations.py", "tools/gen_gui.py").forEach { script ->
             runPythonTool(python, listOf(script), repoRoot, script)
         }
     }

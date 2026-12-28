@@ -21,6 +21,8 @@ blueprints folder>`. Edit the Python, never the JSON. `colony/ColonyBlueprintsTe
 terminals go in it, never a Player Shop or an Auto-Trader. The sale is NeroColonies' own (same payee and budgets);
 no new block or item, nothing stored, and no Java or manifest dependency on NeroColonies.
 
+0.16.0 finishes every block texture in the shared Neroland block style (see "Build layout and verification").
+
 0.15.0 adds the demo-world exhibit: `demo/NeroEconomyDemoModule` (Core's `DemoModule`, gated `>=26.3`), registered in
 `NeroEconomyCommon.init()`. Its Player Shops are demo shops under the all-zero account
 (`GalleryBuilder.stockDemoShop`, shared with the gallery); its Merchant Stalls sell for real. Screenshots:
@@ -78,6 +80,10 @@ Forge (all but 1.20.5, which Forge has no release for), and NeoForge (1.20.2+): 
 Stonecutter's real root script is `stonecutter.gradle.kts`; every build script is Kotlin DSL
 (`settings.gradle.kts` and each loader's `build.gradle.kts`; the root `build.gradle.kts` is a comment-only file kept for Dependabot). Shared code/resources live under `common/`;
 loader nodes are `:<loader>:<mc>`. Resources are hand-authored; there is no datagen.
+
+Block textures go through `tools/neroland_style.py` (`save_block`, `--check`), also from `tools/gen_textures.py` and
+`tools/gen_animations.py`. It puts one fixed tone curve on every texture, so faces and animation frames keep matching, and
+every pixel keeps its hue. Natural blocks are skipped by name (this mod has none). Never run a hue change over a block.
 
 Before handoff run:
 

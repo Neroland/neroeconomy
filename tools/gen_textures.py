@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Generate NeroEconomy's deterministic PNG assets using only the Python stdlib.
+"""Generate NeroEconomy's deterministic PNG assets (needs Pillow for the block sprites).
 
 Block art follows the house recipe: a seeded noise base in the block's own metal palette, a 1px
 bevel (light top/left, dark bottom/right), corner rivets at (2,2)/(13,2)/(2,13)/(13,13) and a
 per-block accent. Every block ships three sprites -- <id>.png (sides + particle), <id>_top.png and
-<id>_front.png -- so the multi-element models can give each face its own read.
+<id>_front.png -- so the multi-element models can give each face its own read. They are drawn here and
+written through tools/neroland_style.py, which finishes the shading and marks the file.
 
 Run `python tools/gen_textures.py` for everything, or narrow it: `blocks`, `item`, `gui`.
 After regenerating the block art, re-run `python tools/gen_animations.py` to rebuild the animated
@@ -17,6 +18,10 @@ import random
 import struct
 import sys
 import zlib
+
+from PIL import Image
+
+from neroland_style import save_block
 
 ROOT = Path(__file__).resolve().parents[1] / "common" / "src" / "main" / "resources" / "assets" / "neroeconomy" / "textures"
 INK = (10, 18, 28, 255)
@@ -48,8 +53,19 @@ def canvas(fill=INK):
     return [[fill for _ in range(S)] for _ in range(S)]
 
 
+DRAWN = {}  # block sprite name -> rows of RGBA tuples, as drawn (not finished yet)
+
+
 def write_block(name, cv):
-    png(ROOT / "block" / f"{name}.png", S, S, lambda x, y: cv[y][x])
+    DRAWN[name] = cv
+
+
+def save_block_rows(path: Path, rows):
+    """Writes rows of RGBA tuples as a block texture, finished in the Neroland block style."""
+    img = Image.new("RGBA", (len(rows[0]), len(rows)))
+    img.putdata([tuple(pixel) for row in rows for pixel in row])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    save_block(img, str(path), "neroeconomy")
 
 
 def noise(cv, palette, rng):
@@ -565,6 +581,13 @@ BLOCK_GENERATORS = (
 )
 
 
+def draw_blocks():
+    """Draws every block sprite and returns them by name, before the finishing step. Writes nothing."""
+    for generator in BLOCK_GENERATORS:
+        generator()
+    return DRAWN
+
+
 def chip():
     def pixel(x, y):
         if x in (0, 15) or y in (0, 15):
@@ -610,8 +633,8 @@ def handbook():
 def main():
     targets = [a for a in sys.argv[1:] if not a.startswith("-")] or ["blocks", "item"]
     if "blocks" in targets:
-        for generator in BLOCK_GENERATORS:
-            generator()
+        for name, cv in draw_blocks().items():
+            save_block_rows(ROOT / "block" / f"{name}.png", cv)
         print(f"Generated {len(BLOCK_GENERATORS)} NeroEconomy block sprites")
     if "item" in targets:
         chip()
