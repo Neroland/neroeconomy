@@ -5,6 +5,8 @@ The same file is kept in every Neroland mod (tools/neroland_style.py). It needs 
 
 What it does to a block texture:
   * Every pixel keeps its own colour (hue and saturation). A block never changes what colour it is.
+    The one exception is small: the neon-cyan indicator lights of a machine take the colour of their mod
+    (see LIGHTS below). The machine around them is not touched.
   * Shading gets one fixed curve: brighter middle tones and a little more contrast. The curve is the same
     for every texture, so faces, on and off states and joining tiles of one block still match.
   * On grey machine textures the fine random speckle is calmed, drawn edges stay.
@@ -12,6 +14,7 @@ What it does to a block texture:
     fluids), glow layers, screens and masks the game tints.
 
 A finished PNG carries the text chunk "neroland:style", so the step is never applied twice.
+The chunk reads "5" on a texture whose lights were recoloured and "4" on every other one.
 
 Use from a generator:   from neroland_style import save_block;  save_block(img, path)
 Use from a shell:       python3 tools/neroland_style.py            finish every unmarked block texture
@@ -28,10 +31,10 @@ from PIL import Image
 from PIL.PngImagePlugin import PngInfo
 
 MARK = "neroland:style"
-VERSION = "4"
+VERSION = "4"         # the shading curve
+LIGHTS_VERSION = "5"  # written instead on a texture whose lights took the mod colour
 
-# namespace: (hue of the mod colour, saturation scale). For hand-drawn lights and trim; finish() never
-# changes a colour.
+# namespace: (hue of the mod colour, saturation scale). Machine lights take this colour; nothing else does.
 MOD_COLOURS = {
     "nerolandcore": (357, 1.0), "nerotech": (28, 1.0), "neropower": (54, 1.0), "nerospace": (300, 0.9),
     "neroagriculture": (118, 0.9), "nerologistics": (176, 1.0), "nerostorage": (30, 0.55), "neroships": (212, 0.9),
@@ -54,6 +57,53 @@ MASK = re.compile(r"(^|_)(tint|mask|overlay|shimmer|flare|blur|smear|ghost|ink|s
                   r"(_|$|\d)")
 MAX_WIDTH = 64  # wider sheets are not block faces
 
+# LIGHTS. A machine's small neon-cyan lights take the mod colour. A light is every pixel of the cyan family on
+# the face: the bright part, its dim teal halo and unlit teal cells, and the pale core that touches them. Only
+# the hue changes; brightness, alpha and relative saturation stay. A texture is left alone when it is not a
+# mostly grey machine face, when cyan covers more than LIGHT_MAX_SHARE of it (then cyan is the block's own
+# colour), or when its name says what colour or material it is. Only the mods in LIGHT_MODS take part: each was
+# looked at texture by texture. In the others cyan is the mod's own colour, the lights are windows or lenses,
+# or the mod colour is too pale or too close to cyan to read as a light.
+LIGHT_HUES = (163.0, 203.0)      # the neon-cyan family
+LIGHT_MAX_SHARE = 0.15
+LIGHT_MIN_GREY = 0.60
+LIGHT_MODS = ("nerotech", "neropower", "neroagriculture", "nerocreatures", "neroevents")
+LIGHT_COLOUR_WORD = re.compile(
+    r"(^|_)(cyan|teal|aqua|turquoise|azure|blue|green|white|red|orange|yellow|purple|violet|magenta|pink|lime|"
+    r"black|gray|grey|brown|gold|silver|amber)(_|$|\d)")
+LIGHT_OWN_CYAN = re.compile(
+    r"(glass|ice|water|fluid|flow|still|holo|screen|crystal|lamp|light|lantern|glow|neon|chroma|xertz|glacite|"
+    r"gas|coolant|oxygen|plasma|void|alien|superconduct|cryo|brick|tile|plank|panel|plating|pillar|wall|floor|"
+    r"slab|stairs|block_of|_block$|storage_block|ctm|connected)")
+LIGHT_EXCLUDED = {  # namespace: names that never change, so every face and state of a block agrees
+    "neroagriculture": (
+        "kitchen_parts pantry_back pantry_front pantry_side "
+    ),
+    "nerocreatures": (
+        "conservatory_heart_bottom "
+    ),
+    "neroevents": (
+        "distress_beacon_collar distress_beacon_collar_cracked distress_beacon_side "
+        "distress_beacon_side_active distress_beacon_side_active_1 distress_beacon_side_active_2 "
+        "distress_beacon_side_active_3 event_console_back event_console_top "
+    ),
+    "neropower": (
+        "phased_array_emitter_side turbine_spindle_collar turbine_stator "
+    ),
+    "nerotech": (
+        "analytics_terminal analytics_terminal_top assembly_station assembly_station_front "
+        "assembly_station_top auto_crafter_top battery_bank_top bio_generator bio_generator_top "
+        "blast_foundry_front centrifuge centrifuge_back centrifuge_front centrifuge_top centrifuge_west "
+        "chemical_processor chemical_processor_top collider_core_top control_console control_console_deck "
+        "electrolyzer electrolyzer_top fuel_injector fuel_injector_top geothermal_generator "
+        "geothermal_generator_top grid_controller grid_controller_top induction_charger "
+        "induction_charger_front laser_etcher_front laser_etcher_inner nero_generator_front "
+        "nero_generator_top plate_press_front plate_press_ram process_tank_top remediator remediator_boom "
+        "remediator_top solar_array_front wind_turbine wind_turbine_front wind_turbine_top wireless_node "
+        "wireless_node_top "
+    ),
+}
+
 
 def is_finished(img):
     return MARK in getattr(img, "info", {})
@@ -68,21 +118,114 @@ def kept(name, namespace=""):
     return namespace == "nerospace" and "alien_" in name
 
 
+def _light_pixels(src, w, h, name, namespace):
+    """Returns (indexes of the pixels that are machine lights, the reason when there are none)."""
+    colour = MOD_COLOURS.get(namespace)
+    if colour is None or namespace not in LIGHT_MODS:
+        return [], "lights keep their colour in this mod"
+    if LIGHT_COLOUR_WORD.search(name) or LIGHT_OWN_CYAN.search(name):
+        return [], "named as a colour, a light source or a building block"
+    if name in LIGHT_EXCLUDED.get(namespace, "").split():
+        return [], "excluded by name"
+    n = w * h
+    lo, hi = LIGHT_HUES
+    opaque = 0
+    grey = 0
+    seeds = False
+    strong = [False] * n  # saturated cyan family: lights, halos, unlit cells
+    pale = [False] * n    # cyan-white: a light's core when it touches one
+    fam = [False] * n     # any cyan family pixel with some colour
+    for i, (r, g, b, a) in enumerate(src):
+        if a <= 8:
+            continue
+        opaque += 1
+        hh, ss, vv = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+        hh *= 360.0
+        c = ss * vv
+        family = lo <= hh <= hi
+        fam[i] = family and ss >= 0.05 and vv >= 0.17
+        if family and ss >= 0.38 and vv >= 0.17:
+            strong[i] = True
+            seeds = True
+        elif family and vv >= 0.75 and ss >= 0.05:
+            pale[i] = True
+        elif c < 0.10 or vv < 0.16 or (c < 0.25 and 165.0 <= hh <= 265.0):
+            grey += 1
+    count = sum(strong)
+    if not seeds or opaque < 8:
+        return [], "no lights"
+    if grey < LIGHT_MIN_GREY * opaque:
+        return [], "not a mostly grey machine face"
+    if count > LIGHT_MAX_SHARE * opaque:
+        return [], "cyan is the block's own colour"
+    lit = [i for i in range(n) if strong[i]]
+    seen = set(lit)
+    todo = list(lit)
+    while todo:  # pale cores that touch a light, and each other
+        i = todo.pop()
+        x, y = i % w, i // w
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            xx, yy = x + dx, y + dy
+            if 0 <= xx < w and 0 <= yy < h:
+                j = yy * w + xx
+                if pale[j] and j not in seen:
+                    seen.add(j)
+                    lit.append(j)
+                    todo.append(j)
+    if h > w and h % w == 0:  # animation strip: a light is the same pixels in every frame
+        frame = w * w
+        spots = set(i % frame for i in lit)
+        for k in range(h // w):
+            for p in spots:
+                j = k * frame + p
+                if fam[j] and j not in seen:
+                    seen.add(j)
+                    lit.append(j)
+    if len(lit) > LIGHT_MAX_SHARE * opaque:
+        return [], "cyan is the block's own colour"
+    return lit, ""
+
+
+def _relight(src, lit, namespace):
+    """`src` with the light pixels in the mod colour. Brightness and alpha stay as they are."""
+    hue, scale = MOD_COLOURS[namespace]
+    out = list(src)
+    for i in lit:
+        r, g, b, a = src[i]
+        _hh, ss, vv = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
+        hh = hue
+        if 40.0 <= hue <= 66.0:  # a dim yellow reads as olive: dim yellows lean to amber instead
+            hh = hue - 26.0 * (1.0 - vv)
+        r2, g2, b2 = colorsys.hsv_to_rgb((hh % 360.0) / 360.0, min(1.0, ss * scale), vv)
+        out[i] = (int(r2 * 255 + 0.5), int(g2 * 255 + 0.5), int(b2 * 255 + 0.5), a)
+    return out
+
+
 def finish(img, name, namespace):
     """Returns the finished RGBA image. `name` is the file name without folder or extension."""
+    return _finish(img, name, namespace)[0]
+
+
+def _finish(img, name, namespace):
+    """Returns (finished RGBA image, True when lights were recoloured)."""
     img = img.convert("RGBA")
     w, h = img.size
     if w > MAX_WIDTH or kept(name, namespace):
-        return img
+        return img, False
 
     raw = img.tobytes()
     src = [tuple(raw[i:i + 4]) for i in range(0, len(raw), 4)]
     n = w * h
     op = [p[3] > 8 for p in src]
     if not any(op):
-        return img
+        return img, False
     if sum(1 for p in src if 8 < p[3] < 248) > 0.04 * sum(op):
-        return img  # see-through: glass, fluids, glows
+        return img, False  # see-through: glass, fluids, glows
+    lit = _light_pixels(src, w, h, name, namespace)[0]
+    if lit:
+        relit = _relight(src, lit, namespace)
+        lit = relit != src
+        src = relit
     H = [0.0] * n
     S = [0.0] * n
     V = [0.0] * n
@@ -132,7 +275,7 @@ def finish(img, name, namespace):
                     int(min(1.0, max(0.0, b)) * 255 + 0.5), a))
     res = Image.new("RGBA", (w, h))
     res.putdata(out)
-    return res
+    return res, bool(lit)
 
 
 def _namespace_of(path):
@@ -144,9 +287,13 @@ def save_block(img, path, namespace=None):
     """Finishes a block texture and writes it, marked as finished."""
     name = os.path.splitext(os.path.basename(path))[0]
     ns = namespace or _namespace_of(path)
-    done = img if is_finished(img) else finish(img, name, ns)
+    if is_finished(img):
+        done, version = img, img.info[MARK]
+    else:
+        done, lit = _finish(img, name, ns)
+        version = LIGHTS_VERSION if lit else VERSION
     info = PngInfo()
-    info.add_text(MARK, VERSION)
+    info.add_text(MARK, version)
     done.save(path, pnginfo=info)
 
 
