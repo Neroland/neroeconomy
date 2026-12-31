@@ -62,6 +62,9 @@ public final class NeroEconomyCommon {
         PlayerDataErasure.register(za.co.neroland.neroeconomy.sibling.MilestoneSection::eraseFor);
         //    And the perks quest hooks granted them (a pending listing-fee waiver).
         PlayerDataErasure.register(za.co.neroland.neroeconomy.sibling.PerkSection::eraseFor);
+        //    Companies before the ledger: the player's place, shares and wages owed go, and a company they
+        //    owned changes hands or closes while its account, shops, jobs and vault are still there.
+        PlayerDataErasure.register(za.co.neroland.neroeconomy.company.CompanyWork::eraseFor);
         PlayerDataErasure.register(EconomySavedData::eraseFor);
         PlayerDataErasure.register(ShopOwnershipState::eraseFor);
         PlayerDataErasure.register(ObligationSavedData::eraseFor);
@@ -98,6 +101,9 @@ public final class NeroEconomyCommon {
         za.co.neroland.neroeconomy.sibling.QuestHooks.init();
         // The trading rules' simulation handlers, after the housekeeping ones the pipeline starts with.
         TradingSteps.register(Simulation.PIPELINE, context -> Trading.env(context.store()));
+        // Companies: old invitations and books, votes that end, owners gone for good.
+        za.co.neroland.neroeconomy.company.CompanyWork.register(Simulation.PIPELINE,
+                context -> Trading.env(context.store()));
         // The exchange's price step. Not housekeeping: autonomousEconomy=false switches it off.
         Simulation.PIPELINE.register(new za.co.neroland.neroeconomy.exchange.ExchangeStep(
                 za.co.neroland.neroeconomy.exchange.ExchangeStep.GAME));

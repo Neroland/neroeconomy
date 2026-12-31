@@ -30,7 +30,6 @@ import za.co.neroland.nerolandcore.economy.CurrencyApi;
 import za.co.neroland.neroeconomy.NeroEconomyCommon;
 import za.co.neroland.neroeconomy.api.AccountId;
 import za.co.neroland.neroeconomy.api.CommodityApi;
-import za.co.neroland.neroeconomy.api.PlayerAccountId;
 import za.co.neroland.neroeconomy.api.SystemAccountId;
 import za.co.neroland.neroeconomy.block.MerchantStallBlockEntity;
 import za.co.neroland.neroeconomy.book.BookSection;
@@ -121,7 +120,7 @@ public final class HubSession implements HubRouter.HubServices {
 
     private UUID self() { return player.getUUID(); }
 
-    private AccountId account() { return new PlayerAccountId(self()); }
+    private AccountId account() { return za.co.neroland.neroeconomy.trade.Accounts.of(self()); }
 
     private void say(String key, Object... args) { player.sendSystemMessage(Component.translatable(key, args)); }
 

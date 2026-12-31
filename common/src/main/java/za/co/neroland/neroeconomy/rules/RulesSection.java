@@ -18,7 +18,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import za.co.neroland.neroeconomy.api.AccountId;
-import za.co.neroland.neroeconomy.api.PlayerAccountId;
 import za.co.neroland.neroeconomy.api.SystemAccountId;
 import za.co.neroland.neroeconomy.book.BookResult;
 import za.co.neroland.neroeconomy.book.BookSection;
@@ -226,7 +225,7 @@ public final class RulesSection extends EconomySection implements EscrowHolder, 
             long limitPrice, int perDay, long total, String binding, UUID presetId) {
         EconomyStore store = owner();
         if (EconomyHealth.frozen()) return RuleOutcome.refused(RuleResult.FROZEN);
-        if (store == null || env == null || !(owner instanceof PlayerAccountId) || side == null || target == null
+        if (store == null || env == null || !za.co.neroland.neroeconomy.trade.Accounts.trader(owner) || side == null || target == null
                 || target.isBlank() || target.length() > Lot.MAX_ITEM_LENGTH || limitPrice < 1L || perDay < 1
                 || perDay > BookSection.MAX_ORDER_QUANTITY || total < 1L || binding == null || binding.isBlank()
                 || binding.length() > MAX_BINDING_LENGTH || (side == RuleSide.SELL && total > MAX_TOTAL_QUANTITY)
@@ -797,7 +796,7 @@ public final class RulesSection extends EconomySection implements EscrowHolder, 
      */
     public synchronized long forgetPlayer(UUID player) {
         if (player == null) return 0L;
-        AccountId account = new PlayerAccountId(player);
+        AccountId account = za.co.neroland.neroeconomy.trade.Accounts.of(player);
         long swept = 0L;
         boolean changed = pausedAll.remove(account);
         changed |= dayValues.remove(account) != null;

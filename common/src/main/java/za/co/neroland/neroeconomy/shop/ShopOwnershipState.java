@@ -111,6 +111,20 @@ public final class ShopOwnershipState extends EconomySection {
         });
         return out;
     }
+    /** Every shop of {@code from} becomes {@code to}'s, off the maps until they list it; without anybody it has no owner. */
+    public void transfer(UUID from, UUID to) {
+        if (from == null) return;
+        for (String location : locationsOf(from)) transferAt(location, to);
+    }
+    /** One shop changes hands. @return false when nothing is recorded there */
+    public boolean transferAt(String location, UUID to) {
+        if (!owners.containsKey(location)) return false;
+        listed.remove(location);
+        if (to == null) owners.remove(location);
+        else owners.put(location, to);
+        setDirty();
+        return true;
+    }
     public void forgetPlayer(UUID player) {
         if (player == null) return;
         boolean changed = owners.entrySet().removeIf(entry -> {

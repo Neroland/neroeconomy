@@ -214,6 +214,16 @@ public final class EconomySavedData extends EconomySection implements CurrencyPr
     }
 
     /** A system account's balance. */
+    /** What a company has in its account. */
+    public synchronized long balance(za.co.neroland.neroeconomy.api.CompanyAccountId account) {
+        return account == null ? 0L : balanceOf(account);
+    }
+
+    /** Drops the empty row a closed company leaves behind; an account that still holds credits is kept. */
+    public synchronized void dropCompany(za.co.neroland.neroeconomy.api.CompanyAccountId account) {
+        if (balanceOf(account) == 0L && balances.remove(account) != null) setDirty();
+    }
+
     public synchronized long balance(SystemAccountId account) { return account == null ? 0L : balanceOf(account); }
 
     /**
@@ -448,6 +458,9 @@ public final class EconomySavedData extends EconomySection implements CurrencyPr
         for (LedgerPlan.Leg leg : legs)
             if (leg.amount() > 0L && !leg.from().equals(leg.to()))
                 append(leg.type(), leg.amount(), leg.from(), leg.to(), now);
+        // A company's books follow its account, whatever moved the credits.
+        EconomyStore store = owner();
+        if (store != null) store.companies().onLedger(plan, now);
         setDirty();
         return LedgerResult.APPLIED;
     }
@@ -614,7 +627,7 @@ public final class EconomySavedData extends EconomySection implements CurrencyPr
         long circulation = 0L;
         long houses = 0L;
         for (Map.Entry<AccountId, Long> entry : balances.entrySet()) {
-            if (entry.getKey() instanceof PlayerAccountId) circulation = saturatingAdd(circulation, entry.getValue());
+            if (za.co.neroland.neroeconomy.trade.Accounts.trader(entry.getKey())) circulation = saturatingAdd(circulation, entry.getValue());
             else if (entry.getKey() instanceof SystemAccountId system && system.isHouse())
                 houses = saturatingAdd(houses, entry.getValue());
         }
@@ -937,6 +950,7 @@ public final class EconomySavedData extends EconomySection implements CurrencyPr
     private static AccountId canonical(AccountId account) {
         if (account == null) return null;
         if (account instanceof PlayerAccountId || account instanceof SystemAccountId
+                || account instanceof za.co.neroland.neroeconomy.api.CompanyAccountId
                 || account instanceof za.co.neroland.neroeconomy.api.ForeignAccountId) return account;
         // Another implementation is read as a player or system account only: another mod's account
         // must be a ForeignAccountId, which only its claimed caller moves (NeroFactions' own
@@ -1198,6 +1212,8 @@ public final class EconomySavedData extends EconomySection implements CurrencyPr
     private static AccountId parseAccount(String kind, String value) {
         if (kind == null || value == null) return null;
         if (SystemAccountId.KIND.equals(kind)) return SystemAccountId.parse(value);
+        if (za.co.neroland.neroeconomy.api.CompanyAccountId.KIND.equals(kind))
+            return za.co.neroland.neroeconomy.trade.Accounts.parse(kind + ':' + value);
         // Another mod's account is kept whether or not that mod is loaded now, so its credits are never lost.
         if (!"player".equals(kind)) return za.co.neroland.neroeconomy.api.ForeignAccountId.parse(kind, value);
         try { return new PlayerAccountId(UUID.fromString(value)); }

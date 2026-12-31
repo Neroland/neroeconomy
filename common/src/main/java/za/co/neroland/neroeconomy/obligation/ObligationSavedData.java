@@ -966,6 +966,21 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
         return CancelResult.CANCELLED;
     }
 
+    /** A company is wound up: its unsettled jobs end, claimed or not, and their payouts go back to its account. */
+    public synchronized void closeJobsOf(UUID company) {
+        EconomyStore store = owner();
+        MarketSavedData market = store == null ? null : store.market();
+        boolean changed = false;
+        for (EconomyJob job : new ArrayList<>(jobs.values())) {
+            if (!job.issuer().equals(company)) continue;
+            if (!terminal(job.state()) && !releasePayout(market, job)) continue;
+            jobs.remove(job.id());
+            bountyProgress.remove(job.id());
+            changed = true;
+        }
+        if (changed) { invalidateSchedule(); setDirty(); }
+    }
+
     /**
      * Cancels an auction the caller started while it has no bid; the lot goes to their vault.
      * Once anyone has bid, the lot is committed. Idempotent: the row is removed.

@@ -2,7 +2,7 @@ package za.co.neroland.neroeconomy.market;
 
 import java.util.UUID;
 
-import za.co.neroland.neroeconomy.api.PlayerAccountId;
+import za.co.neroland.neroeconomy.api.AccountId;
 import za.co.neroland.neroeconomy.api.SystemAccountId;
 import za.co.neroland.neroeconomy.economy.BudgetKind;
 import za.co.neroland.neroeconomy.economy.Fees;
@@ -61,7 +61,7 @@ public final class Settlement {
      * @param fee   the market fee on {@code base}
      */
     public static LedgerPlan purchase(UUID buyerId, UUID sellerId, boolean board, long base, long total, long fee) {
-        PlayerAccountId buyer = new PlayerAccountId(buyerId);
+        AccountId buyer = za.co.neroland.neroeconomy.trade.Accounts.of(buyerId);
         LedgerPlan.Builder plan = LedgerPlan.builder();
         // A discount is the Reserve's to pay, and it pays before the buyer does.
         if (total < base) plan.pay(BudgetKind.UNBUDGETED, buyer, base - total, TransactionType.PRICE_ADJUSTMENT);
@@ -69,7 +69,7 @@ public final class Settlement {
             plan.move(buyer, SystemAccountId.ESCROW, base, TransactionType.MARKET_PURCHASE);
             plan.move(SystemAccountId.ESCROW, SystemAccountId.RESERVE, fee, TransactionType.FEE_MARKET);
         } else {
-            PlayerAccountId seller = new PlayerAccountId(sellerId);
+            AccountId seller = za.co.neroland.neroeconomy.trade.Accounts.of(sellerId);
             plan.move(buyer, seller, base, TransactionType.SHOP_PURCHASE);
             plan.move(seller, SystemAccountId.RESERVE, fee, TransactionType.FEE_MARKET);
         }
@@ -138,24 +138,24 @@ public final class Settlement {
      * an unvested starting balance; the fee can.
      */
     public static LedgerPlan buyOffer(UUID buyerId, long escrow, long listingFee) {
-        PlayerAccountId buyer = new PlayerAccountId(buyerId);
+        AccountId buyer = za.co.neroland.neroeconomy.trade.Accounts.of(buyerId);
         return LedgerPlan.builder().move(buyer, SystemAccountId.ESCROW, escrow, TransactionType.MARKET_ESCROW)
                 .move(buyer, SystemAccountId.RESERVE, listingFee, TransactionType.FEE_LISTING).build();
     }
 
     /** A flat fee a player pays to the Reserve, such as the listing fee of a board listing. */
     public static LedgerPlan playerFee(UUID playerId, long fee, TransactionType reason) {
-        return LedgerPlan.of(new PlayerAccountId(playerId), SystemAccountId.RESERVE, fee, reason);
+        return LedgerPlan.of(za.co.neroland.neroeconomy.trade.Accounts.of(playerId), SystemAccountId.RESERVE, fee, reason);
     }
 
     /** Credits a player promises to somebody else: a job payout, an auction bid. */
     public static LedgerPlan escrow(UUID playerId, long amount, TransactionType reason) {
-        return LedgerPlan.of(new PlayerAccountId(playerId), SystemAccountId.ESCROW, amount, reason);
+        return LedgerPlan.of(za.co.neroland.neroeconomy.trade.Accounts.of(playerId), SystemAccountId.ESCROW, amount, reason);
     }
 
     /** Credits in escrow reaching the player they are owed to: a collected claim, under its own reason. */
     public static LedgerPlan collect(UUID playerId, long amount, TransactionType reason) {
-        return LedgerPlan.of(SystemAccountId.ESCROW, new PlayerAccountId(playerId), amount, reason);
+        return LedgerPlan.of(SystemAccountId.ESCROW, za.co.neroland.neroeconomy.trade.Accounts.of(playerId), amount, reason);
     }
 
     /** A fee taken out of proceeds that are sitting in escrow: a filled buy offer, a won auction. */

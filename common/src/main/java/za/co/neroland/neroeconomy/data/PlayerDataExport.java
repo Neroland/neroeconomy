@@ -65,6 +65,8 @@ public final class PlayerDataExport {
         json.add("milestones", EconomyStore.get(server).milestones().exportFor(player));
         // Whether a listing-fee waiver from a quest hook waits for the subject.
         json.add("perks", EconomyStore.get(server).perks().exportFor(player));
+        // The companies the subject works for or holds shares of: their own place, shares and wages owed.
+        json.add("companies", EconomyStore.get(server).companies().exportFor(player));
         return json;
     }
 

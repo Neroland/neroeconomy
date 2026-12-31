@@ -12,7 +12,6 @@ import net.minecraft.world.level.block.Block;
 
 import za.co.neroland.neroeconomy.NeroEconomyCommon;
 import za.co.neroland.neroeconomy.api.AccountId;
-import za.co.neroland.neroeconomy.api.PlayerAccountId;
 import za.co.neroland.neroeconomy.config.EconomyConfig;
 import za.co.neroland.neroeconomy.economy.EconomyHealth;
 import za.co.neroland.neroeconomy.economy.EconomyStore;
@@ -58,7 +57,7 @@ public final class VaultStacks {
     /** The stack count past which a system delivery is still booked but an operator is warned. */
     public static int hardBound() { return cap() * HARD_BOUND_FACTOR; }
 
-    private static AccountId account(UUID player) { return new PlayerAccountId(player); }
+    private static AccountId account(UUID player) { return za.co.neroland.neroeconomy.trade.Accounts.of(player); }
 
     // --- reads -------------------------------------------------------------------------------
 

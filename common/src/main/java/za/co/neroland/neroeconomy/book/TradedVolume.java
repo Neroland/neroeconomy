@@ -6,7 +6,6 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import za.co.neroland.neroeconomy.api.AccountId;
-import za.co.neroland.neroeconomy.api.PlayerAccountId;
 
 /**
  * What was traded on the order book since it was last asked: per item, how many changed hands and
@@ -78,8 +77,8 @@ final class TradedVolume {
         for (Map.Entry<Row, Sum> entry : rows.entrySet()) {
             Row row = entry.getKey();
             Sum sum = entry.getValue();
-            boolean firstPlayer = row.first() instanceof PlayerAccountId;
-            boolean secondPlayer = row.second() instanceof PlayerAccountId;
+            boolean firstPlayer = za.co.neroland.neroeconomy.trade.Accounts.trader(row.first());
+            boolean secondPlayer = za.co.neroland.neroeconomy.trade.Accounts.trader(row.second());
             Pair pair = new Pair(row.first(), row.second());
             long counted = sum.value;
             if (firstPlayer && secondPlayer) counted = Math.min(counted, room(pairCap, pairUsed.get(pair)));

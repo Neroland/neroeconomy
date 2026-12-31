@@ -40,7 +40,6 @@ import net.minecraft.world.level.saveddata.SavedDataType;
 import za.co.neroland.nerolandcore.data.SavedDataCompat;
 import za.co.neroland.neroeconomy.NeroEconomyCommon;
 import za.co.neroland.neroeconomy.api.AccountId;
-import za.co.neroland.neroeconomy.api.PlayerAccountId;
 import za.co.neroland.neroeconomy.api.PriceQuote;
 import za.co.neroland.neroeconomy.api.PricingEngine;
 import za.co.neroland.neroeconomy.api.SystemAccountId;
@@ -419,7 +418,8 @@ public final class MarketSavedData extends EconomySection implements EscrowHolde
 
     /** The player who owns an order; a system account's order names no player. */
     private static UUID ownerId(AccountId account) {
-        return account instanceof PlayerAccountId player ? player.playerId() : DEMO_ACCOUNT;
+        UUID id = za.co.neroland.neroeconomy.trade.Accounts.id(account);
+        return id == null ? DEMO_ACCOUNT : id;
     }
 
     private static boolean matches(String itemId, String needle) {
@@ -562,7 +562,7 @@ public final class MarketSavedData extends EconomySection implements EscrowHolde
     }
 
     private static AccountId sellerOf(Offered row) {
-        return row.listing() != null ? new PlayerAccountId(row.listing().seller()) : row.order().owner();
+        return row.listing() != null ? za.co.neroland.neroeconomy.trade.Accounts.of(row.listing().seller()) : row.order().owner();
     }
 
     /** One thing on offer: a shop listing held here, or a sell order on the book. */
@@ -885,6 +885,11 @@ public final class MarketSavedData extends EconomySection implements EscrowHolde
      * rejected outright and the caller must keep the escrow it was about to release.
      */
     public synchronized boolean addCreditClaim(UUID player, long amount, TransactionType reason) {
+        // A company has no terminal to collect at: what it is owed goes from escrow to its account at once.
+        if (za.co.neroland.neroeconomy.api.CompanyAccountId.isCompany(player)) {
+            EconomyStore store = owner();
+            return amount <= 0L || (store != null && store.execute(Settlement.collect(player, amount, reason)).ok());
+        }
         if (!creditClaims.add(player, reason, amount)) return false;
         setDirty();
         return true;
@@ -1000,6 +1005,22 @@ public final class MarketSavedData extends EconomySection implements EscrowHolde
     }
 
     /**
+     * A company is wound up: the listings of its shops go on under {@code to}, or are destroyed with their
+     * stock when there is nobody.
+     */
+    public synchronized void transferShops(UUID from, UUID to) {
+        boolean changed = false;
+        for (MarketListing row : List.copyOf(listings.values())) {
+            if (row.source() != ListingSource.PLAYER_SHOP || !row.seller().equals(from)) continue;
+            if (to == null) listings.remove(row.listingId());
+            else listings.put(row.listingId(), new MarketListing(row.listingId(), to, row.source(), row.stock(),
+                    row.baseUnitPrice(), row.expiresAt(), row.location(), row.demo(), row.lastActivityAt()));
+            changed = true;
+        }
+        if (changed) setDirty();
+    }
+
+    /**
      * Releases every shop listing recorded at one {@code dimension|position} location. Used when the
      * shop block there has gone without its block entity being able to say so.
      *
@@ -1031,7 +1052,7 @@ public final class MarketSavedData extends EconomySection implements EscrowHolde
         if (listing != null) return listing.seller().equals(actor) ? CancelResult.NOT_CANCELLABLE : CancelResult.NOT_FOUND;
         EconomyStore store = owner();
         if (store == null || store.book().sell(listingId) == null) return CancelResult.NOT_FOUND;
-        return store.book().cancel(Trading.env(store), listingId, new PlayerAccountId(actor));
+        return store.book().cancel(Trading.env(store), listingId, za.co.neroland.neroeconomy.trade.Accounts.of(actor));
     }
 
     /**
@@ -1044,7 +1065,7 @@ public final class MarketSavedData extends EconomySection implements EscrowHolde
         if (offerId == null || actor == null) return CancelResult.NOT_FOUND;
         EconomyStore store = owner();
         if (store == null || store.book().buy(offerId) == null) return CancelResult.NOT_FOUND;
-        return store.book().cancel(Trading.env(store), offerId, new PlayerAccountId(actor));
+        return store.book().cancel(Trading.env(store), offerId, za.co.neroland.neroeconomy.trade.Accounts.of(actor));
     }
 
     /** The caller's own live sell listings, shops and sell orders alike; never anyone else's, never a demo row. */
@@ -1052,7 +1073,7 @@ public final class MarketSavedData extends EconomySection implements EscrowHolde
         List<MarketListing> out = new ArrayList<>();
         for (MarketListing row : listings.values()) if (!row.demo() && row.seller().equals(player)) out.add(copy(row));
         EconomyStore store = owner();
-        if (store != null && player != null) for (SellOrder order : store.book().sellsOf(new PlayerAccountId(player))) {
+        if (store != null && player != null) for (SellOrder order : store.book().sellsOf(za.co.neroland.neroeconomy.trade.Accounts.of(player))) {
             MarketListing view = listingView(store, order);
             if (view != null) out.add(view);
         }
@@ -1063,7 +1084,7 @@ public final class MarketSavedData extends EconomySection implements EscrowHolde
     public synchronized List<MarketBuyOffer> buyOffersOf(UUID player) {
         List<MarketBuyOffer> out = new ArrayList<>();
         EconomyStore store = owner();
-        if (store != null && player != null) for (BuyOrder order : store.book().buysOf(new PlayerAccountId(player))) {
+        if (store != null && player != null) for (BuyOrder order : store.book().buysOf(za.co.neroland.neroeconomy.trade.Accounts.of(player))) {
             MarketBuyOffer view = offerView(order);
             if (view != null) out.add(view);
         }

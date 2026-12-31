@@ -59,7 +59,7 @@ public final class MilestoneSection extends EconomySection {
 
     /** Records {@code milestone} for {@code player}. @return true when it is new (its gate now waits to open) */
     public synchronized boolean earn(UUID player, Milestone milestone) {
-        if (player == null || milestone == null) return false;
+        if (player == null || milestone == null || za.co.neroland.neroeconomy.api.CompanyAccountId.isCompany(player)) return false;
         Row row = rows.get(player);
         if (row == null && rows.size() >= MAX_PLAYERS) return false;
         if (row == null) row = new Row(0L, 0L, 0L, 0L);
@@ -72,7 +72,7 @@ public final class MilestoneSection extends EconomySection {
 
     /** One settled sale: {@code first_sale}, and {@code trader_100} at the hundredth. @return whether anything new was earned */
     public synchronized boolean countSale(UUID player) {
-        if (player == null) return false;
+        if (player == null || za.co.neroland.neroeconomy.api.CompanyAccountId.isCompany(player)) return false;
         boolean any = earn(player, Milestone.FIRST_SALE);
         Row row = rows.get(player);
         if (row == null || row.sales() >= TRADER_SALES) return any;
@@ -88,7 +88,7 @@ public final class MilestoneSection extends EconomySection {
      * at {@link #EARNED_CREDITS}. Counting stops there. @return whether the milestone was newly earned
      */
     public synchronized boolean countEarned(UUID player, long credits) {
-        if (player == null || credits <= 0L) return false;
+        if (player == null || credits <= 0L || za.co.neroland.neroeconomy.api.CompanyAccountId.isCompany(player)) return false;
         Row row = rows.get(player);
         if (row != null && row.credits() >= EARNED_CREDITS) return false;
         if (row == null) {

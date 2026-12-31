@@ -24,7 +24,7 @@ public record ForeignAccountId(String kind, String value) implements AccountId {
     /** A mod id that is neither this mod's nor one of the built-in kinds. */
     public static boolean validKind(String kind) {
         return kind != null && KIND.matcher(kind).matches() && !kind.equals("player") && !kind.equals(SystemAccountId.KIND)
-                && !kind.equals("neroeconomy") && !kind.equals("unknown");
+                && !kind.equals("neroeconomy") && !kind.equals("unknown") && !kind.equals(CompanyAccountId.KIND);
     }
 
     /** {@code [a-z0-9_.:/-]{1,64}}: an id, never a name or free text. */

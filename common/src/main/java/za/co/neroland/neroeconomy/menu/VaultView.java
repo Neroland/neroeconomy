@@ -13,7 +13,6 @@ import net.minecraft.world.item.ItemStack;
 
 import za.co.neroland.neroeconomy.NeroEconomyCommon;
 import za.co.neroland.neroeconomy.api.AccountId;
-import za.co.neroland.neroeconomy.api.PlayerAccountId;
 import za.co.neroland.neroeconomy.economy.EconomyHealth;
 import za.co.neroland.neroeconomy.economy.EconomyStore;
 import za.co.neroland.neroeconomy.goods.GoodsSection;
@@ -62,7 +61,7 @@ final class VaultView implements Container {
     VaultView(EconomyStore store, ServerPlayer player) {
         this.store = store;
         this.player = player;
-        this.account = new PlayerAccountId(player.getUUID());
+        this.account = za.co.neroland.neroeconomy.trade.Accounts.of(player.getUUID());
         load();
     }
 

@@ -69,7 +69,8 @@ public final class EconomyAlerts {
     }
 
     public static void raise(MinecraftServer server, UUID player, Kind kind, LinkAlert.Severity severity) {
-        if (server == null || player == null || kind == null) return;
+        // A company has no phone to alert.
+        if (server == null || player == null || kind == null || za.co.neroland.neroeconomy.api.CompanyAccountId.isCompany(player)) return;
         // A rate limiter measures real elapsed time, so this is the wall clock, not economy time.
         long now = System.currentTimeMillis();
         if (!allow(key(player, kind.id()), now)) return;

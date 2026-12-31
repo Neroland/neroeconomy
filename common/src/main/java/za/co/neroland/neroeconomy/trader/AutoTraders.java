@@ -13,7 +13,6 @@ import net.minecraft.world.level.chunk.LevelChunk;
 
 import za.co.neroland.neroeconomy.NeroEconomyCommon;
 import za.co.neroland.neroeconomy.api.AccountId;
-import za.co.neroland.neroeconomy.api.PlayerAccountId;
 import za.co.neroland.neroeconomy.block.AutoTraderBlock;
 import za.co.neroland.neroeconomy.block.AutoTraderBlockEntity;
 import za.co.neroland.neroeconomy.economy.EconomyHealth;
@@ -115,7 +114,7 @@ public final class AutoTraders {
     public static TradeRule rule(ServerLevel level, BlockPos pos, UUID owner) {
         if (level == null || owner == null || EconomyHealth.frozen()) return null;
         return EconomyStore.get(level.getServer()).rules()
-                .boundTo(new PlayerAccountId(owner), binding(location(level, pos)));
+                .boundTo(za.co.neroland.neroeconomy.trade.Accounts.of(owner), binding(location(level, pos)));
     }
 
     /**
@@ -134,7 +133,7 @@ public final class AutoTraders {
                 || !trader.isOwner(owner.getUUID())) return refused(RuleResult.INVALID);
         EconomyStore store = EconomyStore.get(level.getServer());
         if (!store.market().rememberRequest(owner.getUUID(), requestId)) return refused(RuleResult.STALE_REQUEST);
-        AccountId account = new PlayerAccountId(owner.getUUID());
+        AccountId account = za.co.neroland.neroeconomy.trade.Accounts.of(owner.getUUID());
         return TraderRules.apply(store, Trading.env(store), account, location(level, trader.getBlockPos()), side, tag,
                 target, limitPrice, perDay, total);
     }

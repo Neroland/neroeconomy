@@ -3,6 +3,7 @@ package za.co.neroland.neroeconomy.trade;
 import java.util.UUID;
 
 import za.co.neroland.neroeconomy.api.AccountId;
+import za.co.neroland.neroeconomy.api.CompanyAccountId;
 import za.co.neroland.neroeconomy.api.PlayerAccountId;
 import za.co.neroland.neroeconomy.api.SystemAccountId;
 
@@ -10,11 +11,25 @@ import za.co.neroland.neroeconomy.api.SystemAccountId;
 public final class Accounts {
     private Accounts() { }
 
-    public static AccountId of(UUID player) { return player == null ? null : new PlayerAccountId(player); }
+    /** The account of a player, or of a company when {@code player} is a company's id. */
+    public static AccountId of(UUID player) {
+        return player == null ? null : CompanyAccountId.isCompany(player) ? new CompanyAccountId(player)
+                : new PlayerAccountId(player);
+    }
 
     /** The player behind an account, or null for a system account. */
     public static UUID player(AccountId account) {
         return account instanceof PlayerAccountId player ? player.playerId() : null;
+    }
+
+    /** The id behind the account of a player or a company, or null for any other account. */
+    public static UUID id(AccountId account) {
+        return account instanceof CompanyAccountId company ? company.id() : player(account);
+    }
+
+    /** Whether the account is a player's or a company's: the two that own orders, rules, shops and a vault. */
+    public static boolean trader(AccountId account) {
+        return account instanceof PlayerAccountId || account instanceof CompanyAccountId;
     }
 
     public static boolean system(AccountId account) { return account instanceof SystemAccountId; }
@@ -27,8 +42,12 @@ public final class Accounts {
         String kind = key.substring(0, separator);
         String value = key.substring(separator + 1);
         if (SystemAccountId.KIND.equals(kind)) return SystemAccountId.parse(value);
-        if (!"player".equals(kind)) return null;
-        try { return new PlayerAccountId(UUID.fromString(value)); }
+        boolean company = CompanyAccountId.KIND.equals(kind);
+        if (!company && !"player".equals(kind)) return null;
+        try {
+            UUID id = UUID.fromString(value);
+            return company ? new CompanyAccountId(id) : new PlayerAccountId(id);
+        }
         catch (IllegalArgumentException malformed) { return null; }
     }
 }

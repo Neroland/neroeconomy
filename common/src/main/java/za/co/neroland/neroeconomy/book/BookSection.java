@@ -279,7 +279,7 @@ public final class BookSection extends EconomySection implements LotHolder, Escr
                 || unitPrice < 1L || lot.count() > MAX_ORDER_QUANTITY || !mayOwn(env, owner, source)
                 || overflows(unitPrice, lot.count()) || taken(presetId) || !ruleOwned(store, source, presetId, owner))
             return Placed.refused(BookResult.INVALID);
-        boolean player = owner instanceof PlayerAccountId;
+        boolean player = Accounts.trader(owner);
         if (player && !MarketLimits.withinCap(sellCount(owner), 1, env.settings().maxSellOrders()))
             return Placed.refused(BookResult.LIMIT_REACHED);
         if (!env.items().tradeable(lot.item())) return Placed.refused(BookResult.UNTRADEABLE);
@@ -383,7 +383,7 @@ public final class BookSection extends EconomySection implements LotHolder, Escr
                 || !ruleOwned(store, source, presetId, owner)) return Placed.refused(BookResult.INVALID);
         if (!env.items().known(item)) return Placed.refused(BookResult.UNKNOWN_ITEM);
         if (!env.items().tradeable(item)) return Placed.refused(BookResult.UNTRADEABLE);
-        boolean player = owner instanceof PlayerAccountId;
+        boolean player = Accounts.trader(owner);
         if (player && !MarketLimits.withinCap(buyCount(owner), 1, env.settings().maxBuyOrders()))
             return Placed.refused(BookResult.LIMIT_REACHED);
         long now = store.ledger().now();
@@ -843,7 +843,7 @@ public final class BookSection extends EconomySection implements LotHolder, Escr
         if (ask != null) {
             if (!ask.owner().equals(actor)) return CancelResult.NOT_FOUND;
             if (ask.source() == OrderSource.RULE) return CancelResult.NOT_CANCELLABLE;
-            if (actor instanceof PlayerAccountId && !store.vault().canAccept(actor, List.of(ask.lot()),
+            if (Accounts.trader(actor) && !store.vault().canAccept(actor, List.of(ask.lot()),
                     env.settings().vaultTradeCap(), env.limit())) return CancelResult.CLAIMS_FULL;
             removeSell(ask);
             closeSell(env, store, ask);
@@ -1087,7 +1087,7 @@ public final class BookSection extends EconomySection implements LotHolder, Escr
 
     /** A player owns ordinary orders; a system account only House orders, and only while its stock is kept. */
     private static boolean mayOwn(TradeEnv env, AccountId owner, OrderSource source) {
-        if (owner instanceof PlayerAccountId) return source != OrderSource.HOUSE;
+        if (Accounts.trader(owner)) return source != OrderSource.HOUSE;
         if (!(owner instanceof SystemAccountId system) || source != OrderSource.HOUSE) return false;
         SystemDelivery delivery = env.systemDelivery();
         return system.isHouse() && delivery != null && delivery.handles(system);
