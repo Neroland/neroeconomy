@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import za.co.neroland.neroeconomy.NeroEconomyCommon;
 import za.co.neroland.neroeconomy.api.AccountId;
+import za.co.neroland.neroeconomy.api.CompanyAccountId;
 import za.co.neroland.neroeconomy.api.EconomyResult;
 import za.co.neroland.neroeconomy.api.ForeignAccountId;
 import za.co.neroland.neroeconomy.api.PlayerAccountId;
@@ -20,6 +21,7 @@ import za.co.neroland.neroeconomy.economy.LedgerPlan;
 import za.co.neroland.neroeconomy.economy.LedgerResult;
 import za.co.neroland.neroeconomy.economy.TransactionType;
 import za.co.neroland.neroeconomy.network.RateLimiter;
+import za.co.neroland.neroeconomy.trade.Accounts;
 
 /**
  * The engine behind {@code api.EconomyCaller}: every check, in the order the API promises, then one
@@ -79,7 +81,7 @@ public final class SiblingPayments {
     /** Player to Reserve: a sink. May use a starting balance that has not vested, like any system fee. */
     public static EconomyResult charge(EconomyStore store, String modId, Set<String> reasons, UUID player, long amount,
             String reason, String requestKey) {
-        if (player == null || amount < 1L) return EconomyResult.INVALID;
+        if (player == null || CompanyAccountId.isCompany(player) || amount < 1L) return EconomyResult.INVALID;
         EconomyResult refused = guard(store, modId, reasons, reason, requestKey);
         if (refused != null) return finish(modId, reason, "charge", refused);
         long now = store.ledger().now();
@@ -100,6 +102,9 @@ public final class SiblingPayments {
     public static EconomyResult transfer(EconomyStore store, String modId, Set<String> reasons, UUID payer,
             UUID payee, long amount, String reason, String requestKey) {
         if (payer == null || payee == null || payer.equals(payee) || amount < 1L) return EconomyResult.INVALID;
+        // A company may be paid by another mod, but only its own people spend its money.
+        AccountId to = Accounts.of(payee);
+        if (CompanyAccountId.isCompany(payer) || !store.ledger().takesMoney(to)) return EconomyResult.INVALID;
         long fee = feeFor(amount);
         if (fee >= amount) return EconomyResult.INVALID;
         EconomyResult refused = guard(store, modId, reasons, reason, requestKey);
@@ -109,7 +114,7 @@ public final class SiblingPayments {
             return finish(modId, reason, "transfer", EconomyResult.RATE_LIMITED);
         PlayerAccountId from = new PlayerAccountId(payer);
         LedgerPlan plan = LedgerPlan.builder()
-                .movePlayerFacing(from, new PlayerAccountId(payee), amount - fee, TransactionType.PLAYER_PAYMENT)
+                .movePlayerFacing(from, to, amount - fee, TransactionType.PLAYER_PAYMENT)
                 .movePlayerFacing(from, SystemAccountId.RESERVE, fee, TransactionType.SIBLING_FEE).build();
         EconomyResult result = map(NeroEconomyCommon.CURRENCY_PROVIDER.executeOn(store.ledger(), plan,
                 SiblingRules.origin(modId, reason)));
@@ -120,7 +125,7 @@ public final class SiblingPayments {
     /** Player to one of the caller's own accounts ({@code kind} = its mod id). Unvested credits cannot be used. */
     public static EconomyResult deposit(EconomyStore store, String modId, Set<String> reasons, UUID player,
             AccountId to, long amount, String reason, String requestKey) {
-        if (player == null || !ownAccount(modId, to) || amount < 1L) return EconomyResult.INVALID;
+        if (player == null || CompanyAccountId.isCompany(player) || !ownAccount(modId, to) || amount < 1L) return EconomyResult.INVALID;
         return foreignMove(store, modId, reasons, LedgerPlan.builder().movePlayerFacing(new PlayerAccountId(player), to,
                 amount, TransactionType.FOREIGN_DEPOSIT).build(), reason, requestKey, "deposit");
     }
@@ -128,7 +133,7 @@ public final class SiblingPayments {
     /** One of the caller's own accounts to a player. */
     public static EconomyResult withdraw(EconomyStore store, String modId, Set<String> reasons, AccountId from,
             UUID player, long amount, String reason, String requestKey) {
-        if (player == null || !ownAccount(modId, from) || amount < 1L) return EconomyResult.INVALID;
+        if (player == null || CompanyAccountId.isCompany(player) || !ownAccount(modId, from) || amount < 1L) return EconomyResult.INVALID;
         return foreignMove(store, modId, reasons, LedgerPlan.builder().move(from, new PlayerAccountId(player), amount,
                 TransactionType.FOREIGN_WITHDRAWAL).build(), reason, requestKey, "withdraw");
     }

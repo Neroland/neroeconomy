@@ -21,9 +21,12 @@ import org.junit.jupiter.api.Test;
 import za.co.neroland.nerolandcore.economy.CurrencyApi;
 import za.co.neroland.nerolandcore.economy.CurrencyProvider;
 import za.co.neroland.neroeconomy.NeroEconomyCommon;
+import za.co.neroland.neroeconomy.api.CompanyAccountId;
 import za.co.neroland.neroeconomy.api.EconomyEvents;
 import za.co.neroland.neroeconomy.api.EconomyResult;
 import za.co.neroland.neroeconomy.api.SystemAccountId;
+import za.co.neroland.neroeconomy.company.CompanyLogo;
+import za.co.neroland.neroeconomy.company.CompanyRules;
 import za.co.neroland.neroeconomy.economy.EconomyHealth;
 import za.co.neroland.neroeconomy.economy.EconomySavedData;
 import za.co.neroland.neroeconomy.economy.EconomyStore;
@@ -38,6 +41,8 @@ class SiblingPaymentsTest {
     private static final UUID P2 = UUID.fromString("00000000-0000-0000-0000-0000000000b2");
     private static final UUID P3 = UUID.fromString("00000000-0000-0000-0000-0000000000b3");
     private static final UUID P4 = UUID.fromString("00000000-0000-0000-0000-0000000000b4");
+
+    private static final CompanyRules NO_FEE = new CompanyRules(true, 0L, 0L, 1, 3, 10, 100L, List.of());
 
     private EconomyStore store;
     private EconomySavedData ledger;
@@ -267,5 +272,23 @@ class SiblingPaymentsTest {
     /** The configured burst of the sibling bucket, named for the test above. */
     private static final class RateLimiterBurst {
         static final int SIBLING = za.co.neroland.neroeconomy.network.RateLimiter.Budget.SIBLING.burst();
+    }
+
+    @Test void aCompanyIsPaidButNeverCharged() {
+        UUID company = store.companies().found(P1, "Ferry Line", CompanyLogo.DEFAULT, 0L, NO_FEE, new UUID(9L, 9L),
+                ledger.now()).company().id();
+        long before = balance(P2);
+        assertEquals(EconomyResult.APPLIED, SiblingPayments.transfer(store, "neroships", REASONS, P2, company, 50L, "fine", null));
+        assertEquals(before - 50L, balance(P2));
+        assertTrue(balance(company) > 0L);
+        assertEquals(balance(company), store.companies().balance(store.companies().get(company)));
+        long has = balance(company);
+        assertEquals(EconomyResult.INVALID, SiblingPayments.transfer(store, "neroships", REASONS, company, P2, 1L, "fine", null));
+        assertEquals(EconomyResult.INVALID, SiblingPayments.charge(store, "neroships", REASONS, company, 1L, "fine", null));
+        assertEquals(EconomyResult.INVALID, SiblingPayments.transfer(store, "neroships", REASONS, P2,
+                CompanyAccountId.idFrom(new UUID(1L, 2L)), 50L, "fine", null));
+        assertEquals(before - 50L, balance(P2));
+        assertEquals(has, balance(company));
+        assertTrue(store.checkInvariants());
     }
 }
