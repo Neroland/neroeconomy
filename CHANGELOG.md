@@ -25,14 +25,6 @@
 - A page about shares in the Trader's Handbook and on the signs in the demo world and the gallery, and a new wiki page,
   Company Shares.
 
-### Fixed
-
-- Selling from your hand while you act for a company, or with an empty hand, now says what is wrong instead of that the
-  item cannot be traded.
-- A company that closes divides its credits by shares to the last credit. Before, everything below one credit a share went
-  to the person with the most shares.
-- The page number in the Company tab no longer runs under the credits field of a founder's invitation.
-
 ## [0.17.0] - 2027-01-01
 
 ### Added
@@ -67,6 +59,7 @@
 - Texts that were cut off on the Vault, Auctions and Shop pages now fit, and so do those on the Admin page.
 - The tab hints in the hub no longer say that Auctions, Invest, Jobs and Trade are still to come.
 - A purchase refused because of a Merchant House's daily limit now says so.
+- Trying to sell with an empty hand now says so, instead of that the item cannot be traded.
 - For contributors: `tools/launch.py`, which the Run, Debug and Server tasks use, also starts on Python 3.8.
 
 ## [0.16.0] - 2026-12-28

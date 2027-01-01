@@ -728,6 +728,12 @@ public final class CompanySection extends EconomySection {
                 .divide(java.math.BigInteger.valueOf(total)).longValueExact();
     }
 
+    /** What {@code held} of {@code total} shares get of {@code credits}, rounded down to a whole credit. */
+    static long part(long credits, long held, long total) {
+        return java.math.BigInteger.valueOf(credits).multiply(java.math.BigInteger.valueOf(held))
+                .divide(java.math.BigInteger.valueOf(total)).longValueExact();
+    }
+
     /** Who gets what cannot be divided: the largest holder, the owner among equals; the owner when nobody holds a share. */
     private static UUID heir(Company one) {
         UUID best = one.owner();
