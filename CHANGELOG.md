@@ -1,29 +1,18 @@
 # Changelog
 
-## [0.19.0] - 2027-01-01
+## [0.17.0] - 2027-01-01
 
 ### Added
 
-- **Other mods can pay a company.** A restaurant counter in NeroAgriculture, a ferry in NeroShips and a ride in
-  NeroCoasters can send what they earn to a company their owner works for, instead of to the owner. The money lands in the
-  company's balance and its books like any other sale.
-- **Companies in the companion app.** The NeroLink app can show the companies you work for, with their balance, books and
-  your wage, and the shares you hold with their prices and your open orders. You see only your own companies, and a
-  company's name never leaves the game.
-- **Five quests** in the Trader's Ledger: found a company, be paid a wage, get a share of the profit, list a company and buy
-  shares in one.
-- **Six trophies** in a new collection for NeroTrophies, Good Company, with Captain of Industry for whoever has the other five.
-- Five milestones quest packs can use: `company_founded`, `company_wage`, `company_profit`, `company_listed` and
-  `company_shares`.
-
-### Changed
-
-- Requires Neroland Core 1.42.0.
-
-## [0.18.0] - 2027-01-01
-
-### Added
-
+- **Companies.** Found a business with friends at the new Company Registry block. A company has its own name, logo,
+  balance, vault, shops, orders and books.
+  - Workers, managers and an owner, each with their own rights, and daily limits the owner sets.
+  - A daily wage for everybody on the staff who was online for 30 minutes that day. If the company is short of money, it
+    owes the wage and pays it first as soon as it can.
+  - 1,000 shares, split by what each founder put in. The owner shares out profit, and every share gets the same part.
+  - Jobs that only the staff can see and take.
+  - Player Shops and Auto-Traders can be handed over to a company and taken back.
+  - A vote on a new owner when the old one stays away for 30 days.
 - **Companies on the stock market.** The owner can list a company that is 14 days old, has sold goods for 10,000 credits
   and has served 5 different customers. It starts with new shares at a price the owner picks, and what they bring in goes
   into the company.
@@ -41,34 +30,30 @@
   in for a job count as bought.
 - Five settings: `companyListing`, `companyListingDays`, `companyListingSales`, `companyListingCustomers` and
   `companyDailyPriceLimit`.
-- The data export and the erasure of a player cover shares on offer and open orders too.
 - A page about shares in the Trader's Handbook and on the signs in the demo world and the gallery, and a new wiki page,
   Company Shares.
-
-## [0.17.0] - 2027-01-01
-
-### Added
-
-- **Companies.** Found a business with friends at the new Company Registry block. A company has its own name, logo,
-  balance, vault, shops, orders and books.
-  - Workers, managers and an owner, each with their own rights, and daily limits the owner sets.
-  - A daily wage for everybody on the staff who was online for 30 minutes that day. If the company is short of money, it
-    owes the wage and pays it first as soon as it can.
-  - 1,000 shares, split by what each founder put in. The owner shares out profit, and every share gets the same part.
-  - Jobs that only the staff can see and take.
-  - Player Shops and Auto-Traders can be handed over to a company and taken back.
-  - A vote on a new owner when the old one stays away for 30 days.
+- **Other mods can pay a company.** A restaurant counter in NeroAgriculture, a ferry in NeroShips and a ride in
+  NeroCoasters can send what they earn to a company their owner works for, instead of to the owner. The money lands in the
+  company's balance and its books like any other sale.
+- **Companies in the companion app.** The NeroLink app can show the companies you work for, with their balance, books and
+  your wage, and the shares you hold with their prices and your open orders. You see only your own companies, and a
+  company's name never leaves the game.
+- **Five quests** in the Trader's Ledger: found a company, be paid a wage, get a share of the profit, list a company and buy
+  shares in one.
+- **Six trophies** in a new collection for NeroTrophies, Good Company, with Captain of Industry for whoever has the other five.
+- Five milestones quest packs can use: `company_founded`, `company_wage`, `company_profit`, `company_listed` and
+  `company_shares`.
 - A Company tab in the Economy Hub with its own walkthrough, and a chapter about companies in the Trader's Handbook.
 - Eight settings for companies, such as the founding fee, the highest wage and blocked words in names, and
   `/eco company list`, `rename` and `close` for operators.
-- The data export and the erasure of a player cover companies too.
+- The data export and the erasure of a player cover companies, shares on offer and open orders too.
 - For other mods: `CompanyAccountId` in the API tells a company's account from a player's. Other mods can pay a company, but
   never charge it or send its money on.
 - The Company Registry stands in the demo world and in the gallery.
 
 ### Changed
 
-- Requires Neroland Core 1.41.1.
+- Requires Neroland Core 1.42.0.
 - Newer loader versions: NeoForge 21.1.269 (Minecraft 1.21.1) and 26.4.1.9-beta (26.4.1), and Forge 52.1.24 (1.21.1),
   61.2.7 (1.21.11), 64.1.9 (26.1.2), 65.1.11 (26.2), 66.1.14 (26.3) and 68.0.4 (26.4.1).
 - On a map, managers and owners also see the shops of their company.

@@ -312,7 +312,7 @@ public `api` package. They are the place to look before adding a bridge class.
 
 ## Paying a company
 
-Since 0.19.0 a mod that pays a player can pay one of that player's companies instead, through Neroland Core's
+Since 0.17.0 a mod that pays a player can pay one of that player's companies instead, through Neroland Core's
 `za.co.neroland.nerolandcore.economy.Businesses` and without a dependency on NeroEconomy:
 
 | Call | What it gives |
@@ -360,7 +360,7 @@ The full wire format, with a sample of every section and action, is in the NeroL
   rest of the section is unchanged, and the schema version stays 2. A map mod's "My shops" marker
   card asks for exactly this.
 
-- **`companies`** (0.19.0) holds the companies the player works for or holds shares of. Each has a `handle` that is new at
+- **`companies`** (0.17.0) holds the companies the player works for or holds shares of. Each has a `handle` that is new at
   every server start, its `logo` (symbol and two dye colours as numbers), the player's `role` (`owner`, `manager`, `worker` or
   `investor`) and their `shares` out of `allShares`. Staff also get `balance`, `staff`, their own `wage` and `owed`, and up to
   14 days of `books`. A listed company has a `market` with prices and the player's own open `orders`. A company's name is

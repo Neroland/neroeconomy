@@ -186,7 +186,7 @@ public enum HubAction {
     COMPANY_LEAVE(HubTab.COMPANY, false, Target.NONE, Request.HUB, false),
     COMPANY_CLOSE(HubTab.COMPANY, true, Target.NONE, Request.HUB, false),
 
-    // Companies on the stock market (0.18.0). {@code a} is a number of shares and {@code b} a price a share.
+    // Companies on the stock market. {@code a} is a number of shares and {@code b} a price a share.
     COMPANY_LIST(HubTab.COMPANY, true, Target.NONE, Request.HUB, false),
     COMPANY_ISSUE_VOTE(HubTab.COMPANY, false, Target.NONE, Request.HUB, false),
     COMPANY_BUY_BACK(HubTab.COMPANY, true, Target.NONE, Request.HUB, false),

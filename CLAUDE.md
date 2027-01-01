@@ -21,15 +21,12 @@ blueprints folder>`. Edit the Python, never the JSON. `colony/ColonyBlueprintsTe
 terminals go in it, never a Player Shop or an Auto-Trader. The sale is NeroColonies' own (same payee and budgets);
 no new block or item, nothing stored, and no Java or manifest dependency on NeroColonies.
 
-0.19.0 connects companies to the rest: `company/CompanyBusinesses` answers Core's `economy.Businesses`, so other mods can pay a
-company; the link section `companies` (`link/CompanyLink`) shows the requester's own companies by logo and a handle that changes
-at every server start, never by name; five record milestones about companies go to the player they are about, never to a
-company; the quests are in the Trader's Ledger and the trophies in `neroland_trophies/` (`TrophyPackTest`). Core pin 1.42.0.
-
-0.18.0 puts player companies on the stock market (`company/shares/`, see "Share market rules") and adds votes on new shares
-and on closing.
-
-0.17.0 adds player companies (`company/`, see "Company rules"), the Company Registry block and the hub's Company tab.
+0.17.0 adds player companies (`company/`, see "Company rules"), the Company Registry block and the hub's Company tab. They can
+go on the stock market (`company/shares/`, see "Share market rules"), with votes on new shares and on closing.
+`company/CompanyBusinesses` answers Core's `economy.Businesses`, so other mods can pay a company; the link section `companies`
+(`link/CompanyLink`) shows the requester's own companies by logo and a handle that changes at every server start, never by
+name; five record milestones about companies go to the player they are about, never to a company; the quests are in the
+Trader's Ledger and the trophies in `neroland_trophies/` (`TrophyPackTest`). Core pin 1.42.0.
 
 0.16.0 finishes every block texture in the shared Neroland block style (see "Build layout and verification").
 
