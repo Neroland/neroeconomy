@@ -20,4 +20,12 @@ public final class VaultSlotRule {
         // added is new goods, and stays only if it may enter the vault at all.
         return seen <= agreed || accepted ? seen : agreed;
     }
+
+    /**
+     * How many of a stack a click picks up: all of it, or the larger half for a right click, but never
+     * more than the player may still take out today.
+     */
+    public static int pickUp(int count, boolean half, int left) {
+        return Math.max(0, Math.min(half ? (count + 1) / 2 : count, left));
+    }
 }

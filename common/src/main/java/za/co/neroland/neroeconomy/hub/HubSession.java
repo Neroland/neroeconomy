@@ -289,7 +289,8 @@ public final class HubSession implements HubRouter.HubServices {
     private HubPages.Built marketPage(int page) {
         UUID whom = actor.id();
         if (mode == HubAction.MarketMode.VAULT)
-            return HubPages.market(new HubPages.MarketView(mode, List.of(), 0L, vaultLines(whom), quote, quoteFor), page);
+            return HubPages.market(new HubPages.MarketView(mode, List.of(), 0L, vaultLines(whom), quote, quoteFor), page,
+                    forCompany());
         EconomyStore store = store();
         String house = houseFilter();
         Predicate<AccountId> sellers = house == null ? null : SystemAccountId.house(house)::equals;
@@ -326,7 +327,8 @@ public final class HubSession implements HubRouter.HubServices {
                     left.map(CommodityApi.DailyRemaining::sell).orElse(-1L),
                     listing.seller().equals(whom), !MarketSavedData.pristine(listing.stock())));
         }
-        return HubPages.market(new HubPages.MarketView(mode, lines, found.total(), List.of(), quote, quoteFor), page);
+        return HubPages.market(new HubPages.MarketView(mode, lines, found.total(), List.of(), quote, quoteFor), page,
+                forCompany());
     }
 
     private HubPages.OrdersView ordersView() {
@@ -462,12 +464,22 @@ public final class HubSession implements HubRouter.HubServices {
         clearQuote();
     }
 
+    /** Whether {@code listing} is something a Merchant House sells. */
+    private boolean houseOffer(UUID listing) {
+        SellOrder order = store().book().sell(listing);
+        return order != null && order.owner() instanceof SystemAccountId system && system.isHouse();
+    }
+
     @Override public void quoteBuy(HubPages.RowRef row, long quantity) {
         MarketSavedData market = store().market();
         MarketListing listing = market.listing(row.id());
         quoteFor = HubAction.MARKET_QUOTE;
         if (listing == null || listing.demo()) {
             quote = HubQuotes.Quote.refused(HubQuotes.OUT_OF_STOCK);
+            return;
+        }
+        if (forCompany() && houseOffer(row.id())) {
+            quote = HubQuotes.Quote.refused(HubQuotes.PLAYERS_ONLY);
             return;
         }
         int count = (int) Math.min(Integer.MAX_VALUE, quantity);
@@ -499,6 +511,10 @@ public final class HubSession implements HubRouter.HubServices {
         MarketListing listing = store().market().listing(row.id());
         if (listing != null && !listing.itemId().toString().equals(row.item()))
             return new PurchaseOutcome(PurchaseResult.ITEM_CHANGED, 0L, 0L, 0L, 0L, false, false);
+        if (houseOffer(row.id())) {
+            say(HubQuotes.PLAYERS_ONLY);
+            return null;
+        }
         if (!actor.maySpend(HubActor.cost(quantity, ceiling, 0L)) || !remember(requestId)) return null;
         PurchaseOutcome outcome = store().market().purchaseToClaimOutcome(server(), buyer, row.id(), (int) quantity,
                 ceiling, requestId);

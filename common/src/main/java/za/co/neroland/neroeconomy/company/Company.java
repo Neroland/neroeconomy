@@ -82,6 +82,8 @@ public final class Company {
     int workerItems = 64;
     long managerCredits = 1_000L;
     final Map<UUID, Staff> staff = new LinkedHashMap<>();
+    /** The counters of people who left today: whoever comes back the same day goes on where they stopped. */
+    final Map<UUID, Staff> left = new LinkedHashMap<>();
     final Map<UUID, Long> paidIn = new LinkedHashMap<>();
     final Map<UUID, Integer> shares = new LinkedHashMap<>();
     final Map<UUID, Long> owed = new LinkedHashMap<>();
@@ -159,14 +161,14 @@ public final class Company {
     }
 
     boolean mentions(UUID player) {
-        return staff.containsKey(player) || shares.containsKey(player) || paidIn.containsKey(player)
+        return staff.containsKey(player) || left.containsKey(player) || shares.containsKey(player) || paidIn.containsKey(player)
                 || owed.containsKey(player) || invites.stream().anyMatch(one -> one.player().equals(player))
                 || vote != null && (vote.candidate.equals(player) || vote.votes.containsKey(player));
     }
 
     // --- persistence -------------------------------------------------------------------------
 
-    /** One player's row: everything a company keeps about a player who is on the staff, holds shares or is owed pay. */
+    /** One player's row: everything a company keeps about a player who is on the staff, left today, holds shares or is owed pay. */
     private record Row(UUID player, Optional<String> role, long wage, long day, int seconds, int items, long spent,
             long paid, int shares, long owed) {
         static final Codec<Row> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -184,13 +186,15 @@ public final class Company {
 
     private List<Row> rows() {
         java.util.Set<UUID> players = new java.util.LinkedHashSet<>(staff.keySet());
+        players.addAll(left.keySet());
         players.addAll(paidIn.keySet());
         players.addAll(shares.keySet());
         players.addAll(owed.keySet());
         List<Row> out = new ArrayList<>();
         for (UUID player : players) {
-            Staff one = staff.get(player);
-            out.add(new Row(player, one == null ? Optional.empty() : Optional.of(one.role.name()), one == null ? 0L : one.wage,
+            boolean here = staff.containsKey(player);
+            Staff one = here ? staff.get(player) : left.get(player);
+            out.add(new Row(player, here ? Optional.of(one.role.name()) : Optional.empty(), here ? one.wage : 0L,
                     one == null ? 0L : one.day, one == null ? 0 : one.seconds, one == null ? 0 : one.items,
                     one == null ? 0L : one.spent, paidIn.getOrDefault(player, 0L), shares(player), owed(player)));
         }
@@ -222,14 +226,14 @@ public final class Company {
         company.workerItems = Math.max(0, items);
         company.managerCredits = Math.max(0L, credits);
         for (Row row : rows) {
-            row.role().ifPresent(role -> {
-                Staff one = new Staff(CompanyRole.parse(role), Math.max(0L, row.wage()));
+            if (row.role().isPresent() || row.day() > 0L) {
+                Staff one = new Staff(CompanyRole.parse(row.role().orElse("")), Math.max(0L, row.wage()));
                 one.day = row.day();
                 one.seconds = row.seconds();
                 one.items = row.items();
                 one.spent = row.spent();
-                company.staff.put(row.player(), one);
-            });
+                (row.role().isPresent() ? company.staff : company.left).put(row.player(), one);
+            }
             if (row.paid() > 0L) company.paidIn.put(row.player(), row.paid());
             if (row.shares() > 0) company.shares.put(row.player(), row.shares());
             if (row.owed() > 0L) company.owed.put(row.player(), row.owed());

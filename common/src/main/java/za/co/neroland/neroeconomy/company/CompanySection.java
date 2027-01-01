@@ -160,6 +160,8 @@ public final class CompanySection extends EconomySection {
         if (one == null) return CompanyResult.NO_COMPANY;
         boolean plain = role == CompanyRole.WORKER && !founder;
         if (!one.may(by, plain ? CompanyPermission.HIRE_WORKER : CompanyPermission.OWN)) return CompanyResult.NOT_ALLOWED;
+        // An invitation the owner sent is not a manager's to replace.
+        if (!one.may(by, CompanyPermission.OWN) && ownersInvite(invite(one, player, now))) return CompanyResult.NOT_ALLOWED;
         boolean staff = one.role(player) != null;
         if (role == CompanyRole.OWNER) {
             if (!staff || player.equals(by)) return CompanyResult.NOT_ALLOWED;
@@ -175,10 +177,18 @@ public final class CompanySection extends EconomySection {
         return CompanyResult.OK;
     }
 
+    /** Whether only the owner can have sent this: to a manager's or co-founder's place, or to take the company over. */
+    private static boolean ownersInvite(Company.Invite open) {
+        return open != null && (open.role() != CompanyRole.WORKER || open.founder());
+    }
+
     public synchronized CompanyResult withdrawInvite(UUID company, UUID by, UUID player) {
         Company one = get(company);
         if (one == null) return CompanyResult.NO_COMPANY;
         if (!one.may(by, CompanyPermission.HIRE_WORKER)) return CompanyResult.NOT_ALLOWED;
+        if (!one.may(by, CompanyPermission.OWN)
+                && one.invites.stream().anyMatch(old -> old.player().equals(player) && ownersInvite(old)))
+            return CompanyResult.NOT_ALLOWED;
         if (one.invites.removeIf(old -> old.player().equals(player))) changed();
         return CompanyResult.OK;
     }
@@ -215,7 +225,16 @@ public final class CompanySection extends EconomySection {
                 one.shares.clear();
                 one.shares.putAll(ShareSplit.split(one.paidIn, CompanyRules.SHARES));
             }
-            one.staff.put(player, new Company.Staff(open.role(), 0L));
+            Company.Staff place = new Company.Staff(open.role(), 0L);
+            // Leaving and coming back starts no new day: not for a wage and not for the daily limits.
+            Company.Staff before = one.left.remove(player);
+            if (before != null) {
+                place.day = before.day;
+                place.seconds = before.seconds;
+                place.items = before.items;
+                place.spent = before.spent;
+            }
+            one.staff.put(player, place);
         }
         one.invites.remove(open);
         changed();
@@ -279,7 +298,7 @@ public final class CompanySection extends EconomySection {
         if (role == CompanyRole.OWNER) return CompanyResult.OWNER_MUST_HAND_OVER;
         if (!by.equals(player) && !one.may(by, role == CompanyRole.WORKER ? CompanyPermission.HIRE_WORKER : CompanyPermission.OWN))
             return CompanyResult.NOT_ALLOWED;
-        one.staff.remove(player);
+        one.left.put(player, one.staff.remove(player));
         one.invites.removeIf(old -> old.player().equals(player));
         if (one.vote != null && one.vote.candidate.equals(player)) one.vote = null;
         changed();
@@ -411,7 +430,8 @@ public final class CompanySection extends EconomySection {
         for (UUID player : List.copyOf(one.owed.keySet())) {
             long pay = Math.min(one.owed(player), balance(one));
             if (pay <= 0L) return;
-            if (!owner().execute(LedgerPlan.of(one.account(), account(player), pay, TransactionType.COMPANY_WAGE)).ok()) return;
+            if (!owner().execute(LedgerPlan.of(one.account(), account(player), pay, TransactionType.COMPANY_WAGE)).ok())
+                continue;
             if (pay == one.owed(player)) one.owed.remove(player);
             else one.owed.put(player, one.owed(player) - pay);
             changed();
@@ -479,10 +499,11 @@ public final class CompanySection extends EconomySection {
         if (!rules.enabled() || EconomyHealth.frozen()) return;
         for (Company one : List.copyOf(companies.values())) {
             if (one.invites.removeIf(old -> now >= old.at() + CompanyRules.INVITE_DAYS * CompanyRules.DAY)) changed();
+            if (one.left.values().removeIf(gone -> gone.day < day(now))) changed();
             int days = one.books.size();
             one.trim(day(now));
             if (days != one.books.size()) changed();
-            if (one.vote != null && now >= one.vote.endsAt) endVote(one, now);
+            if (one.vote != null && now >= one.vote.endsAt) endVote(one, rules, now);
             // Without an owner: one whose last person was erased while the economy stood still.
             if (one.owner() == null || now - one.ownerSeen >= CompanyRules.CLOSE_AFTER_DAYS * CompanyRules.DAY) finish(one, windUp);
         }
@@ -503,6 +524,7 @@ public final class CompanySection extends EconomySection {
         if (one.role(candidate) == null || one.role(candidate) == CompanyRole.OWNER) return CompanyResult.NOT_ALLOWED;
         if (!ownerAway(one, now)) return CompanyResult.OWNER_NOT_AWAY;
         if (one.vote != null) return CompanyResult.VOTE_RUNNING;
+        if (owned(candidate) >= rules.mostOwned()) return CompanyResult.OWNS_ENOUGH;
         one.vote = new Company.Vote(candidate, now + CompanyRules.VOTE_DAYS * CompanyRules.DAY);
         changed();
         return CompanyResult.OK;
@@ -518,7 +540,7 @@ public final class CompanySection extends EconomySection {
         return CompanyResult.OK;
     }
 
-    private void endVote(Company one, long now) {
+    private void endVote(Company one, CompanyRules rules, long now) {
         Company.Vote vote = one.vote;
         one.vote = null;
         long yes = 0L;
@@ -527,7 +549,8 @@ public final class CompanySection extends EconomySection {
             if (cast.getValue()) yes += one.shares(cast.getKey());
             else no += one.shares(cast.getKey());
         }
-        if (yes > no && one.role(vote.candidate) != null) handOver(one, vote.candidate, now);
+        if (yes > no && one.role(vote.candidate) != null && owned(vote.candidate) < rules.mostOwned())
+            handOver(one, vote.candidate, now);
         changed();
     }
 
@@ -554,8 +577,9 @@ public final class CompanySection extends EconomySection {
         long left = balance(one);
         if (total > 0 && left / total > 0L) payShares(one, left / total);
         left = balance(one);
-        if (left > 0L) owner().execute(LedgerPlan.of(one.account(), heir == null ? SystemAccountId.RESERVE : account(heir),
-                left, TransactionType.COMPANY_PROFIT_SHARE));
+        if (left > 0L && (heir == null || !owner().execute(LedgerPlan.of(one.account(), account(heir), left,
+                TransactionType.COMPANY_PROFIT_SHARE)).ok()))
+            owner().execute(LedgerPlan.of(one.account(), SystemAccountId.RESERVE, left, TransactionType.COMPANY_PROFIT_SHARE));
         companies.remove(one.id);
         if (ledger() != null) ledger().dropCompany(one.account());
         changed();
@@ -581,6 +605,7 @@ public final class CompanySection extends EconomySection {
             if (!one.mentions(player)) continue;
             boolean owned = one.role(player) == CompanyRole.OWNER;
             one.staff.remove(player);
+            one.left.remove(player);
             one.paidIn.remove(player);
             one.owed.remove(player);
             if (one.shares.remove(player) != null) one.founding = false;
@@ -610,11 +635,13 @@ public final class CompanySection extends EconomySection {
             if (staff != null) {
                 row.addProperty("role", staff.role.name());
                 row.addProperty("daily_wage", staff.wage);
+                if (staff.role == CompanyRole.OWNER) row.addProperty("last_seen_as_owner", one.ownerSeen);
+            } else staff = one.left.get(player);
+            if (staff != null) {
                 row.addProperty("counted_day", staff.day);
                 row.addProperty("seconds_online_that_day", staff.seconds);
                 row.addProperty("items_taken_that_day", staff.items);
                 row.addProperty("credits_spent_that_day", staff.spent);
-                if (staff.role == CompanyRole.OWNER) row.addProperty("last_seen_as_owner", one.ownerSeen);
             }
             row.addProperty("paid_in", one.paidIn.getOrDefault(player, 0L));
             row.addProperty("shares", one.shares(player));

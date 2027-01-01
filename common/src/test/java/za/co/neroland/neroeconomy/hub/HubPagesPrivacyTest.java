@@ -53,7 +53,8 @@ class HubPagesPrivacyTest {
                         "house.neroeconomy.smiths", 9L, 500L, 8L, 10L, 30L, 40L, false, false));
         HubQuotes.Quote quote = HubQuotes.buy(4L, 4L, 64L, false, 3L, 5.0, true, true);
         built.add(HubPages.market(new HubPages.MarketView(HubAction.MarketMode.BROWSE, lines, 3L, vault, quote,
-                HubAction.MARKET_QUOTE), 0));
+                HubAction.MARKET_QUOTE), 0, true));
+        assertEquals(1L, built.get(built.size() - 1).page().number(HubPages.FOR_COMPANY, 0L));
         built.add(HubPages.market(new HubPages.MarketView(HubAction.MarketMode.VAULT, List.of(), 0L, vault, null, null), 0));
 
         List<HubPages.OrderLine> orders = List.of(

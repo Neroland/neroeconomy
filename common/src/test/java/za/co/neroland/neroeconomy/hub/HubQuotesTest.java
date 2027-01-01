@@ -66,7 +66,7 @@ class HubQuotesTest {
     }
 
     @Test void everyQuoteKeyIsListedOnceAndLooksLikeAHubKey() {
-        assertEquals(12, HubQuotes.KEYS.size());
+        assertEquals(13, HubQuotes.KEYS.size());
         assertEquals(HubQuotes.KEYS.size(), new java.util.HashSet<>(HubQuotes.KEYS).size());
         for (String key : HubQuotes.KEYS) assertTrue(key.startsWith("gui.neroeconomy.hub.quote."), key);
     }

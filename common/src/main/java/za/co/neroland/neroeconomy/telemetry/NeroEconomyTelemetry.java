@@ -18,6 +18,7 @@ import io.sentry.protocol.SentryException;
 import io.sentry.protocol.SentryStackFrame;
 import io.sentry.protocol.SentryStackTrace;
 
+import za.co.neroland.nerolandcore.telemetry.RegistrationKnockOn;
 import za.co.neroland.neroeconomy.config.EconomyConfig;
 import za.co.neroland.neroeconomy.platform.Services;
 
@@ -55,7 +56,8 @@ public final class NeroEconomyTelemetry {
         }
         SentryOptions options = baseOptions(Services.PLATFORM.getModVersion(),
                 Services.PLATFORM.isDevelopmentEnvironment() ? "development" : "production");
-        options.setBeforeSend((event, hint) -> ForeignMixinFailure.matches(event) ? null : filter(event));
+        options.setBeforeSend((event, hint) -> ForeignMixinFailure.matches(event)
+                || RegistrationKnockOn.matches(event.getThrowable()) ? null : filter(event));
         IScopes own = isolatedScopes(options, "neroeconomy");
         scopes = own;
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {

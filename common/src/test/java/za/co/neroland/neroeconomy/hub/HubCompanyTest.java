@@ -150,6 +150,21 @@ class HubCompanyTest {
     }
 
     /** Names reach a company's own people; no page tells anyone a player's id. */
+    /** A company is offered to somebody who works for it, so both of its rows are on their page. */
+    @Test void anOfferedCompanyCanBeTakenOver() {
+        HubPages.Built built = CompanyPages.build(new CompanyPages.CompanyView(CompanyView.HOME, null, "", "", Map.of(),
+                List.of(new CompanyPages.CompanyLine(COMPANY, "Iron Star", 1, 1, 2, false)),
+                List.of(new CompanyPages.InviteLine(COMPANY, "Iron Star", 1, 2, false, 1000L)),
+                List.of(), List.of(), List.of()), 0);
+        List<RowRef.Kind> kinds = new ArrayList<>();
+        for (HubPage.Row row : built.page().rows()) {
+            RowRef ref = built.refs().get(row.id());
+            kinds.add(ref.kind());
+            assertEquals(COMPANY.toString(), ref.item());
+        }
+        assertEquals(List.of(RowRef.Kind.COMPANY_INVITE, RowRef.Kind.COMPANY), kinds);
+    }
+
     @Test void noPageCarriesAPlayersId() {
         UUID player = new UUID(0x1234_5678L, 0x9ABC_DEF0L);
         List<CompanyPages.Person> people = new ArrayList<>();

@@ -21,6 +21,8 @@ blueprints folder>`. Edit the Python, never the JSON. `colony/ColonyBlueprintsTe
 terminals go in it, never a Player Shop or an Auto-Trader. The sale is NeroColonies' own (same payee and budgets);
 no new block or item, nothing stored, and no Java or manifest dependency on NeroColonies.
 
+0.17.0 adds player companies (`company/`, see "Company rules"), the Company Registry block and the hub's Company tab. Core pin 1.41.1.
+
 0.16.0 finishes every block texture in the shared Neroland block style (see "Build layout and verification").
 
 0.15.0 adds the demo-world exhibit: `demo/NeroEconomyDemoModule` (Core's `DemoModule`, gated `>=26.3`), registered in
@@ -67,6 +69,26 @@ Forge (all but 1.20.5, which Forge has no release for), and NeoForge (1.20.2+): 
 - **Fixed text off-server.** Alerts and Link payloads carry catalogue sentences and base item names
   only: no player names, UUIDs, pseudonyms, locations or custom item names.
 - **Public API.** `za.co.neroland.neroeconomy.api` is source-compatible: add, never rename or remove.
+
+## Company rules
+
+- **A company is an account.** Its id is a `CompanyAccountId` (a marked UUID, never a player's), and its balance, vault,
+  orders, rules, jobs, shops and Auto-Traders stand in the ordinary sections under that id. Ask `CompanyAccountId.isCompany`
+  before treating an owner, seller or issuer as a player. Companies get no alerts, link events, map cards or milestones,
+  take no part in auctions, direct trade or the exchange, and Merchant Houses do not trade with them.
+- **One question for rights.** Every action for a company goes through `Company.may` with a `CompanyPermission`, and the
+  daily limits are counted on the server when the action runs. The hub acts through `HubActor`, shops and Auto-Traders
+  through `shop/OwnerAccess`. Never trust a role or limit the client sends.
+- **Wages come first.** Credits owed as wages cannot be spent, shared or withdrawn. Books count a wage only under
+  `COMPANY_WAGE`.
+- **Who did what is not stored.** No row names the person who acted for a company. Names of staff are resolved when a page
+  is built, are sent only to people of that company, and carry no UUID.
+- **A company name is free text.** Never log it or put it in an alert, a push, a link payload, telemetry or the console.
+- **Closing and erasure** go through `CompanySection` (`finish`, the eraser): owed wages, then shares, then the heir, and
+  nothing may be left behind under the company's id. A new kind of thing a company can own joins that path, the export and
+  `PRIVACY.md` in the same change.
+- `companiesEnabled=false` pauses companies. It never deletes, pays or closes anything.
+- `CompanyRole`, `CompanyPermission` and the logo's symbol order are saved or sent: append only.
 
 ## Build layout and verification
 

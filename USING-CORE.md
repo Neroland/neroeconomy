@@ -29,7 +29,7 @@ za.co.neroland.nerolandcore:nerolandcore-<loader>-<mc>:<nerolandcore_version>
 ```
 
 `<loader>` is `fabric`, `forge`, or `neoforge`; `<mc>` is the Stonecutter node's Minecraft version.
-The version comes solely from **`nerolandcore_version` in `gradle.properties`** (`1.39.2` at the time
+The version comes solely from **`nerolandcore_version` in `gradle.properties`** (`1.41.1` at the time
 of writing; the property is authoritative) — bump it there and every cell moves together. `1.13.0`
 is the first Core release with a Minecraft 26.3 build, and it carries the backup-and-restore
 `SavedDataRecovery` guard the stores rely on.

@@ -120,7 +120,8 @@ final class HubCompany {
         facts.put(CompanyPages.MIN_CAPITAL, rules.minCapital());
         List<CompanyPages.CompanyLine> lines = new ArrayList<>();
         List<CompanyPages.InviteLine> invites = new ArrayList<>();
-        if (view == HubAction.CompanyView.FOUND)
+        // Also on the first page: the form is drawn as soon as it is opened, before its own page has arrived.
+        if (view == HubAction.CompanyView.FOUND || view == HubAction.CompanyView.HOME)
             facts.put(CompanyPages.SPENDABLE, NeroEconomyCommon.CURRENCY_PROVIDER.spendable(self()));
         if (enabled && view == HubAction.CompanyView.HOME) {
             UUID acting = actor.id();
@@ -226,6 +227,8 @@ final class HubCompany {
                 company == null ? 0L : companies().balance(company),
                 view == HubAction.CompanyView.INVITE || view == HubAction.CompanyView.STAFF
                         ? server().getPlayerList().getPlayers().size() : 0,
+                view == HubAction.CompanyView.FOUND || view == HubAction.CompanyView.HOME
+                        ? NeroEconomyCommon.CURRENCY_PROVIDER.spendable(self()) : 0L,
                 companies().invitesOf(self(), now).size());
     }
 
@@ -291,7 +294,8 @@ final class HubCompany {
         picked = company;
         view = HubAction.CompanyView.OVERVIEW;
         Company joined = companies().get(company);
-        say("message.neroeconomy.company.joined", Component.literal(joined == null ? "" : joined.name()));
+        say(joined != null && joined.role(self()) == CompanyRole.OWNER ? "message.neroeconomy.company.now_owner"
+                : "message.neroeconomy.company.joined", Component.literal(joined == null ? "" : joined.name()));
     }
 
     void decline(HubPages.RowRef row) {

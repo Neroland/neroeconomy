@@ -1,9 +1,38 @@
 # Changelog
 
-## [Unreleased]
+## [0.17.0] - 2027-01-01
+
+### Added
+
+- **Companies.** Found a business with friends at the new Company Registry block. A company has its own name, logo,
+  balance, vault, shops, orders and books.
+  - Workers, managers and an owner, each with their own rights, and daily limits the owner sets.
+  - A daily wage for everybody on the staff who was online for 30 minutes that day. If the company is short of money, it
+    owes the wage and pays it first as soon as it can.
+  - 1,000 shares, split by what each founder put in. The owner shares out profit, and every share gets the same part.
+  - Jobs that only the staff can see and take.
+  - Player Shops and Auto-Traders can be handed over to a company and taken back.
+  - A vote on a new owner when the old one stays away for 30 days.
+- A Company tab in the Economy Hub with its own walkthrough, and a chapter about companies in the Trader's Handbook.
+- Eight settings for companies, such as the founding fee, the highest wage and blocked words in names, and
+  `/eco company list`, `rename` and `close` for operators.
+- The data export and the erasure of a player cover companies too.
+- For other mods: `CompanyAccountId` in the API tells a company's account from a player's.
+- The Company Registry stands in the demo world and in the gallery.
+
+### Changed
+
+- Requires Neroland Core 1.41.1.
+- Newer loader versions: NeoForge 21.1.269 (Minecraft 1.21.1) and 26.4.1.9-beta (26.4.1), and Forge 52.1.24 (1.21.1),
+  61.2.7 (1.21.11), 64.1.9 (26.1.2), 65.1.11 (26.2), 66.1.14 (26.3) and 68.0.4 (26.4.1).
+- On a map, managers and owners also see the shops of their company.
+- Crashes that another mod starts are no longer reported to us.
+- For contributors: neroland-gradle 0.6.3.
 
 ### Fixed
 
+- Texts that were cut off on the Vault, Auctions and Shop pages now fit, and so do those on the Admin page.
+- A purchase refused because of a Merchant House's daily limit now says so.
 - For contributors: `tools/launch.py`, which the Run, Debug and Server tasks use, also starts on Python 3.8.
 
 ## [0.16.0] - 2026-12-28

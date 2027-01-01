@@ -22,7 +22,7 @@ Every player can use these.
 | `/eco pay <player\|uuid> <amount>` | Sends credits. The amount is a whole number of at least 1. The recipient is an online player's name, or the UUID of someone who has played on this server. You cannot pay yourself, and a starting balance that has not yet vested cannot be paid (see [Fair play](Fair-Play.md)). |
 | `/eco history` | Shows your own retained transaction rows: reason, amount, and date and time in UTC. At most `historyLimitPerPlayer` rows. |
 | `/eco privacy logging <true\|false>` | `true` opts your account out of linked transaction rows; `false` opts back in. See [Privacy](Privacy-and-Erasure.md). |
-| `/eco hub [tab]` | Opens the Economy Hub, at a tab if given (`wallet`, `vault`, `market`, `orders`, `invest`, `trade`, `jobs`, `auctions`, `shop`; `admin` for level 3). |
+| `/eco hub [tab]` | Opens the Economy Hub, at a tab if given (`wallet`, `vault`, `market`, `orders`, `invest`, `trade`, `jobs`, `auctions`, `shop`, `company`; `admin` for level 3). |
 | `/eco market mine` | Lists your own open orders, Player Shop listings, jobs and auctions, with their ids. |
 | `/eco market cancel <id>` | Cancels one of your own rows: an order, a job nobody has claimed, or an auction with no bid. Goods go back to your [Vault](Vault.md) and escrowed credits to your claim. |
 
@@ -111,6 +111,9 @@ See [Bounties and auctions](Bounties-and-Auctions.md) for the rules.
 | `/eco erase <player\|uuid>` | 3 | Erases that player through Core's shared erasure registry, across every Nero mod. Accepts an online player's name or any UUID. |
 | `/eco admin supply`, `stocks`, `houses`, `reload-check`, `health [accept]`, `sim [step [n]]` | 3 | Reports and controls; see [Configuration](Configuration-and-Administration.md). |
 | `/eco admin market close\|open` | 3 | Closes or reopens the market. |
+| `/eco company list` | 3 | Lists the first 20 companies with their ids. |
+| `/eco company rename <id> <name>` | 3 | Renames a company, for example when its name breaks your rules. |
+| `/eco company close <id>` | 3 | Closes a company; see [Player companies](Player-Companies.md#closing-a-company). |
 | `/eco gallery`, `/eco gallery clear` | 3 | Builds or removes the screenshot showcase; see [Demos](Demos-and-Handbook.md#the-gallery). |
 
 The commands that change the economy (`admin give|take|set`, `admin market`, `admin sim step`,

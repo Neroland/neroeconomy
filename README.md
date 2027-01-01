@@ -1,7 +1,7 @@
 # NeroEconomy
 
 NeroEconomy is a server-authoritative economy for the Neroland family of Minecraft mods.
-It requires Neroland Core 1.39.2 or newer (below 2.0). The Minecraft 1.20 line supports
+It requires Neroland Core 1.41.1 or newer (below 2.0). The Minecraft 1.20 line supports
 Fabric from 1.20 through 1.20.6, Forge from 1.20 through 1.20.4 and on 1.20.6, and
 NeoForge on 1.20.2 through 1.20.6. The NeoForge builds for Minecraft 1.20.3 and 1.20.5 use
 20.3.8-beta and 20.5.21-beta respectively. Use Java 17 through Minecraft 1.20.4 and Java 21 for
@@ -14,7 +14,7 @@ NeoForge on 1.20.2 through 1.20.6. The NeoForge builds for Minecraft 1.20.3 and 
   budgets, so credits are never created without limit. Starting balances are locked until a player
   has some play time.
 - **One Economy Hub screen** for the wallet, Vault, market, orders, investing, trading, jobs,
-  auctions, shops and (for operators) administration, with a tooltip on every control, a "Show me"
+  auctions, shops, companies and (for operators) administration, with a tooltip on every control, a "Show me"
   walkthrough per tab and an in-game Trader's Handbook.
 - **The Vault.** A private store of goods for every player, where purchases made while away,
   refunds and expired orders are delivered.
@@ -22,6 +22,8 @@ NeoForge on 1.20.2 through 1.20.6. The NeoForge builds for Minecraft 1.20.3 and 
   selling while their owner is offline; direct trade with a two-sided window; and offers that are
   escrowed until the recipient answers. A purchase never costs more than the price the buyer
   confirmed.
+- **Player companies.** A business run by several players, founded at a Company Registry: its own
+  balance, vault, shops and books, roles with daily limits, wages, shares and staff-only jobs.
 - **Auto-trade.** Standing buy and sell rules that work while you are offline, and the Auto-Trader
   block that hoppers and ducts can feed.
 - **The exchange.** Twelve fictional companies, an index fund, Savings Bonds, dividends, splits and

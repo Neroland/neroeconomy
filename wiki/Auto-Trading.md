@@ -78,6 +78,13 @@ erasure reaches every Auto-Trader of a player even in unloaded chunks. If the bl
 rule is deleted: the budget goes back to you, goods it had listed go to your vault, and the slots
 drop like a chest.
 
+### For a company
+
+A manager or the owner of a [company](Player-Companies.md) can hand their Auto-Trader over to it with **Hand over** on its
+screen. The items inside stay, but the rule ends and its budget goes back to whoever paid it. Managers and the owner then
+set a new rule, and the company pays. **Take back** gives the block to the company's owner and ends the rule in the same
+way. While you act for a company in the hub, rules you make there work from the company's vault.
+
 ## Commands
 
 | Command | What it does |

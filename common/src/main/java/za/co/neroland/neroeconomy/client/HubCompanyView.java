@@ -609,9 +609,12 @@ final class HubCompanyView extends HubTabView {
         long capital = Math.max(0L, number(this.second));
         s.text(g, Component.translatable(K + "found_total", capital + fee, fee), 8, 138, 240,
                 TexturedContainerScreen.TITLE);
-        long have = header(CompanyPages.SPENDABLE);
-        s.text(g, Component.translatable(K + "found_have", have), 8, 149, 240, have < capital + fee
-                ? EconomyHubScreen.WARNING : TexturedContainerScreen.SUBTLE);
+        // Any other page has no such number: no line is better than a wrong one.
+        if (this.page.numbers().containsKey(CompanyPages.SPENDABLE)) {
+            long have = header(CompanyPages.SPENDABLE);
+            s.text(g, Component.translatable(K + "found_have", have), 8, 149, 240, have < capital + fee
+                    ? EconomyHubScreen.WARNING : TexturedContainerScreen.SUBTLE);
+        }
         s.wrapped(g, Component.translatable(armed(foundKey()) ? K + "confirm_found" : K + "found_hint", capital + fee), 8,
                 184, 240, armed(foundKey()) ? EconomyHubScreen.WARNING : TexturedContainerScreen.SUBTLE);
     }

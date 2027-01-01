@@ -336,7 +336,7 @@ public final class MarketSavedData extends EconomySection implements EscrowHolde
     }
 
     /** The purchase result a refused purchase from the book is reported as. */
-    private static PurchaseResult purchaseResult(BookResult result, boolean live) {
+    static PurchaseResult purchaseResult(BookResult result, boolean live) {
         return switch (result) {
             case OK -> PurchaseResult.SUCCESS;
             case STALE_REQUEST -> PurchaseResult.STALE_REQUEST;
@@ -350,6 +350,7 @@ public final class MarketSavedData extends EconomySection implements EscrowHolde
             case INVALID -> PurchaseResult.INVALID_QUANTITY;
             case FROZEN -> PurchaseResult.FROZEN;
             case MARKET_CLOSED -> PurchaseResult.MARKET_CLOSED;
+            case DAILY_LIMIT -> PurchaseResult.DAILY_LIMIT;
             default -> PurchaseResult.INTERNAL_ERROR;
         };
     }

@@ -224,6 +224,56 @@ class CompanySectionTest {
         assertEquals(10_600L, world.balance(ben));
     }
 
+    @Test void leavingAndComingBackStartsNoNewDay() {
+        UUID id = world.found(ada, "Iron Works", 5_000L);
+        world.hire(id, ben, CompanyRole.MANAGER);
+        world.hire(id, cy, CompanyRole.WORKER);
+        companies().setLimits(id, ada, 10, 100L);
+        companies().setWage(id, ada, cy, 300L, RULES);
+        world.workHalfHour(cy);
+        companies().tookItems(world.get(id), cy, 10, world.now);
+        companies().spent(world.get(id), ben, 100L, world.now);
+        companies().remove(id, cy, cy);
+        companies().remove(id, ben, ben);
+        // Also across a save, and an export says what is still kept.
+        world.reload();
+        assertEquals(10, companies().exportFor(cy).get(0).getAsJsonObject().get("items_taken_that_day").getAsInt());
+        assertFalse(companies().exportFor(cy).get(0).getAsJsonObject().has("role"));
+        world.hire(id, cy, CompanyRole.WORKER);
+        world.hire(id, ben, CompanyRole.MANAGER);
+        companies().setWage(id, ada, cy, 300L, RULES);
+        world.workHalfHour(cy);
+        assertEquals(10_300L, world.balance(cy));
+        assertEquals(0L, companies().itemsLeft(world.get(id), cy, world.now));
+        assertEquals(0L, companies().creditsLeft(world.get(id), ben, world.now));
+        // The next day nothing is left of somebody who stayed away, and an erasure does not wait for it.
+        companies().remove(id, cy, cy);
+        companies().remove(id, ben, ben);
+        erase(ben);
+        assertEquals(0, companies().exportFor(ben).size());
+        companies().housekeeping(RULES, world.now, world.windUp());
+        assertEquals(1, companies().exportFor(cy).size());
+        world.now += DAY;
+        companies().housekeeping(RULES, world.now, world.windUp());
+        assertEquals(0, companies().exportFor(cy).size());
+    }
+
+    @Test void aManagerDoesNotTouchTheOwnersInvitations() {
+        UUID id = world.found(ada, "Iron Works", 2_000L);
+        world.hire(id, ben, CompanyRole.MANAGER);
+        world.hire(id, cy, CompanyRole.WORKER);
+        companies().invite(id, ada, dee, CompanyRole.MANAGER, true, RULES, world.now);
+        companies().invite(id, ada, cy, CompanyRole.OWNER, false, RULES, world.now);
+        assertEquals(CompanyResult.NOT_ALLOWED, companies().withdrawInvite(id, ben, dee));
+        assertEquals(CompanyResult.NOT_ALLOWED, companies().withdrawInvite(id, ben, cy));
+        assertEquals(CompanyResult.NOT_ALLOWED, companies().invite(id, ben, dee, CompanyRole.WORKER, false, RULES, world.now));
+        assertEquals(2, world.get(id).invites().size());
+        assertEquals(CompanyResult.OK, companies().withdrawInvite(id, ada, dee));
+        assertEquals(CompanyResult.OK, companies().invite(id, ben, dee, CompanyRole.WORKER, false, RULES, world.now));
+        assertEquals(CompanyResult.OK, companies().withdrawInvite(id, ben, dee));
+        assertEquals(1, world.get(id).invites().size());
+    }
+
     @Test void wagesOwedAreKeptAndPaidBeforeAnythingElse() {
         UUID id = world.found(ada, "Iron Works", 2_000L);
         world.hire(id, ben, CompanyRole.WORKER);
@@ -286,6 +336,22 @@ class CompanySectionTest {
         assertEquals(ben, world.get(id).owner());
         assertEquals(CompanyRole.MANAGER, world.get(id).role(ada));
         assertFalse(CompanySection.ownerAway(world.get(id), world.now));
+    }
+
+    @Test void aVoteGivesNobodyMoreCompaniesThanTheyMayOwn() {
+        UUID id = world.found(ada, "Iron Works", 2_000L);
+        world.coFound(id, ben, 3_000L);
+        world.hire(id, cy, CompanyRole.MANAGER);
+        world.found(cy, "Gold Works", 2_000L);
+        world.now += CompanyRules.VOTE_AFTER_DAYS * DAY;
+        assertEquals(CompanyResult.OWNS_ENOUGH, companies().callVote(id, ben, cy, RULES, world.now));
+        // Nor does a company founded while the vote runs.
+        assertEquals(CompanyResult.OK, companies().callVote(id, ben, ben, RULES, world.now));
+        companies().castVote(id, ben, true);
+        world.found(ben, "Tin Works", 2_000L);
+        world.now += CompanyRules.VOTE_DAYS * DAY;
+        companies().housekeeping(RULES, world.now, world.windUp());
+        assertEquals(ada, world.get(id).owner());
     }
 
     @Test void anOwnerWhoComesBackEndsTheVote() {

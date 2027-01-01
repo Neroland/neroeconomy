@@ -25,10 +25,12 @@ public final class HubQuotes {
     public static final String UNKNOWN_ITEM = PREFIX + "refused.unknown_item";
     public static final String UNTRADEABLE = PREFIX + "refused.untradeable";
     public static final String NO_ROOM = PREFIX + "refused.no_room";
+    /** A company asked a Merchant House: those trade with players only. */
+    public static final String PLAYERS_ONLY = PREFIX + "refused.players_only";
 
     /** Every key a quote can come back with, for the lang check. */
     public static final List<String> KEYS = List.of(BUY_INVENTORY, BUY_VAULT, SELL, BID, INVALID, TOO_LARGE,
-            OUT_OF_STOCK, OWN_LISTING, NOT_HOLDING, UNKNOWN_ITEM, UNTRADEABLE, NO_ROOM);
+            OUT_OF_STOCK, OWN_LISTING, NOT_HOLDING, UNKNOWN_ITEM, UNTRADEABLE, NO_ROOM, PLAYERS_ONLY);
 
     /**
      * A quote.

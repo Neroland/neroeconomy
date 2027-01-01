@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           PATTERN='neroland-mc-ecosystem|REWORK-PROMPT|PLAN-0\.1\.0|AUDIT\.md|SMOKE-TEST'
-          if grep -rniE "$PATTERN" wiki/; then
+          if grep -rniIE "$PATTERN" wiki/; then
             echo "::error::wiki/ references a private planning document or repository (pattern: $PATTERN). Remove the reference before publishing."
             exit 1
           fi
@@ -67,6 +67,10 @@ jobs:
           # Mirror the tracked wiki pages into the wiki repo (drop stale pages, keep .git).
           find wiki_repo -maxdepth 1 -type f -name '*.md' -delete
           cp wiki/*.md wiki_repo/
+          if [ -d wiki/images ]; then
+            mkdir -p wiki_repo/images
+            cp -R wiki/images/. wiki_repo/images/
+          fi
 
           cd wiki_repo
           git config user.name "github-actions[bot]"

@@ -18,6 +18,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import za.co.neroland.neroeconomy.NeroEconomyCommon;
+import za.co.neroland.neroeconomy.company.Company;
+import za.co.neroland.neroeconomy.company.CompanyPermission;
+import za.co.neroland.neroeconomy.company.CompanyWork;
+import za.co.neroland.neroeconomy.economy.EconomyStore;
 import za.co.neroland.neroeconomy.market.ListingSource;
 import za.co.neroland.neroeconomy.market.MarketListing;
 import za.co.neroland.neroeconomy.market.MarketSavedData;
@@ -37,7 +41,8 @@ import za.co.neroland.nerolandcore.map.MapViewer;
  * NeroEconomy's map layers, offered through Neroland Core's map registry; NeroEconomy depends on no map mod.
  *
  * <p>{@code my_shops} is an {@link MapScope#OWNER} layer: the shop blocks the viewer's own UUID owns in
- * {@link ShopOwnershipState}, and nothing else.
+ * {@link ShopOwnershipState}, those of a company they run as manager or owner, and nothing else. A company's shop looks
+ * like any other and has no card.
  *
  * <p>{@code listed_shops} is a {@link MapScope#PUBLIC} layer: only the shops whose owner chose, from the hub's Shop
  * tab, to list them on maps (off by default). It returns each shop's position and a fixed lang-key label, never the
@@ -115,13 +120,25 @@ public final class ShopMapLayers implements MapLayerProvider {
     public static void register() {
         try {
             MapLayerRegistry.register(new ShopMapLayers(
-                    server -> server == null ? null : ShopOwnershipState.get(server)::locationsOf,
+                    server -> server == null ? null : owner -> withCompanies(ShopOwnershipState.get(server)::locationsOf,
+                            owner, CompanyWork.enabled() ? EconomyStore.get(server).companies().worksFor(owner) : List.of()),
                     server -> server == null ? null : ShopOwnershipState.get(server)::listedLocations,
                     server -> server == null ? null
                             : owner -> shopListings(MarketSavedData.get(server).listingsOf(owner), owner)));
         } catch (RuntimeException | LinkageError e) {
             LOG.warn("NeroEconomy map layer not registered ({})", e.getClass().getSimpleName());
         }
+    }
+
+    /** The viewer's own shops, then those of every company in which they may change shops. */
+    static List<String> withCompanies(ShopIndex shops, UUID viewer, List<Company> companies) {
+        List<String> out = new ArrayList<>(shops.locationsOf(viewer));
+        for (Company one : companies) {
+            if (one.may(viewer, CompanyPermission.SHOP)) {
+                out.addAll(shops.locationsOf(one.id()));
+            }
+        }
+        return out;
     }
 
     @Override

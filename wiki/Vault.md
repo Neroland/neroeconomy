@@ -43,6 +43,13 @@ set from 9 to 54). `maxClaimStacksPerPlayer` (256) also applies, and the smaller
   (in game and in the app), and the operator is warned if one account runs far past the limit.
 - An account with an empty vault has no entry in the world data at all.
 
+## A company's vault
+
+A [company](Player-Companies.md) has a vault of its own with room for 54 stacks. Act for the company in the hub's Company
+tab at a Bank Terminal, then open the Vault tab. Everybody on the staff can put goods in. Workers can take out a limited
+number of items a day, and what they put back counts back; managers and the owner take out what they need. What a company
+buys, and what comes back from its orders and shops, goes there.
+
 ## Modified items
 
 A renamed, enchanted or filled item (such as a shulker box with contents) is kept exactly as it is,

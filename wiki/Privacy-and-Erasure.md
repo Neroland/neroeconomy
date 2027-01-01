@@ -10,7 +10,7 @@ the mod itself go to `info@neroland.co.za`.
 ## What is stored
 
 Everything is one saved-data file in the world, `neroeconomy:economy`, made of sections. Each row is
-keyed to your Minecraft UUID unless it says otherwise. Player names are never stored.
+keyed to your Minecraft UUID unless it says otherwise. The mod never stores player names.
 
 - **Balance and account flags:** your balance, whether your account has been opened, whether your
   starting balance has vested, whether you were given the Trader's Handbook, your logging opt-out
@@ -30,6 +30,9 @@ keyed to your Minecraft UUID unless it says otherwise. Player names are never st
 - **Exchange:** your shares and index units, Savings Bonds, last dividend, and your practice
   portfolio.
 - **Merchant House counts:** what you traded with the Houses today. These are dropped each day.
+- **Companies you are in:** your role, daily wage, the time you were online today, what you took and spent today, what
+  you paid in, your shares, wages you are owed, open invitations and your vote. The company itself is stored with its name,
+  logo and books. Orders, jobs and shops of a company are kept under the company, never with the name of who set them up.
 - **Companion-app spend:** what you spent and sent away through the app today.
 - **Block ownership:** the position of each Player Shop and Auto-Trader you own.
 - **Block coordinates.** Also the shop or board a listing was posted at, and the destination of a
@@ -50,6 +53,9 @@ worth or trade volume.
 - Open orders, offers and jobs last until they are filled, answered, cancelled or expired. Credits you
   are owed wait until you collect them. Your Vault has no time limit.
 - Holdings, bonds and rules are kept until you sell, cash in or delete them.
+- Your role and wage in a company are kept until you leave, and that day's counts until the day is over. Shares, what you
+  paid in and wages you are owed stay until the company closes. Invitations last 7 days and a vote 3 days. A company's books
+  keep 30 days, and older days only as one sum.
 - Practice portfolios are dropped after 30 days without use. House counts and companion-app spend
   rows are dropped after their day.
 - Export files are deleted once they are 7 days old (sooner if `transactionRetentionDays` is lower),
@@ -76,6 +82,13 @@ You can see your own. An operator with permission level 2 can look up any player
 `/eco balance <player|uuid>`. Other players cannot. Operators see totals of the whole economy
 (`/eco admin supply`) but never a ranking.
 
+## Who can see what in a company
+
+People in a company see each other's name, role, wage and shares. An invited player sees the company's name. Everybody else
+sees that name on the company's shops, and not who is in it. The names of people are looked up when the page is opened and
+are not stored. A company's name is free text that others can read, so leave personal details out of it; an operator can
+block words and change a name.
+
 ## Export
 
 An operator with permission level 3 runs `/eco export <player|uuid>`. It writes one JSON file to
@@ -83,7 +96,8 @@ An operator with permission level 3 runs `/eco export <player|uuid>`. It writes 
 account data and every retained transaction row that refers to you (not just the newest
 `historyLimitPerPlayer`), your shop listings and credits owed, your orders, offers and rules, your
 Vault, the jobs and auctions you take part in with your role, your holdings and practice portfolio,
-today's House counts and companion-app spend, and the positions of the blocks you own.
+today's House counts and companion-app spend, your place in each company, and the positions of the
+blocks you own.
 
 Nobody else is identified: the other party of a transaction is written as `counterparty`, and the
 other side of a job, auction or offer is left out. Items are exported as an item id and a count.
@@ -101,6 +115,9 @@ escrow and holdings as described below.
 
 NeroEconomy then:
 
+- removes you from every company: role, shares, wages you are owed, invitations and votes, without paying them out. A
+  company you owned goes to the remaining person with the most shares; if there is nobody, it closes, its credits go to the
+  Reserve and its goods are destroyed;
 - removes your balance, account flags, Credit Chip counter and every transaction row that refers to
   you;
 - ends a direct trade you have open, returning the other player's goods to them;

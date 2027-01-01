@@ -24,7 +24,9 @@ public enum PurchaseResult {
     /** The economy is frozen for this session; nothing can be bought. */
     FROZEN,
     /** An operator has closed the market for now; reads, collecting and refunds still work. */
-    MARKET_CLOSED;
+    MARKET_CLOSED,
+    /** The buyer, or everybody together, has reached what the Merchant Houses sell in one day. */
+    DAILY_LIMIT;
 
     /** Lang key of the player-facing wording for this result. */
     public String translationKey() {

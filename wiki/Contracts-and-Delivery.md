@@ -3,10 +3,12 @@
 A supply contract asks for a quantity of an item, or of any item in an item tag, for a payout. A
 delivery job is the same, except that the goods must be handed over at a destination.
 
-Posting is done by command for now. Claiming and fulfilling can be done by command or from the jobs
-tabs of a Trading Terminal or Market Board.
+Posting, claiming and fulfilling are done in the **Jobs** tab of the Economy Hub, or by command.
 
 ## Posting
+
+In the Jobs tab, press **Post**, pick the kind of job, and fill in what you want, how many and the payout. The first press
+on the Post button shows what will be held, the second one posts the job. By command:
 
 ```text
 /eco contract post item <item id> <quantity> <payout>
@@ -35,6 +37,12 @@ For example:
 
 The reply gives the job's id. `/eco contract list` and `/eco delivery list` show open and claimed
 jobs.
+
+### Jobs for a company
+
+While you act for a [company](Player-Companies.md), you post jobs in its name: it pays, and the goods go to its vault. The
+button **For: everybody** can be switched to **For: staff only**. Only people who work for the company then see the job and
+can claim it, and someone who leaves the company can no longer finish it. Posting needs a manager or the owner.
 
 ## Claiming and releasing
 

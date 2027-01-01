@@ -22,6 +22,7 @@ import za.co.neroland.neroeconomy.hub.HubTab;
 import za.co.neroland.neroeconomy.network.IntentGuard;
 import za.co.neroland.neroeconomy.network.RateLimiter;
 import za.co.neroland.neroeconomy.registry.ModMenuTypes;
+import za.co.neroland.neroeconomy.vault.VaultSlotRule;
 
 /**
  * The vault screen's menu: a chest-style grid over the player's own vault, plus their inventory.
@@ -194,16 +195,43 @@ public final class VaultMenu extends AbstractContainerMenu implements TerminalAn
 
     @Override public void clicked(int slotIndex, int buttonNum, ContainerInput containerInput, Player player) {
         if (view == null) {
-            super.clicked(slotIndex, buttonNum, containerInput, player);
+            if (!takePart(slotIndex, buttonNum, containerInput))
+                super.clicked(slotIndex, buttonNum, containerInput, player);
             return;
         }
         // A delivery that arrived since the last click is on screen before this click is judged.
         view.refresh();
         try {
-            super.clicked(slotIndex, buttonNum, containerInput, player);
+            if (!takePart(slotIndex, buttonNum, containerInput))
+                super.clicked(slotIndex, buttonNum, containerInput, player);
         } finally {
             view.commit();
         }
+    }
+
+    /**
+     * A click on a stack larger than what the player may still take out today takes the part that is left.
+     * The slot itself refuses such a stack, so without this a full stack could never be used.
+     *
+     * @return whether the click was such a one and is done
+     */
+    private boolean takePart(int slotIndex, int button, ContainerInput input) {
+        if (slotIndex < 0 || slotIndex >= SLOTS || !limited()) return false;
+        Slot slot = slots.get(slotIndex);
+        ItemStack held = slot.getItem();
+        int left = view == null ? left() : (int) Math.min(Integer.MAX_VALUE, view.left());
+        if (held.isEmpty() || held.getCount() <= left) return false;
+        int take = input == ContainerInput.PICKUP ? VaultSlotRule.pickUp(held.getCount(), button == 1, left)
+                : input == ContainerInput.QUICK_MOVE ? left : 0;
+        if (take <= 0 || (input == ContainerInput.PICKUP && !getCarried().isEmpty())) return false;
+        ItemStack part = held.copyWithCount(take);
+        if (input == ContainerInput.PICKUP) setCarried(part);
+        else {
+            moveItemStackTo(part, SLOTS, slots.size(), true);
+            take -= part.getCount();
+        }
+        if (take > 0) slot.setByPlayer(held.copyWithCount(held.getCount() - take));
+        return true;
     }
 
     @Override public void broadcastChanges() {

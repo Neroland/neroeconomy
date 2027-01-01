@@ -229,6 +229,9 @@ final class HubMarketView extends HubTabView {
         switch (this.mode) {
             case BUY -> {
                 if (row == null || !row.flag(HubPage.FLAG_B)) return Component.empty();
+                if (this.page.number(HubPages.FOR_COMPANY, 0L) == 1L)
+                    return Component.translatable("gui.neroeconomy.hub.market.commodity_company", price(row.num(2)),
+                            price(row.num(3)));
                 return Component.translatable("gui.neroeconomy.hub.market.commodity", price(row.num(2)),
                         price(row.num(3)), row.num(4), row.num(5));
             }
@@ -323,6 +326,9 @@ final class HubMarketView extends HubTabView {
         Component seller = Component.translatable("gui.neroeconomy.hub.market.row.tooltip", EconomyHubScreen.arg(row.title()),
                 row.num(0), row.num(1));
         if (!row.flag(HubPage.FLAG_B)) return seller;
+        if (this.page.number(HubPages.FOR_COMPANY, 0L) == 1L)
+            return Component.translatable("gui.neroeconomy.hub.market.row.tooltip_commodity_company", seller,
+                    price(row.num(2)), price(row.num(3)));
         return Component.translatable("gui.neroeconomy.hub.market.row.tooltip_commodity", seller, price(row.num(2)),
                 price(row.num(3)), row.num(4), row.num(5));
     }

@@ -7,8 +7,8 @@ and a **?** button on every tab that opens a demo.
 ## The Economy Hub
 
 One **Economy Hub** screen holds the whole economy as tabs: **Wallet, Vault, Market, My orders,
-Invest, Trade, Jobs, Auctions, Shop** and, for level-3 operators, **Admin**. Each block opens the hub
-at its own tab:
+Invest, Trade, Jobs, Auctions, Shop, Company** and, for level-3 operators, **Admin**. Each block opens
+the hub at its own tab:
 
 | Block | Opens the hub at |
 | --- | --- |
@@ -18,6 +18,7 @@ at its own tab:
 | Exchange Terminal | Invest |
 | Auto-Trader | its rule |
 | Merchant Stall | Market, filtered to its House |
+| Company Registry | Company |
 
 `/eco hub [tab]` opens the hub at a tab from anywhere. The Vault, direct trade and Auto-Trader
 screens, which need item slots, are menus of their own, opened from the tab bar.
@@ -39,7 +40,7 @@ sample data, with a box around what each step talks about and Back, Next and Clo
 ## The Trader's Handbook
 
 The **Trader's Handbook** is an in-game book that teaches the economy in plain words. It has
-chapters on credits, the market, buy orders, shops, player trades, auto-trade, investing, the vault,
+chapters on credits, the market, buy orders, shops, companies, player trades, auto-trade, investing, the vault,
 Merchant Houses, jobs and auctions, fair play, and your data, each a few short pages, and each page
 has an **Open demo** button that runs the matching tab's walkthrough.
 
@@ -62,7 +63,7 @@ has an **Open demo** button that runs the matching tab's walkthrough.
 `/eco gallery` (level 3, creative mode, `adminMutationsEnabled=true`) builds one cluster per system
 around you for screenshots and demonstrations: a bank kiosk, a Player Shop row, a Trading Terminal
 dais, a Market Board wall, the exchange floor, an Auto-Trader, a jobs board, the bank vault, a direct
-trade table, a Merchant Stall and an auction podium, each with a label stand. The clusters are laid
+trade table, a Merchant Stall, a Company Registry and an auction podium, each with a label stand. The clusters are laid
 out on compass bearings out from where you stand, in tiers up to about 100 blocks away.
 
 Nothing the gallery places is real. Its sample market rows and demo shops hold no escrow and no

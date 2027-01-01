@@ -120,6 +120,14 @@ public final class CompanyPages {
         return UUID.nameUUIDFromBytes(("company|" + company + '|' + player).getBytes(StandardCharsets.UTF_8));
     }
 
+    /**
+     * The id of an invitation's row. Not the company's own: whoever is offered a company they already work for has both
+     * rows on the page, and a click on one must never mean the other.
+     */
+    static UUID inviteId(UUID company) {
+        return UUID.nameUUIDFromBytes(("company-invite|" + company).getBytes(StandardCharsets.UTF_8));
+    }
+
     public static HubPages.Built build(CompanyView view, long requestedPage) {
         List<HubPage.Row> rows = new ArrayList<>();
         List<HubPages.RowRef> refs = new ArrayList<>();
@@ -128,8 +136,8 @@ public final class CompanyPages {
         switch (view.view()) {
             case HOME -> {
                 for (InviteLine line : view.invites())
-                    add(rows, refs, HubPages.RowRef.Kind.COMPANY_INVITE, line.company(), line.company().toString(),
-                            ROW_INVITE, line.name(), new long[] { line.logo(), line.role(), line.leftMillis() },
+                    add(rows, refs, HubPages.RowRef.Kind.COMPANY_INVITE, inviteId(line.company()),
+                            line.company().toString(), ROW_INVITE, line.name(), new long[] { line.logo(), line.role(), line.leftMillis() },
                             line.founder() ? FLAG_FOUNDER : 0);
                 for (CompanyLine line : view.companies())
                     add(rows, refs, HubPages.RowRef.Kind.COMPANY, line.company(), line.company().toString(), ROW_COMPANY,

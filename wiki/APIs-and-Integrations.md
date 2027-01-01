@@ -30,6 +30,16 @@ the delivery-job seam. Names in this package are only ever added, never renamed 
   written with a leading `#`. The multiplier is clamped to the server's limits and the shock
   expires on its own. Shocks are held in memory and are dropped when the server stops.
 
+### Company accounts
+
+Since 0.17.0 an account can belong to a [player company](Player-Companies.md). Its
+`AccountId` is a `CompanyAccountId`, with the kind `company` and the company's own UUID as its value.
+
+- `CompanyAccountId.isCompany(uuid)` tells a company's id from a player's without asking the store. Use it wherever your
+  mod keeps an owner or a seller as a bare UUID.
+- Do not treat such an id as a player's. A company gets no alerts, companion-app events or milestones, and there is no
+  call that tells who works for it.
+
 ### Delivery jobs
 
 - `DeliveryJobApi.post(issuer, itemOrTag, quantity, destination, payout, expiresAt)` posts a
