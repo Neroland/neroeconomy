@@ -53,6 +53,16 @@ class ShareMarketTest {
         assertFalse(bar().met());
     }
 
+    /** Meals, fares and tickets sold by other mods are sales like any other. */
+    @Test void whatOtherModsPayACompanyCounts() {
+        world.rules(ShareRules.defaults());
+        var credits = za.co.neroland.neroeconomy.NeroEconomyCommon.CREDITS;
+        assertTrue(world.store.ledger().transfer(cleo, id, credits, 300L));
+        assertTrue(world.store.ledger().transfer(ben, id, credits, 300L), "staff may pay, but are no customers");
+        assertEquals(300L, bar().sales());
+        assertEquals(1, bar().customers());
+    }
+
     @Test void theIdsOfCustomersGoOnceEnoughAreCounted() {
         world.rules(ShareRules.defaults());
         for (int buyer = 3; buyer < 7; buyer++) sold(buyer, 2_500L);

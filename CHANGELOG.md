@@ -42,7 +42,8 @@
 - Eight settings for companies, such as the founding fee, the highest wage and blocked words in names, and
   `/eco company list`, `rename` and `close` for operators.
 - The data export and the erasure of a player cover companies too.
-- For other mods: `CompanyAccountId` in the API tells a company's account from a player's.
+- For other mods: `CompanyAccountId` in the API tells a company's account from a player's. Other mods can pay a company, but
+  never charge it or send its money on.
 - The Company Registry stands in the demo world and in the gallery.
 
 ### Changed

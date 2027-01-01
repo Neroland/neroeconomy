@@ -550,4 +550,25 @@ class CompanySectionTest {
         assertTrue(world.get(id).books().size() <= CompanyRules.BOOK_DAYS);
         assertEquals(income, world.get(id).total().income());
     }
+
+    /** What a restaurant, ferry or ride of another mod does: it knows accounts as bare ids. */
+    @Test void otherModsMayPayACompanyButNotSpendForIt() {
+        UUID id = world.found(ada, "Paid By Others", 2_000L);
+        za.co.neroland.neroeconomy.economy.EconomySavedData ledger = world.store.ledger();
+        var credits = za.co.neroland.neroeconomy.NeroEconomyCommon.CREDITS;
+        long before = world.funds(id);
+        long bob = ledger.getBalance(ben, credits);
+        assertTrue(ledger.transfer(ben, id, credits, 40L));
+        assertEquals(before + 40L, world.funds(id));
+        assertEquals(before + 40L, ledger.getBalance(id, credits));
+        assertEquals(bob - 40L, ledger.getBalance(ben, credits));
+        assertEquals(40L, world.get(id).total().income());
+        assertFalse(ledger.transfer(id, ben, credits, 40L));
+        assertFalse(ledger.withdraw(id, credits, 40L));
+        assertFalse(ledger.deposit(id, credits, 40L));
+        UUID closed = za.co.neroland.neroeconomy.api.CompanyAccountId.idFrom(new UUID(5L, 6L));
+        assertFalse(ledger.transfer(ben, closed, credits, 40L), "no company has this id");
+        assertEquals(bob - 40L, ledger.getBalance(ben, credits));
+        assertEquals(before + 40L, world.funds(id));
+    }
 }

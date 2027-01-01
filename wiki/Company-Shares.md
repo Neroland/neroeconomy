@@ -21,7 +21,7 @@ The **Shares** page of the Company tab shows how far a company has come. It need
 - It has had **5 different customers**.
 
 Only sales to players who do not work for the company and hold none of its shares count, so a company cannot buy its way in
-with its own staff.
+with its own staff. What guests pay a company in other Nero mods, such as for a meal or a ferry ticket, counts too.
 
 ![The Shares page before the company is ready](https://raw.githubusercontent.com/Neroland/neroeconomy/main/wiki/images/company_shares_not_listed.png)
 
