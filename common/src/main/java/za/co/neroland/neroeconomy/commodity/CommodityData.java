@@ -185,6 +185,9 @@ public final class CommodityData {
         }
     }
 
+    /** The commodities as they were last loaded, for code that has no server at hand; none before that. */
+    public static synchronized CommodityRegistry loaded() { return guarded; }
+
     /**
      * The commodities of {@code server}'s data packs, with the arbitrage guard's verdict applied;
      * read, resolved and checked on first use.

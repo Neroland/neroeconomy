@@ -12,6 +12,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import za.co.neroland.neroeconomy.company.CompanySection;
+import za.co.neroland.neroeconomy.company.shares.ShareMarket;
 
 /** Companies in the middle of everything else the store does: no credit and no item is lost or made. */
 class CompanyFuzzTest {
@@ -20,7 +21,8 @@ class CompanyFuzzTest {
     @AfterEach void realClockAgain() { StoreTesting.wallClock(null); }
 
     private static String saved(FuzzWorld world) {
-        return CompanySection.CODEC.encodeStart(JsonOps.INSTANCE, world.store.companies()).getOrThrow().toString();
+        return CompanySection.CODEC.encodeStart(JsonOps.INSTANCE, world.store.companies()).getOrThrow().toString()
+                + ShareMarket.CODEC.encodeStart(JsonOps.INSTANCE, world.store.shareMarket()).getOrThrow();
     }
 
     @Test void companiesHoldEveryInvariantAndSurviveACrash() {

@@ -67,6 +67,8 @@ public final class PlayerDataExport {
         json.add("perks", EconomyStore.get(server).perks().exportFor(player));
         // The companies the subject works for or holds shares of: their own place, shares and wages owed.
         json.add("companies", EconomyStore.get(server).companies().exportFor(player));
+        // The subject's open orders for shares of listed companies, and where they count as a founder or customer.
+        json.add("company_shares", EconomyStore.get(server).shareMarket().exportFor(player));
         return json;
     }
 

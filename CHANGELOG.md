@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.18.0] - 2027-01-01
+
+### Added
+
+- **Companies on the stock market.** The owner can list a company that is 14 days old, has sold goods for 10,000 credits
+  and has served 5 different customers. It starts with new shares at a price the owner picks, and what they bring in goes
+  into the company.
+  - Anybody can order shares of a listed company or offer their own. The best price goes first, then the older order.
+    An order ends after 7 days.
+  - Prices move by at most 20 percent a day, and two players cannot push a price up by trading with each other.
+  - Founders keep their shares for the first 7 days, and nobody but a founder can buy more than a quarter of a company.
+  - A company can buy its own shares back. Those shares cease to exist.
+- **Votes for shareholders.** New shares, a new owner and closing a listed company all need more than half of the votes
+  cast. Every share is one vote, and a vote runs for 3 days.
+- Limits that protect shareholders: a listed company pays at most one and a half times the market price for goods, spends
+  only so much a day on goods without a market price, and pays each founder no more than the highest wage a day.
+- Five settings: `companyListing`, `companyListingDays`, `companyListingSales`, `companyListingCustomers` and
+  `companyDailyPriceLimit`.
+- The data export and the erasure of a player cover shares on offer and open orders too.
+
 ## [0.17.0] - 2027-01-01
 
 ### Added

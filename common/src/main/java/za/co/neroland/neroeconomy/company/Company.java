@@ -52,20 +52,68 @@ public final class Company {
                 Codec.LONG.fieldOf("at").forGetter(Invite::at)).apply(i, Invite::new));
     }
 
-    /** A vote for a new owner: one vote a share, most of the votes cast wins. */
+    /** What a vote is about. Saved by name: append only. Only a listed company votes on anything but its owner. */
+    public enum VoteKind {
+        /** A new owner. */
+        OWNER,
+        /** More new shares, offered by the company. */
+        ISSUE,
+        /** Closing the company. */
+        CLOSE;
+
+        static VoteKind parse(String name) {
+            for (VoteKind one : values()) if (one.name().equals(name)) return one;
+            return OWNER;
+        }
+    }
+
+    /**
+     * An open vote: one vote a share, most of the votes cast wins. {@code candidate} is there for a new owner only,
+     * {@code shares} and {@code price} for new shares only. One that is {@code away} was called because the owner
+     * is gone, and ends when they come back.
+     */
     static final class Vote {
+        final VoteKind kind;
         final UUID candidate;
+        final int shares;
+        final long price;
+        final boolean away;
         final long endsAt;
         final Map<UUID, Boolean> votes = new LinkedHashMap<>();
 
-        Vote(UUID candidate, long endsAt) { this.candidate = candidate; this.endsAt = endsAt; }
+        private Vote(VoteKind kind, UUID candidate, int shares, long price, boolean away, long endsAt) {
+            this.kind = kind;
+            this.candidate = candidate;
+            this.shares = shares;
+            this.price = price;
+            this.away = away;
+            this.endsAt = endsAt;
+        }
 
+        static Vote owner(UUID candidate, boolean away, long endsAt) {
+            return new Vote(VoteKind.OWNER, candidate, 0, 0L, away, endsAt);
+        }
+
+        static Vote issue(int shares, long price, long endsAt) {
+            return new Vote(VoteKind.ISSUE, null, shares, price, false, endsAt);
+        }
+
+        static Vote close(long endsAt) { return new Vote(VoteKind.CLOSE, null, 0, 0L, false, endsAt); }
+
+        boolean names(UUID player) { return player.equals(candidate); }
+
+        // A vote saved before there were kinds is one for a new owner, called while the old one was away.
         static final Codec<Vote> CODEC = RecordCodecBuilder.create(i -> i.group(
-                ID.fieldOf("candidate").forGetter(v -> v.candidate),
+                Codec.STRING.xmap(VoteKind::parse, VoteKind::name).optionalFieldOf("kind", VoteKind.OWNER)
+                        .forGetter(v -> v.kind),
+                ID.optionalFieldOf("candidate").forGetter(v -> Optional.ofNullable(v.candidate)),
+                Codec.INT.optionalFieldOf("shares", 0).forGetter(v -> v.shares),
+                Codec.LONG.optionalFieldOf("price", 0L).forGetter(v -> v.price),
+                Codec.BOOL.optionalFieldOf("away", true).forGetter(v -> v.away),
                 Codec.LONG.fieldOf("ends").forGetter(v -> v.endsAt),
                 Codec.unboundedMap(ID, Codec.BOOL).optionalFieldOf("votes", Map.of()).forGetter(v -> v.votes))
-                .apply(i, (candidate, ends, votes) -> {
-                    Vote vote = new Vote(candidate, ends);
+                .apply(i, (kind, candidate, shares, price, away, ends, votes) -> {
+                    Vote vote = new Vote(kind, candidate.orElse(null), shares, price, away, ends);
                     vote.votes.putAll(votes);
                     return vote;
                 }));
@@ -129,6 +177,7 @@ public final class Company {
     public int workerItems() { return workerItems; }
     public long managerCredits() { return managerCredits; }
     public boolean founding() { return founding; }
+    /** Who is put forward as the new owner; null without a vote or when it is about something else. */
     public UUID candidate() { return vote == null ? null : vote.candidate; }
     public long voteEnds() { return vote == null ? 0L : vote.endsAt; }
 
@@ -163,7 +212,7 @@ public final class Company {
     boolean mentions(UUID player) {
         return staff.containsKey(player) || left.containsKey(player) || shares.containsKey(player) || paidIn.containsKey(player)
                 || owed.containsKey(player) || invites.stream().anyMatch(one -> one.player().equals(player))
-                || vote != null && (vote.candidate.equals(player) || vote.votes.containsKey(player));
+                || vote != null && (vote.names(player) || vote.votes.containsKey(player));
     }
 
     // --- persistence -------------------------------------------------------------------------

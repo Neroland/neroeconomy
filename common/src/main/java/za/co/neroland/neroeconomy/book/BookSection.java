@@ -393,6 +393,8 @@ public final class BookSection extends EconomySection implements LotHolder, Escr
         int atOnce = crossingStock(env, buyer, item, unitPrice, quantity, now);
         if (atOnce > 0 && !receiver.canTake(Lot.of(item, atOnce))) return Placed.refused(BookResult.STORAGE_FULL);
         long total = unitPrice * quantity;
+        BookResult spend = companyMay(store, owner, item, true, unitPrice, total, now);
+        if (!spend.ok()) return Placed.refused(spend);
         long fee = player ? Fees.flat(env.settings().listingFee()) : 0L;
         boolean waived = !preEscrowed && waives(store, owner, source, fee);
         if (waived) fee = 0L;
@@ -437,6 +439,9 @@ public final class BookSection extends EconomySection implements LotHolder, Escr
             afterSellFill(env, ask, amount);
             toVault |= receiver.give(Lot.of(item, amount));
         }
+        long refunded = 0L;
+        for (Fill fill : fills) refunded += fill.refund();
+        store.shareMarket().spending().bought(owner, item, true, total - refunded, now);
         if (left > 0) putBuy(new BuyOrder(id, owner, item, left, unitPrice, escrow, nextSequence++, expiry(env, now),
                 source));
         touch(item);
@@ -481,10 +486,15 @@ public final class BookSection extends EconomySection implements LotHolder, Escr
         Party taker = new Party(buyer, null, OrderSource.HAND);
         if (allowed(env, taker, seller, ask.unitPrice(), quantity, now) < quantity)
             return Traded.refused(seller.house() ? BookResult.DAILY_LIMIT : BookResult.OUT_OF_STOCK);
+        if (overflows(ask.unitPrice(), quantity)) return Traded.refused(BookResult.INVALID);
+        BookResult spend = companyMay(store, buyer, ask.item(), ask.lot().pristine(), ask.unitPrice(),
+                ask.unitPrice() * quantity, now);
+        if (!spend.ok()) return Traded.refused(spend);
         BookResult[] why = new BookResult[1];
         Fill fill = settle(env, store, seller, taker, ask.item(), ask.lot().payload(), quantity, ask.unitPrice(),
                 false, ceiling, 0L, now, false, why);
         if (fill == null) return Traded.refused(why[0] == null ? BookResult.INTERNAL : why[0]);
+        store.shareMarket().spending().bought(buyer, ask.item(), ask.lot().pristine(), fill.buyerPaid(), now);
         afterSellFill(env, ask, quantity);
         boolean toVault = receiver.give(goods);
         touch(ask.item());
@@ -562,14 +572,27 @@ public final class BookSection extends EconomySection implements LotHolder, Escr
         // so nothing is refunded and what the fill reports as paid is what the budget loses.
         long unit = buyerUnitPrice(env, seller, taker, ask.item(), ask.unitPrice(), quantity);
         if (overflows(unit, quantity) || unit * quantity > budget) return Traded.refused(BookResult.INSUFFICIENT_FUNDS);
+        BookResult spend = companyMay(store, buyer, ask.item(), ask.lot().pristine(), unit, unit * quantity, now);
+        if (!spend.ok()) return Traded.refused(spend);
         BookResult[] why = new BookResult[1];
         Fill fill = settle(env, store, seller, taker, ask.item(), Lot.PRISTINE, quantity, ask.unitPrice(), true, unit,
                 budget, now, false, why);
         if (fill == null) return Traded.refused(why[0] == null ? BookResult.INTERNAL : why[0]);
+        store.shareMarket().spending().bought(buyer, ask.item(), ask.lot().pristine(), fill.buyerPaid(), now);
         afterSellFill(env, ask, quantity);
         receiver.give(goods);
         touch(ask.item());
         return new Traded(BookResult.OK, fill, true);
+    }
+
+    /** Whether a buyer that may be a listed company is allowed to pay this much; everybody else always is. */
+    private static BookResult companyMay(EconomyStore store, AccountId buyer, String item, boolean pristine,
+            long unitPrice, long total, long now) {
+        return switch (store.shareMarket().spending().check(buyer, item, pristine, unitPrice, total, now)) {
+            case OK -> BookResult.OK;
+            case PRICE_TOO_HIGH -> BookResult.COMPANY_PRICE;
+            case DAILY_LIMIT -> BookResult.COMPANY_LIMIT;
+        };
     }
 
     // --- the one settlement ------------------------------------------------------------------
@@ -644,6 +667,7 @@ public final class BookSection extends EconomySection implements LotHolder, Escr
         }
         // Counted toward the traded volume the exchange's price model reads once per step.
         volume.record(seller.account(), buyer.account(), item, quantity, base);
+        store.shareMarket().sold(seller.account(), buyer.account(), base);
         Fill fill = new Fill(seller.orderId(), buyer.orderId(), seller.account(), buyer.account(), item, payload,
                 quantity, unitBase, base, paid, fee, net, refund, discountSkipped);
         // The Merchant Houses count their own fills toward their caps and prices, and fills between
@@ -943,6 +967,12 @@ public final class BookSection extends EconomySection implements LotHolder, Escr
      * @return false, with nothing changed, when it could not be booked back
      */
     private static boolean closeBuy(TradeEnv env, EconomyStore store, BuyOrder bid, long escrow) {
+        if (!giveBack(env, store, bid, escrow)) return false;
+        store.shareMarket().spending().returned(bid.owner(), bid.item(), escrow, store.ledger().now());
+        return true;
+    }
+
+    private static boolean giveBack(TradeEnv env, EconomyStore store, BuyOrder bid, long escrow) {
         RuleOrders rules = store.ruleOrders();
         if (bid.source() == OrderSource.RULE && rules != null && rules.closed(env, bid.id(), Math.max(0L, escrow), null))
             return true;

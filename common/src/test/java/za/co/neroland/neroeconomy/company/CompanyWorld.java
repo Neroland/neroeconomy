@@ -10,7 +10,7 @@ import za.co.neroland.neroeconomy.goods.Lot;
 import za.co.neroland.neroeconomy.trade.TradeWorld;
 
 /** A {@link TradeWorld} with the calls every company test makes. */
-final class CompanyWorld extends TradeWorld {
+class CompanyWorld extends TradeWorld {
     static final long DAY = CompanyRules.DAY;
     static final CompanyRules RULES = CompanyRules.defaults();
     static final CompanyRules OFF = new CompanyRules(false, RULES.foundingFee(), RULES.minCapital(), RULES.mostOwned(),

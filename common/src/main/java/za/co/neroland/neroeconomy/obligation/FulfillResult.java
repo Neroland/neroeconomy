@@ -13,7 +13,9 @@ public enum FulfillResult {
     /** Goods may not leave a creative-mode or spectator inventory into the economy. */
     CREATIVE,
     /** An operator has closed the market; jobs cannot be fulfilled until it opens again. */
-    MARKET_CLOSED;
+    MARKET_CLOSED,
+    /** A listed company has paid this founder what it may for today. */
+    FOUNDER_PAY;
 
     /** Lang key of the message shown to the worker. */
     public String translationKey() {

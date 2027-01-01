@@ -428,6 +428,21 @@ public final class EconomyConfig {
     public static final ConfigValue<String> COMPANY_BLOCKED_WORDS = SCHEMA.string(
             "companyBlockedWords", "", true,
             "Words a company name may not contain, as a comma-separated list. Capitals make no difference.");
+    public static final ConfigValue<Boolean> COMPANY_LISTING = SCHEMA.bool(
+            "companyListing", true, true,
+            "Whether companies may be listed and their shares traded between players. Switched off, listed companies "
+                    + "stay listed but nothing is bought, sold or voted on; open orders can still be cancelled.");
+    public static final ConfigValue<Integer> COMPANY_LISTING_DAYS = SCHEMA.intRange(
+            "companyListingDays", 14, 0, 365, true, "Days a company must exist before it may be listed.");
+    public static final ConfigValue<Long> COMPANY_LISTING_SALES = SCHEMA.longRange(
+            "companyListingSales", 10_000L, 0L, 1_000_000_000L, true,
+            "Credits a company must have sold for, to players who neither work for it nor hold its shares, before it may be listed.");
+    public static final ConfigValue<Integer> COMPANY_LISTING_CUSTOMERS = SCHEMA.intRange(
+            "companyListingCustomers", 5, 0, 100, true,
+            "Different players a company must have sold to before it may be listed.");
+    public static final ConfigValue<Integer> COMPANY_DAILY_PRICE_LIMIT = SCHEMA.intRange(
+            "companyDailyPriceLimit", 20, 1, 100, true,
+            "How far, in percent, the price of a company's shares may move in one day; always at least one credit.");
     public static final ConfigValue<Boolean> GIVE_HANDBOOK_ON_FIRST_JOIN = SCHEMA.bool(
             "giveHandbookOnFirstJoin", true, true,
             "Give each player one Trader's Handbook the first time they join (never in spectator mode, "

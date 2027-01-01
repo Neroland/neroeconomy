@@ -77,8 +77,12 @@ field at all, and an account with nothing in a section has no row in it.
 | `shop_owners` | Dimension and block position of each Player Shop, its owner, and whether the owner chose to list it on other players' maps (off unless the owner turns it on) | UUID | Decide who may stock, price and break a shop; show a listed shop's position (never its owner) on maps | Until the shop block is removed or the owner is erased; the listing until the owner turns it off or the shop is replaced | Yes (`shops`, with `listed_on_maps`) | Rows removed, listing included; the blocks stay in the world without an owner |
 | `companies` | One row per person in a company: role, daily wage, the counted day with the time online, goods taken and credits spent on it, the credits paid in while it was founded, shares, wages owed | UUID | Know who works for a company and what each person may do, pay their wage and their part of the profit | Role and wage until the player leaves; the day's counts until the next counted day, and for someone who left until the end of that day; credits paid in, shares and wages owed until the company closes or the player is erased | Yes (`companies`) | The row is removed, shares and wages owed included |
 | `companies` | Invitations: the invited player, the role offered, whether as co-founder, and when | UUID | Let a player decide for themselves whether to join | 7 days, or until accepted, declined or withdrawn | Yes (`invited_as`, `invited_at`) | Removed |
-| `companies` | A running vote on a new owner: the candidate, each voter's yes or no, when it ends | UUID | Replace an owner who stays away | 3 days at most | Yes (`candidate`, `vote`) | The player's vote is removed; a vote on the player ends |
+| `companies` | A running vote on a new owner, new shares or closing: the candidate if there is one, each voter's yes or no, when it ends | UUID | Let shareholders decide, and replace an owner who stays away | 3 days at most | Yes (`candidate`, `vote`) | The player's vote is removed; a vote on the player ends |
 | `companies` | The company itself: id, name, logo, when it was founded, when its owner was last seen, whether it is still being founded, the daily limits, and its books (income, wages, costs and shared profit per day) | Company id | Run the company. The day the owner was last seen decides when staff may vote and when an abandoned company closes | Until the company closes. Books: 30 days by day, older days only as one sum | The name, and for the owner `last_seen_as_owner` | See [Erasure](#erasure) |
+| `share_market` | For a company that is not on the stock market yet: what it has sold, and the ids of its customers until enough of them (`companyListingCustomers`, 5 by default) are counted | UUID | Let a company list only once it really has customers | The ids go the moment enough are counted, when a customer joins the staff, when the company lists or closes, or on erasure. From then on only the fact that there were enough is kept | Yes (`company_shares`, `counted_as_customer`) | Removed |
+| `share_market` | For a listed company: its prices, and who held shares when it was listed | UUID | Founders cannot sell for 7 days, and the company may pay them only so much a day | Until the company closes or the player is erased | Yes (`founder`) | Removed |
+| `share_market` | Open orders for shares: who placed it, buy or sell, shares, price, when | UUID | Match buyers and sellers | 7 days at most, or until filled or cancelled | Yes (`orders`) | The order ends and its credits are paid back before the balance is erased |
+| `share_market` | The day's counts for a listed company: how many shares two accounts traded with each other, and what each founder was paid | UUID | Stop two players from trading a price up between them, and keep founders from emptying the company | That day | Yes (`shares_traded_that_day`, `paid_as_founder_that_day`), never with whom | Removed |
 | `admin` | The market-freeze switch and a count per kind of operator action | Not per player | Operators' view of what has been done | Life of the world | No (a count says how often, never whose) | Unchanged |
 | `gallery` | The gallery's sample board rows, and the positions and ids of the blocks and label stands it placed | Not per player | Let `gallery clear` find what to remove after a restart | Until the gallery is cleared | No | Unchanged. It holds no player identifier and never reaches the market, the Reserve, link snapshots or telemetry |
 | `simulation` | Index of the last completed step and its length; the world's secret (32 random bytes); a few named whole numbers kept between steps | Not per player | Catch up after a pause; key the simulation's random streams | Life of the world | No. The secret is never exported, logged or sent to a client or the app | Unchanged |
@@ -187,7 +191,11 @@ These are never written to disk and never sent anywhere.
 | Company staff rows | Role and wage until the player leaves or is dismissed; the day's counts until the next counted day, or the end of the day for someone who left (so that coming back does not start the limits again) | — |
 | Company shares, credits paid in and wages owed | Until the company closes or the player is erased, also after leaving | — |
 | Company invitations | 7 days | — |
-| Votes on a new company owner | 3 days | — |
+| Votes in a company | 3 days | — |
+| Customers counted for a stock market listing | Until enough are counted | `companyListingCustomers` |
+| Founders of a listed company | Until the company closes | — |
+| Open orders for company shares | 7 days | — |
+| Share trades between two accounts, and pay to founders | The same day | — |
 | Company books | 30 days by day; older days only as one sum that names nobody | — |
 | Companies whose owner stays away | Closed after 90 days without the owner | — |
 | Erasure tombstones | Life of the world | — |
@@ -278,6 +286,9 @@ that holds anything about the player and is not cut at `historyLimitPerPlayer`. 
   player's `role`, `daily_wage`, the counted day with the seconds online, items taken and credits
   spent on it, `paid_in`, `shares`, `wages_owed`, an open invitation, and their vote. Nobody else in
   the company appears, not even as a number;
+- `company_shares`: for each company the player has something to do with on the stock market: their open `orders`
+  (side, shares, price, when), whether they count as a `founder` or as a customer, and that day's counts of shares
+  traded and pay as a founder;
 - `auto_traders`: where the player's Auto-Trader blocks stand;
 - `vault`: the player's vault, as item id and count;
 - `exchange`: the player's shares and index units (units, cost and time bought per lot), Savings
@@ -323,8 +334,10 @@ claims exactly as described here, and Core 1.13.0's command asks for no confirma
 
 The player's place in every company is cleared first of all, while the credits can still be moved:
 
+- Their open orders for company shares end, and the credits behind them are back in their balance before it is erased.
+  Every mark as founder or customer and every count of the day is removed.
 - Their role, wage, day's counts, shares, credits paid in, wages owed, invitations and votes are removed. Shares and wages owed are
-  not paid out, and the shares are not given to anyone else.
+  not paid out, and the shares are not given to anyone else: they cease to exist.
 - A company they owned goes to the remaining person with the most shares. If nobody else holds
   shares, the company closes: its credits go to the Reserve and its goods are destroyed. Its shops and
   Auto-Traders stay in the world without an owner.
@@ -423,6 +436,9 @@ page is opened, from what the server itself knows about its players; it is sent 
 company and is not stored. The page carries a made-up id for each person, not their UUID. People
 outside the company see its name on its shops and nothing about who is in it. An invitation page
 shows an owner or manager who is online, which the game's player list shows as well.
+
+On the stock market everybody sees a listed company's name, its prices, what a share is worth, how many shares there
+are, and the open offers added up by price. Nobody sees who holds, offers, wants or has traded shares.
 
 There is no wealth leaderboard. No command, screen, API, alert or companion-app section ranks
 players by balance, net worth, portfolio or trade volume, and `/eco admin supply` and the Admin tab

@@ -19,6 +19,9 @@ import za.co.neroland.neroeconomy.company.CompanyRole;
 import za.co.neroland.neroeconomy.company.CompanyRules;
 import za.co.neroland.neroeconomy.company.CompanySection;
 import za.co.neroland.neroeconomy.company.CompanyWork;
+import za.co.neroland.neroeconomy.company.shares.ShareMarket;
+import za.co.neroland.neroeconomy.company.shares.ShareRules;
+import za.co.neroland.neroeconomy.company.shares.ShareViews;
 import za.co.neroland.neroeconomy.goods.Lot;
 import za.co.neroland.neroeconomy.rules.RuleSide;
 import za.co.neroland.neroeconomy.rules.RulesSection;
@@ -32,6 +35,8 @@ final class CompanyOperations {
 
     /** Cheap to found, so that there are always some; two owned, so closing and founding mix. */
     static final CompanyRules RULES = new CompanyRules(true, 5L, 20L, 2, 4, 6, 50L, List.of());
+    /** A bar that is soon met, so that many companies get onto the market and trade there. */
+    static final ShareRules SHARES = new ShareRules(true, 0, 30L, 1, 20, 50L);
 
     static List<FuzzOperation> all() {
         return List.of(
@@ -47,7 +52,14 @@ final class CompanyOperations {
                 op("company_leave", 10, CompanyOperations::leave),
                 op("company_vote", 20, CompanyOperations::vote),
                 op("company_housekeeping", 20, CompanyOperations::housekeeping),
-                op("company_close", 4, CompanyOperations::close));
+                op("company_close", 4, CompanyOperations::close),
+                op("share_list", 30, CompanyOperations::list),
+                op("share_buy", 120, CompanyOperations::buyShares),
+                op("share_sell", 120, CompanyOperations::sellShares),
+                op("share_buy_back", 30, CompanyOperations::buyBack),
+                op("share_cancel", 20, CompanyOperations::cancelShares),
+                op("share_issue_vote", 20, CompanyOperations::issueVote),
+                op("share_close_vote", 3, CompanyOperations::closeVote));
     }
 
     private static FuzzOperation op(String name, int weight, ToLongFunction<FuzzWorld> run) {
@@ -93,7 +105,85 @@ final class CompanyOperations {
 
     /** All shares are held by somebody, but for those that went with an erased player. */
     private static void shares(Company company) {
-        assertTrue(company.totalShares() >= 0 && company.totalShares() <= CompanyRules.SHARES);
+        assertTrue(company.totalShares() >= 0 && company.totalShares() <= ShareRules.MOST_SHARES);
+    }
+
+    // --- the share market --------------------------------------------------------------------
+
+    private static ShareMarket market(FuzzWorld world) { return world.store.shareMarket(); }
+
+    private static Company anyListed(FuzzWorld world) {
+        List<UUID> listed = market(world).listed();
+        return listed.isEmpty() ? null : companies(world).get(listed.get(world.random.nextInt(listed.size())));
+    }
+
+    private static long list(FuzzWorld world) {
+        Company company = any(world);
+        return company == null ? 0L : flag(market(world).list(company.id(), company.owner(),
+                1 + world.random.nextInt(300), 1 + world.random.nextInt(12), world.ledger().now()));
+    }
+
+    /** A price around today's limits, now and then outside them. */
+    private static long sharePrice(FuzzWorld world, Company company) {
+        ShareViews.Facts facts = market(world).facts(company.id(), world.ledger().now());
+        return facts.low() + world.random.nextInt((int) Math.min(10_000L, facts.high() - facts.low()) + 2);
+    }
+
+    private static long buyShares(FuzzWorld world) {
+        Company company = anyListed(world);
+        if (company == null) return 0L;
+        long result = flag(market(world).placeBuy(company.id(), world.player(), 1 + world.random.nextInt(40),
+                sharePrice(world, company), world.ledger().now()));
+        shares(company);
+        return result;
+    }
+
+    private static long sellShares(FuzzWorld world) {
+        Company company = anyListed(world);
+        if (company == null) return 0L;
+        // Most players hold none: look for one who does.
+        UUID player = world.player();
+        for (int i = 0; i < 4 && company.shares(player) == 0; i++) player = world.player();
+        int total = company.totalShares();
+        long now = world.ledger().now() + (world.random.nextInt(4) == 0 ? ShareRules.LOCK_DAYS * CompanyRules.DAY : 0L);
+        long result = flag(market(world).placeSell(company.id(), player, 1 + world.random.nextInt(60),
+                sharePrice(world, company), now));
+        // Only the company itself makes or destroys shares.
+        assertTrue(company.totalShares() <= total);
+        return result;
+    }
+
+    private static long buyBack(FuzzWorld world) {
+        Company company = anyListed(world);
+        return company == null ? 0L : flag(market(world).buyBack(company.id(), company.owner(),
+                1 + world.random.nextInt(20), sharePrice(world, company), world.ledger().now()));
+    }
+
+    private static long cancelShares(FuzzWorld world) {
+        Company company = anyListed(world);
+        if (company == null) return 0L;
+        UUID player = world.random.nextInt(4) == 0 ? company.id() : world.player();
+        List<ShareViews.OwnOrder> orders = market(world).own(company.id(), player, world.ledger().now()).orders();
+        if (orders.isEmpty()) return 0L;
+        return flag(market(world).cancel(company.id(), player.equals(company.id()) ? company.owner() : player,
+                orders.get(world.random.nextInt(orders.size())).id(), world.ledger().now()));
+    }
+
+    private static long issueVote(FuzzWorld world) {
+        Company company = anyListed(world);
+        if (company == null) return 0L;
+        long result = flag(companies(world).callIssueVote(company.id(), company.owner(), 1 + world.random.nextInt(100),
+                sharePrice(world, company), RULES, world.ledger().now()));
+        companies(world).castVote(company.id(), company.owner(), true);
+        return result;
+    }
+
+    private static long closeVote(FuzzWorld world) {
+        Company company = anyListed(world);
+        if (company == null) return 0L;
+        long result = flag(companies(world).callCloseVote(company.id(), company.owner(), RULES, world.ledger().now()));
+        companies(world).castVote(company.id(), company.owner(), true);
+        return result;
     }
 
     private static long wage(FuzzWorld world) {
@@ -191,8 +281,10 @@ final class CompanyOperations {
     private static long housekeeping(FuzzWorld world) {
         int before = companies(world).all().size();
         // Now and then as if every owner had been away for months, which closes them all at once.
-        long now = world.ledger().now() + (world.random.nextInt(40) == 0
-                ? (CompanyRules.CLOSE_AFTER_DAYS + 1) * CompanyRules.DAY : 0L);
+        // More often as if a few days had passed, so that votes and orders for shares run out.
+        int skip = world.random.nextInt(40);
+        long now = world.ledger().now() + (skip == 0 ? (CompanyRules.CLOSE_AFTER_DAYS + 1) * CompanyRules.DAY
+                : skip < 6 ? (CompanyRules.VOTE_DAYS + world.random.nextInt(5)) * CompanyRules.DAY : 0L);
         ending(world, windUp -> companies(world).housekeeping(RULES, now, windUp));
         for (Company company : companies(world).all()) assertTrue(company.owner() != null);
         return before - companies(world).all().size();

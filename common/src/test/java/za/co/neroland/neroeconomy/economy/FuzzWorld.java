@@ -232,6 +232,7 @@ final class FuzzWorld {
         pipeline.register(new HouseStep(context -> houseEnv()));
         HouseDealsStep.register(pipeline, context -> dealsEnv());
         store.exchange().reconcile(registry());
+        store.shareMarket().setRules(() -> CompanyOperations.SHARES);
     }
 
     // --- the Merchant Houses -----------------------------------------------------------------
@@ -491,6 +492,7 @@ final class FuzzWorld {
         for (TradeSession session : trades) for (TradeSession.Side side : TradeSession.Side.values())
             inEscrow.put(session.account(side), store.tradeEscrow().held(session.account(side)));
         store = StoreTesting.reload(store);
+        store.shareMarket().setRules(() -> CompanyOperations.SHARES);
         Map<AccountId, Map<Lot.Key, Long>> expected = new LinkedHashMap<>();
         inEscrow.forEach((owner, lots) -> {
             assertEquals(lots, store.tradeEscrow().held(owner), "trade escrow changed across a reload");

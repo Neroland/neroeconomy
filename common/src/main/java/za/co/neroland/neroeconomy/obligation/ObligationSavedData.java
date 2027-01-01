@@ -250,6 +250,9 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
         // A claim is exclusive, so the player a bounty is on must not be able to take it out of play.
         if (job.target().equals(JobTargets.player(player))) return false;
         if (!openTo(job, player)) return false;
+        // A listed company's founder can't take a job that pays more than they may get in a whole day.
+        if (owner() != null && job.payout() > owner().shareMarket().spending().mostForJob(job.issuer(), player, now))
+            return false;
         jobs.put(id, job.claimedBy(player, now)); invalidateSchedule(); setDirty(); return true;
     }
 
@@ -288,6 +291,8 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
         MarketSavedData market = store.market();
         // Refuse before the inventory is touched when the payout could not be booked at all.
         if (!market.canAcceptCreditClaim(player.getUUID(), job.payout())) return FulfillResult.PAYOUT_BLOCKED;
+        if (job.payout() > store.shareMarket().spending().founderPayLeft(job.issuer(), player.getUUID(), now()))
+            return FulfillResult.FOUNDER_PAY;
         List<ItemStack> slots = player.getInventory().getNonEquipmentItems();
         int usable = 0;
         int modified = 0;
@@ -336,6 +341,7 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
         // The payout has been in the escrow account since the job was posted; it is now the worker's.
         if (!market.addCreditClaim(player.getUUID(), job.payout(), TransactionType.CONTRACT_PAYOUT))
             return FulfillResult.PAYOUT_BLOCKED;
+        store.shareMarket().spending().paid(job.issuer(), player.getUUID(), job.payout(), now());
         remaining = job.quantity();
         for (ItemStack stack : slots) {
             if (remaining == 0) break;
@@ -390,7 +396,11 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
                     .merge(killer, 1, Integer::sum);
             changed = true;
             if (progress < job.quantity()) continue;
+            // A founder of a listed company who was paid enough for today is paid at a kill on a later day.
+            if (owner() != null && job.payout()
+                    > owner().shareMarket().spending().founderPayLeft(job.issuer(), killer, now)) continue;
             if (!market.addCreditClaim(killer, job.payout(), TransactionType.BOUNTY_PAYOUT)) continue;
+            if (owner() != null) owner().shareMarket().spending().paid(job.issuer(), killer, job.payout(), now);
             bountyProgress.remove(job.id());
             jobs.put(job.id(), job.claimedBy(killer, job.claimedAt()).withState(JobState.FULFILLED));
             completed++;

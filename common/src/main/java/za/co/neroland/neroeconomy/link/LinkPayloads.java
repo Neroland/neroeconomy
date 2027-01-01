@@ -278,6 +278,11 @@ public final class LinkPayloads {
             case COMPANY_CAPITAL -> "investment";
             case COMPANY_WAGE -> "wage";
             case COMPANY_PROFIT_SHARE -> "earnings";
+            // A player's shares in a player company: what they set aside for them, and what comes back.
+            case COMPANY_SHARE_ESCROW -> "investment";
+            case COMPANY_SHARE_REFUND -> "refund";
+            case COMPANY_SHARE_TRADE, COMPANY_SHARE_BUYBACK -> "redemption";
+            case COMPANY_SHARE_ISSUE -> "investment";
             case CAPITAL_GAIN, DIVIDEND, BOND_INTEREST -> "earnings";
             // Never part of a player's own history: they move between system accounts only.
             case RESERVE_MINT, MIGRATION, ERASURE_SWEEP, CAPITAL_LOSS, BOND_INTEREST_RESERVED,

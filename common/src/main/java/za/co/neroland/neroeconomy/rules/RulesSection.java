@@ -628,6 +628,8 @@ public final class RulesSection extends EconomySection implements EscrowHolder, 
             case STORAGE_FULL -> RuleStatus.STORAGE_FULL;
             case NOT_HOLDING, UNTRADEABLE, UNKNOWN_ITEM -> RuleStatus.NOTHING_TO_SELL;
             case FEE_UNPAID, INSUFFICIENT_FUNDS, FUNDS_LOCKED -> RuleStatus.OUT_OF_BUDGET;
+            case COMPANY_PRICE -> RuleStatus.PRICE_NOT_MET;
+            case COMPANY_LIMIT -> RuleStatus.DAILY_CAP;
             default -> RuleStatus.RUNNING;
         };
     }

@@ -326,6 +326,11 @@ final class HubCompany {
 
     void handOver(HubPages.RowRef row) {
         UUID company = target();
+        if (company != null && store().shareMarket().isListed(company)) {
+            // The shareholders of a listed company decide who owns it.
+            callVote(row);
+            return;
+        }
         if (company != null) invite(company, KnownAccounts.parse(row.item()), CompanyRole.OWNER, false,
                 "message.neroeconomy.company.hand_over");
     }
@@ -403,6 +408,11 @@ final class HubCompany {
 
     void close() {
         UUID company = target();
+        if (company != null && store().shareMarket().isListed(company)) {
+            done(companies().callCloseVote(company, self(), CompanyWork.rules(), now()),
+                    "message.neroeconomy.company.vote_called");
+            return;
+        }
         if (company == null || refused(companies().close(company, self(), false, CompanyWork.windUp(store())))) return;
         picked = null;
         view = HubAction.CompanyView.HOME;

@@ -64,6 +64,7 @@ import za.co.neroland.neroeconomy.gallery.GallerySandbox;
 import za.co.neroland.neroeconomy.goods.GoodsSection;
 import za.co.neroland.neroeconomy.goods.GoodsSource;
 import za.co.neroland.neroeconomy.link.EconomyAlerts;
+import za.co.neroland.neroeconomy.trade.Accounts;
 import za.co.neroland.neroeconomy.trade.Trading;
 import za.co.neroland.neroeconomy.vault.VaultStacks;
 import za.co.neroland.nerolandcore.link.LinkAlert;
@@ -351,6 +352,8 @@ public final class MarketSavedData extends EconomySection implements EscrowHolde
             case FROZEN -> PurchaseResult.FROZEN;
             case MARKET_CLOSED -> PurchaseResult.MARKET_CLOSED;
             case DAILY_LIMIT -> PurchaseResult.DAILY_LIMIT;
+            case COMPANY_PRICE -> PurchaseResult.COMPANY_PRICE;
+            case COMPANY_LIMIT -> PurchaseResult.COMPANY_LIMIT;
             default -> PurchaseResult.INTERNAL_ERROR;
         };
     }
@@ -722,6 +725,16 @@ public final class MarketSavedData extends EconomySection implements EscrowHolde
             base = Math.multiplyExact(listing.baseUnitPrice(), (long) quantity);
         } catch (ArithmeticException overflow) { return PurchaseOutcome.refused(PurchaseResult.INVALID_QUANTITY); }
         ItemStack goods = listing.stock().copyWithCount(quantity);
+        boolean plain = pristine(goods);
+        AccountId buyer = Accounts.of(buyerId);
+        if (owner() != null) {
+            switch (owner().shareMarket().spending().check(buyer, listing.itemId().toString(), plain, unit, total,
+                    now())) {
+                case PRICE_TOO_HIGH -> { return PurchaseOutcome.refused(PurchaseResult.COMPANY_PRICE); }
+                case DAILY_LIMIT -> { return PurchaseOutcome.refused(PurchaseResult.COMPANY_LIMIT); }
+                case OK -> { }
+            }
+        }
         // Where the goods will go is settled before any credit moves: the inventory of a buyer who is
         // in game when all of them fit there, and the buyer's vault otherwise. Neither: no sale.
         boolean toInventory = live != null && VaultStacks.fits(live, goods);
@@ -753,6 +766,10 @@ public final class MarketSavedData extends EconomySection implements EscrowHolde
             case INSUFFICIENT_FUNDS -> PurchaseResult.INSUFFICIENT_FUNDS;
             default -> PurchaseResult.INTERNAL_ERROR;
         });
+        if (owner() != null) {
+            owner().shareMarket().spending().bought(buyer, listing.itemId().toString(), plain, total, now());
+            owner().shareMarket().sold(Accounts.of(listing.seller()), buyer, base);
+        }
         // The seller's proceeds are in the escrow account now; this records whose they are.
         if (board) bookEscrowed(listing.seller(), TransactionType.MARKET_PAYOUT, proceeds);
         // Nothing below can reject. Whatever the inventory does not take after all goes to the vault,

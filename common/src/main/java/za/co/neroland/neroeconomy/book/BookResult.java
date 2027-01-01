@@ -57,7 +57,11 @@ public enum BookResult {
     /** The account has traded as much of this commodity with the Merchant Houses today as it may. */
     DAILY_LIMIT,
     /** An operator has closed the market for now; reads, collecting and refunds still work. */
-    MARKET_CLOSED;
+    MARKET_CLOSED,
+    /** A listed company pays no more than 150 % of the market price. */
+    COMPANY_PRICE,
+    /** A listed company has spent what it may today on goods without a market price. */
+    COMPANY_LIMIT;
 
     public boolean ok() { return this == OK; }
 

@@ -26,7 +26,8 @@ class ResultKeysTest {
         PurchaseResult[] values = PurchaseResult.values();
         assertEquals(List.of("SUCCESS", "STALE_REQUEST", "NOT_FOUND", "OWN_LISTING", "INVALID_QUANTITY",
                 "OUT_OF_STOCK", "PRICE_MOVED", "INSUFFICIENT_FUNDS", "INVENTORY_FULL", "INTERNAL_ERROR",
-                "ITEM_CHANGED", "CLAIMS_FULL", "FUNDS_LOCKED", "FROZEN", "MARKET_CLOSED", "DAILY_LIMIT"),
+                "ITEM_CHANGED", "CLAIMS_FULL", "FUNDS_LOCKED", "FROZEN", "MARKET_CLOSED", "DAILY_LIMIT",
+                "COMPANY_PRICE", "COMPANY_LIMIT"),
                 java.util.Arrays.stream(values).map(Enum::name).toList());
     }
 

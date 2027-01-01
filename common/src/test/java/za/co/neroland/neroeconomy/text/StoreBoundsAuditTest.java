@@ -46,7 +46,8 @@ class StoreBoundsAuditTest {
             "EconomyStore", "the container of the sections above");
     /** As {@link #PER_ACCOUNT}; a {@code Map.of} holds ten and no more. */
     private static final Map<String, String> PER_OWNER = Map.of(
-            "CompanySection", "companiesPerOwner per owner; staff, invitations and days of books capped each; purge: closing, 90 days without the owner, erasure");
+            "CompanySection", "companiesPerOwner per owner; staff, invitations and days of books capped each; purge: closing, 90 days without the owner, erasure",
+            "ShareMarket", "one row per company, 5 open orders per account and company; purge: 7 days per order, day roll, closing, erasure");
 
     @Test void everySectionOfTheStoreIsBoundedAndSaysHow() throws IOException {
         Path java = SourceTree.main().resolve("java");

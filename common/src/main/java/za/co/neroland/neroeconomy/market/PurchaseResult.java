@@ -26,7 +26,11 @@ public enum PurchaseResult {
     /** An operator has closed the market for now; reads, collecting and refunds still work. */
     MARKET_CLOSED,
     /** The buyer, or everybody together, has reached what the Merchant Houses sell in one day. */
-    DAILY_LIMIT;
+    DAILY_LIMIT,
+    /** A listed company pays no more than 150 % of the market price. */
+    COMPANY_PRICE,
+    /** A listed company has spent what it may today on goods without a market price. */
+    COMPANY_LIMIT;
 
     /** Lang key of the player-facing wording for this result. */
     public String translationKey() {
