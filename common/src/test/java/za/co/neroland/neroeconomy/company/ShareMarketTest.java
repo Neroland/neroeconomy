@@ -115,7 +115,7 @@ class ShareMarketTest {
         world.list(200);
         world.refused(CompanyResult.ALREADY_LISTED, world.market().list(id, ada, 10, 100L, world.now));
         assertEquals(List.of(id), world.market().listed());
-        assertEquals(new ShareViews.Facts(world.now, 100L, 100L, 80L, 120L, 10L, 1_000, 200L, 0L, 200L), world.facts());
+        assertEquals(new ShareViews.Facts(world.now, 100L, 100L, 80L, 120L, 10L, 1_000, 200L, 0L, 200L, 10L), world.facts());
         assertEquals(CompanyResult.FOUNDING_OVER,
                 world.companies().invite(id, ada, cleo, CompanyRole.WORKER, true, CompanyWorld.RULES, world.now));
     }
@@ -312,17 +312,17 @@ class ShareMarketTest {
     // --- the company's own orders ------------------------------------------------------------
 
     @Test void boughtBackSharesCeaseToExist() {
+        world.payIn(90_000L);
         world.list(200);
         world.buy(cleo, 50, 100L);
         world.refused(CompanyResult.COMPANY_ORDER_OPEN, world.market().buyBack(id, ada, 10, 100L, world.now));
         world.ok(world.cancelFirst(id, ada));
         world.refused(CompanyResult.NOT_ALLOWED, world.market().buyBack(id, ben, 10, 100L, world.now));
-        world.refused(CompanyResult.NO_CREDITS, world.market().buyBack(id, ada, 200, 100L, world.now));
         long funds = world.funds(id);
         long costs = world.company().total().costs();
-        world.ok(world.market().buyBack(id, ada, 10, 110L, world.now));
-        assertEquals(funds - 1_100L, world.funds(id));
-        world.sell(cleo, 20, 105L);
+        world.ok(world.market().buyBack(id, ada, 10, 100L, world.now));
+        assertEquals(funds - 1_000L, world.funds(id));
+        world.sell(cleo, 20, 100L);
         assertEquals(40, world.shares(cleo));
         assertEquals(1_040, world.company().totalShares());
         assertEquals(10, world.own(cleo).orders().get(0).shares());
@@ -331,14 +331,76 @@ class ShareMarketTest {
         assertEquals(0L, world.company().total().income());
     }
 
-    @Test void wagesOwedCannotBuySharesBack() {
+    @Test void aBuyBackCostsNoMoreThanAShareIsWorth() {
         world.listEmpty();
+        // 10,000 credits over 1,000 shares, while shares trade at 100.
+        assertEquals(10L, world.facts().worth());
+        assertEquals(0L, world.facts().highestBuyBack());
+        world.refused(CompanyResult.OVER_WORTH, world.market().buyBack(id, ada, 1, 100L, world.now));
+        world.payIn(89_001L);
+        // 99 and a bit: rounded up.
+        assertEquals(99L, world.facts().worth());
+        assertEquals(100L, world.facts().highestBuyBack());
+        world.refused(CompanyResult.OVER_WORTH, world.market().buyBack(id, ada, 1, 101L, world.now));
+        world.ok(world.market().buyBack(id, ada, 5, 100L, world.now));
+        // What the order itself holds still belongs to the company.
+        assertEquals(100L, world.facts().highestBuyBack());
+    }
+
+    @Test void aBuyBackWaitsWhileItPaysMoreThanAShareIsWorth() {
+        world.payIn(90_000L);
+        world.list(100);
+        world.buy(cleo, 100, 100L);
+        world.ok(world.market().buyBack(id, ada, 5, 100L, world.now));
+        world.ok(world.companies().shareProfit(id, ada, 10_000L, CompanyWorld.RULES));
+        world.sell(cleo, 5, 100L);
+        assertEquals(100, world.shares(cleo));
+        assertEquals(0L, world.facts().wanted());
+        assertTrue(world.own(id).orders().get(0).waiting());
+        world.ok(world.companies().payIn(id, ben, 9_000L, CompanyWorld.RULES));
+        world.step();
+        assertEquals(95, world.shares(cleo));
+        assertEquals(1_095, world.company().totalShares());
+    }
+
+    @Test void aBuyBackNeverMovesThePrice() {
+        world.payIn(90_000L);
+        world.list(100);
+        world.buy(cleo, 50, 100L);
+        world.buy(dora, 50, 100L);
+        world.days(1);
+        world.ok(world.market().buyBack(id, ada, 60, 90L, world.now));
+        world.sell(cleo, 30, 90L);
+        world.sell(dora, 30, 90L);
+        assertEquals(1_040, world.company().totalShares());
+        assertEquals(100L, world.facts().last());
+        world.days(1);
+        assertEquals(80L, world.facts().low());
+    }
+
+    @Test void onlyTheCompanyThatChangedIsCountedOn() {
+        world.listEmpty();
+        UUID other = world.found(cleo, "Gold Works", 5_000L);
+        world.ok(world.market().list(other, cleo, 10, 10L, world.now));
+        long mine = world.market().revision(id);
+        long theirs = world.market().revision(other);
+        long company = world.companies().revision(id);
+        world.ok(world.market().placeBuy(other, dora, 5, 10L, world.now));
+        assertEquals(mine, world.market().revision(id));
+        assertTrue(world.market().revision(other) > theirs);
+        assertEquals(company, world.companies().revision(id));
+        assertEquals(-1L, world.market().revision(cleo));
+    }
+
+    @Test void wagesOwedCannotBuySharesBack() {
+        world.ok(world.market().list(id, ada, 1, 1L, world.now));
+        world.ok(world.cancelFirst(id, ada));
         world.hire(id, dora, CompanyRole.WORKER);
         world.ok(world.companies().setWage(id, ada, dora, 1_000L, CompanyWorld.RULES));
         world.ok(world.companies().shareProfit(id, ada, 9_500L, CompanyWorld.RULES));
         world.workHalfHour(dora);
-        long free = world.companies().free(world.company());
-        world.refused(CompanyResult.NO_CREDITS, world.market().buyBack(id, ada, (int) (free / 80L) + 1, 80L, world.now));
+        assertEquals(0L, world.companies().free(world.company()));
+        world.refused(CompanyResult.NO_CREDITS, world.market().buyBack(id, ada, 1, 1L, world.now));
     }
 
     @Test void oneShareAlwaysRemains() {

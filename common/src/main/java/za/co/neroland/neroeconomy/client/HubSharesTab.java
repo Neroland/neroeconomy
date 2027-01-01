@@ -66,7 +66,7 @@ abstract class HubSharesTab extends HubTabView {
         Button button = this.screen.button(chosen
                         ? word.copy().withStyle(yes ? ChatFormatting.GREEN : ChatFormatting.RED) : word,
                 yes ? S + "vote_yes.tooltip" : S + "vote_no.tooltip", x, y, 30, 14,
-                () -> this.intents.send(action, null, yes ? 1L : 0L, 0L, ""));
+                () -> this.intents.send(action, null, yes ? 1L : 0L, header(SharePages.VOTE_ID), ""));
         button.active = header(SharePages.PAUSED) != 1L;
     }
 

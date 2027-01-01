@@ -174,15 +174,20 @@ final class CompanyOperations {
         if (company == null) return 0L;
         long result = flag(companies(world).callIssueVote(company.id(), company.owner(), 1 + world.random.nextInt(100),
                 sharePrice(world, company), RULES, world.ledger().now()));
-        companies(world).castVote(company.id(), company.owner(), true);
+        castVote(world, company, company.owner(), true);
         return result;
+    }
+
+    private static CompanyResult castVote(FuzzWorld world, Company company, UUID who, boolean yes) {
+        CompanySection.VoteView vote = companies(world).vote(company, who);
+        return companies(world).castVote(company.id(), who, vote == null ? 0L : vote.id(), yes);
     }
 
     private static long closeVote(FuzzWorld world) {
         Company company = anyListed(world);
         if (company == null) return 0L;
         long result = flag(companies(world).callCloseVote(company.id(), company.owner(), RULES, world.ledger().now()));
-        companies(world).castVote(company.id(), company.owner(), true);
+        castVote(world, company, company.owner(), true);
         return result;
     }
 
@@ -275,7 +280,7 @@ final class CompanyOperations {
         // Called as if a month had gone by: in a run the owner is online far too often for a real one.
         long away = world.ledger().now() + CompanyRules.VOTE_AFTER_DAYS * CompanyRules.DAY;
         companies(world).callVote(company.id(), anyStaff(world, company), anyStaff(world, company), RULES, away);
-        return flag(companies(world).castVote(company.id(), anyStaff(world, company), world.random.nextBoolean()));
+        return flag(castVote(world, company, anyStaff(world, company), world.random.nextBoolean()));
     }
 
     private static long housekeeping(FuzzWorld world) {

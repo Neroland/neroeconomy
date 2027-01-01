@@ -11,11 +11,14 @@
     An order ends after 7 days.
   - Prices move by at most 20 percent a day, and two players cannot push a price up by trading with each other.
   - Founders keep their shares for the first 7 days, and nobody but a founder can buy more than a quarter of a company.
-  - A company can buy its own shares back. Those shares cease to exist.
+  - A company can buy its own shares back, for at most what a share is worth. Those shares cease to exist.
+  - Buying orders and buying rules from before the listing end, and so do jobs whose reward the company may not pay any more.
+  - Shareholders who do not work for the company see its prices and their own shares, not its balance, wages or books.
 - **Votes for shareholders.** New shares, a new owner and closing a listed company all need more than half of the votes
   cast. Every share is one vote, and a vote runs for 3 days.
 - Limits that protect shareholders: a listed company pays at most one and a half times the market price for goods, spends
-  only so much a day on goods without a market price, and pays each founder no more than the highest wage a day.
+  only so much a day on goods without a market price, and pays one person no more than the highest wage a day. Goods handed
+  in for a job count as bought.
 - Five settings: `companyListing`, `companyListingDays`, `companyListingSales`, `companyListingCustomers` and
   `companyDailyPriceLimit`.
 - The data export and the erasure of a player cover shares on offer and open orders too.

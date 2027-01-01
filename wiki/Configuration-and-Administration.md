@@ -139,7 +139,7 @@ See [Player companies](Player-Companies.md) and [Company shares](Company-Shares.
 | `companiesPerOwner` | 1 | 1 to 16 | Companies one player may own. |
 | `companiesPerWorker` | 3 | 1 to 32 | Companies one player may work for, their own included. |
 | `companyMaxStaff` | 16 | 1 to 64 | People in one company, the owner included. |
-| `companyWageCap` | 1,000 | 0 to 1,000,000,000 | Highest daily wage. A company on the share market also pays each founder no more than this a day, and spends no more than this a day on goods without a market price. |
+| `companyWageCap` | 1,000 | 0 to 1,000,000,000 | Highest daily wage. A company on the share market also pays one person no more than this a day, bounties included, and spends no more than this a day on goods without a market price. |
 | `companyBlockedWords` | "" | text | Words a company name may not contain, as a comma-separated list. |
 | `companyListing` | true | true or false | Let companies go on the share market. Off, there are no new listings, orders, trades or votes; open orders wait and can be cancelled. |
 | `companyListingDays` | 14 | 0 to 365 | Days a company has to be open before it can go on the share market. |

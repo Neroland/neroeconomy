@@ -138,7 +138,7 @@ class HubRouterTest {
         @Override public void companyPayIn(long credits) { calls.add("companyPayIn " + credits); }
         @Override public void companyShare(long credits) { calls.add("companyShare " + credits); }
         @Override public void companyCallVote(RowRef row) { calls.add("companyCallVote " + row.kind()); }
-        @Override public void companyVote(boolean yes) { calls.add("companyVote " + yes); }
+        @Override public void companyVote(long vote, boolean yes) { calls.add("companyVote " + vote + " " + yes); }
         @Override public void companyLeave() { calls.add("companyLeave"); }
         @Override public void companyClose() { calls.add("companyClose"); }
         @Override public void companyList(int shares, long price) { calls.add("companyList " + shares + " " + price); }
@@ -149,7 +149,7 @@ class HubRouterTest {
         @Override public void investShareBuy(int shares, long price) { calls.add("investShareBuy " + shares + " " + price); }
         @Override public void investShareSell(int shares, long price) { calls.add("investShareSell " + shares + " " + price); }
         @Override public void investShareCancel(RowRef row) { calls.add("investShareCancel " + row.item()); }
-        @Override public void investShareVote(boolean yes) { calls.add("investShareVote " + yes); }
+        @Override public void investShareVote(long vote, boolean yes) { calls.add("investShareVote " + vote + " " + yes); }
     }
 
     private static HubRouter.Context on(HubTab tab) { return new HubRouter.Context(tab, ROWS, false, true, false); }

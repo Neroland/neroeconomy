@@ -50,8 +50,9 @@ class SharePagesTest {
         does("investShareBuy 5 100", HubAction.INVEST_SHARE_BUY, null, 5, 100);
         does("investShareSell 5 100", HubAction.INVEST_SHARE_SELL, null, 5, 100);
         does("investShareCancel 17", HubAction.INVEST_SHARE_CANCEL, ORDER, 0, 0);
-        does("investShareVote true", HubAction.INVEST_SHARE_VOTE, null, 1, 0);
-        does("investShareVote false", HubAction.INVEST_SHARE_VOTE, null, 0, 0);
+        does("investShareVote 17 true", HubAction.INVEST_SHARE_VOTE, null, 1, 17);
+        does("investShareVote 17 false", HubAction.INVEST_SHARE_VOTE, null, 0, 17);
+        does("companyVote 17 true", HubAction.COMPANY_VOTE, null, 1, 17);
     }
 
     @Test void nonsenseAndOtherRowsNeverGetThrough() {
@@ -64,7 +65,8 @@ class SharePagesTest {
                 assertTrue(calls.calls.isEmpty());
             }
         }
-        assertEquals(Result.BAD_NUMBER, send(HubAction.INVEST_SHARE_VOTE, false, null, 2, 0));
+        assertEquals(Result.BAD_NUMBER, send(HubAction.INVEST_SHARE_VOTE, false, null, 2, 17));
+        assertEquals(Result.BAD_NUMBER, send(HubAction.COMPANY_VOTE, false, null, 1, -1));
         assertEquals(Result.NO_ROW, send(HubAction.INVEST_SHARE_PICK, false, STAFF, 0, 0));
         assertEquals(Result.NO_ROW, send(HubAction.INVEST_SHARE_CANCEL, false, COMPANY, 0, 0));
         assertEquals(Result.NO_ROW, send(HubAction.COMPANY_ORDER_CANCEL, false, UUID.randomUUID(), 0, 0));
@@ -82,7 +84,7 @@ class SharePagesTest {
     // --- pages -------------------------------------------------------------------------------
 
     private static final ShareViews.Facts FACTS = new ShareViews.Facts(0L, 100L, 100L, 80L, 120L, 120_000L, 1_200, 150L,
-            60L, 90L);
+            60L, 90L, 100L);
 
     private static List<SharePages.OrderLine> orders(int count) {
         List<SharePages.OrderLine> out = new ArrayList<>();
@@ -110,6 +112,13 @@ class SharePagesTest {
     private static InvestPages.InvestView view(HubAction.InvestView view, InvestPages.Players players) {
         return new InvestPages.InvestView(false, view, true, List.of(), List.of(), List.of(), List.of(), null, 0L, false,
                 null, null, null, null, players);
+    }
+
+    @Test void theHighestBuyBackPriceStaysInsideTodaysLimits() {
+        assertEquals(100L, FACTS.highestBuyBack());
+        assertEquals(120L, new ShareViews.Facts(0L, 100L, 200L, 80L, 120L, 1L, 1_200, 0L, 0L, 0L, 200L).highestBuyBack());
+        // A share is worth less than the lowest price of the day: no price would do.
+        assertEquals(0L, new ShareViews.Facts(0L, 100L, 10L, 80L, 120L, 1L, 1_200, 0L, 0L, 0L, 10L).highestBuyBack());
     }
 
     @Test void theListShowsSixCompaniesAPageAndAMarkForAWaitingVote() {

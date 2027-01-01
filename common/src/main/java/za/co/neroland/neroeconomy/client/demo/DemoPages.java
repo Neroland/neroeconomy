@@ -247,7 +247,8 @@ public final class DemoPages {
             facts.put(CompanyPages.WAGE_CAP, 1_000L);
         }
         if (view == HubAction.CompanyView.SHARES) {
-            SharePages.putFacts(facts, new ShareViews.Facts(0L, 30L, 30L, 24L, 36L, 36_000L, 1_200, 80L, 45L, 60L), false);
+            SharePages.putFacts(facts, new ShareViews.Facts(0L, 30L, 30L, 24L, 36L, 36_000L, 1_200, 80L, 45L, 60L, 30L),
+                    false);
             facts.put(SharePages.HELD, 600L);
         }
         List<CompanyPages.Day> days = new ArrayList<>();

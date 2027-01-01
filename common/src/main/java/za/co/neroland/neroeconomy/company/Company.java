@@ -102,6 +102,9 @@ public final class Company {
 
         boolean names(UUID player) { return player.equals(candidate); }
 
+        /** Which vote this is: no two of a company share both the moment they end and the kind. */
+        long id() { return endsAt * 8L + kind.ordinal(); }
+
         // A vote saved before there were kinds is one for a new owner, called while the old one was away.
         static final Codec<Vote> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.xmap(VoteKind::parse, VoteKind::name).optionalFieldOf("kind", VoteKind.OWNER)
@@ -120,6 +123,8 @@ public final class Company {
     }
 
     final UUID id;
+    /** Counts this company's changes, so that an open page knows when to be built again. Not saved. */
+    long revision;
     final long foundedAt;
     String name;
     CompanyLogo logo;

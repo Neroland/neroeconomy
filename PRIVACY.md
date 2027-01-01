@@ -80,9 +80,9 @@ field at all, and an account with nothing in a section has no row in it.
 | `companies` | A running vote on a new owner, new shares or closing: the candidate if there is one, each voter's yes or no, when it ends | UUID | Let shareholders decide, and replace an owner who stays away | 3 days at most | Yes (`candidate`, `vote`) | The player's vote is removed; a vote on the player ends |
 | `companies` | The company itself: id, name, logo, when it was founded, when its owner was last seen, whether it is still being founded, the daily limits, and its books (income, wages, costs and shared profit per day) | Company id | Run the company. The day the owner was last seen decides when staff may vote and when an abandoned company closes | Until the company closes. Books: 30 days by day, older days only as one sum | The name, and for the owner `last_seen_as_owner` | See [Erasure](#erasure) |
 | `share_market` | For a company that is not on the stock market yet: what it has sold, and the ids of its customers until enough of them (`companyListingCustomers`, 5 by default) are counted | UUID | Let a company list only once it really has customers | The ids go the moment enough are counted, when a customer joins the staff, when the company lists or closes, or on erasure. From then on only the fact that there were enough is kept | Yes (`company_shares`, `counted_as_customer`) | Removed |
-| `share_market` | For a listed company: its prices, and who held shares when it was listed | UUID | Founders cannot sell for 7 days, and the company may pay them only so much a day | Until the company closes or the player is erased | Yes (`founder`) | Removed |
+| `share_market` | For a listed company: its prices, and who held shares when it was listed | UUID | Founders cannot sell for 7 days, and may hold more than a quarter of the shares | Until the company closes or the player is erased | Yes (`founder`) | Removed |
 | `share_market` | Open orders for shares: who placed it, buy or sell, shares, price, when | UUID | Match buyers and sellers | 7 days at most, or until filled or cancelled | Yes (`orders`) | The order ends and its credits are paid back before the balance is erased |
-| `share_market` | The day's counts for a listed company: how many shares two accounts traded with each other, and what each founder was paid | UUID | Stop two players from trading a price up between them, and keep founders from emptying the company | That day | Yes (`shares_traded_that_day`, `paid_as_founder_that_day`), never with whom | Removed |
+| `share_market` | The day's counts for a listed company: how many shares two accounts traded with each other, and what each person was paid in wages and for jobs | UUID | Stop two players from trading a price up between them, and keep a company from being emptied through pay | That day, also while companies are switched off | Yes (`shares_traded_that_day`, `paid_that_day`), never with whom | Removed |
 | `admin` | The market-freeze switch and a count per kind of operator action | Not per player | Operators' view of what has been done | Life of the world | No (a count says how often, never whose) | Unchanged |
 | `gallery` | The gallery's sample board rows, and the positions and ids of the blocks and label stands it placed | Not per player | Let `gallery clear` find what to remove after a restart | Until the gallery is cleared | No | Unchanged. It holds no player identifier and never reaches the market, the Reserve, link snapshots or telemetry |
 | `simulation` | Index of the last completed step and its length; the world's secret (32 random bytes); a few named whole numbers kept between steps | Not per player | Catch up after a pause; key the simulation's random streams | Life of the world | No. The secret is never exported, logged or sent to a client or the app | Unchanged |
@@ -195,7 +195,7 @@ These are never written to disk and never sent anywhere.
 | Customers counted for a stock market listing | Until enough are counted | `companyListingCustomers` |
 | Founders of a listed company | Until the company closes | — |
 | Open orders for company shares | 7 days | — |
-| Share trades between two accounts, and pay to founders | The same day | — |
+| Share trades between two accounts, and what a listed company paid each person | The same day | — |
 | Company books | 30 days by day; older days only as one sum that names nobody | — |
 | Companies whose owner stays away | Closed after 90 days without the owner | — |
 | Erasure tombstones | Life of the world | — |
@@ -288,7 +288,7 @@ that holds anything about the player and is not cut at `historyLimitPerPlayer`. 
   the company appears, not even as a number;
 - `company_shares`: for each company the player has something to do with on the stock market: their open `orders`
   (side, shares, price, when), whether they count as a `founder` or as a customer, and that day's counts of shares
-  traded and pay as a founder;
+  traded and credits paid;
 - `auto_traders`: where the player's Auto-Trader blocks stand;
 - `vault`: the player's vault, as item id and count;
 - `exchange`: the player's shares and index units (units, cost and time bought per lot), Savings

@@ -61,10 +61,15 @@ public final class ShareMarket extends EconomySection implements EscrowHolder {
     public void setRules(Supplier<ShareRules> source) { rules = source; }
 
     public ShareRules rules() { return rules.get(); }
-    /** What a listed company may pay for goods and to its founders. */
+    /** What a listed company may pay for goods and to one person a day. */
     public ListedSpending spending() { return spending; }
     /** Goes up with every change, so an open screen knows when to build itself again. */
     public synchronized long revision() { return revision; }
+    /** The same for the trade in one company's shares only. */
+    public synchronized long revision(UUID company) {
+        Listing row = company == null ? null : rows.get(company);
+        return row == null ? -1L : row.revision;
+    }
     /** An order's number is never used twice, so the counter is kept even when no company is left. */
     @Override public synchronized boolean isEmpty() { return rows.isEmpty() && next == 1L; }
 
@@ -111,28 +116,58 @@ public final class ShareMarket extends EconomySection implements EscrowHolder {
         long fresh = 0L;
         for (ShareOrder order : row.orders) {
             if (!order.buy() && order.account().equals(id)) fresh += order.shares();
-            if (!inBand(row, order.price())) continue;
+            if (waits(row, company, order)) continue;
             if (order.buy()) wanted += order.shares();
             else sale += order.shares();
         }
         return new ShareViews.Facts(row.listedAt, row.last, row.reference, low(row), high(row), worth(company),
-                company.totalShares(), sale, wanted, fresh);
+                company.totalShares(), sale, wanted, fresh, backMost(row, company));
     }
 
-    /** What one share would pay if the company closed today: its free credits over all shares. */
+    /**
+     * What one share would pay if the company closed today: its free credits, and what its own buy-back still
+     * holds, over all shares.
+     */
     public synchronized long worth(Company company) {
         int total = company.totalShares();
         CompanySection companies = companies();
-        return total <= 0 || companies == null ? 0L : companies.free(company) / total;
+        return total <= 0 || companies == null ? 0L : closingCredits(rows.get(company.id()), company) / total;
+    }
+
+    private long closingCredits(Listing row, Company company) {
+        long sum = companies().free(company);
+        if (row != null) for (ShareOrder order : row.orders)
+            if (order.buy() && order.account().equals(row.company)) sum = saturated(sum, order.escrow());
+        return sum;
+    }
+
+    /**
+     * The most a buy-back may pay for one share: what it is worth, rounded up, and at least a credit. So the owner
+     * cannot move the company's credits to one shareholder past the others.
+     */
+    private long backMost(Listing row, Company company) {
+        int total = company.totalShares();
+        if (total <= 0) return 1L;
+        long sum = closingCredits(row, company);
+        return Math.max(1L, sum / total + (sum % total > 0L ? 1L : 0L));
+    }
+
+    /** Whether an order cannot be filled now: outside today's limits, or a buy-back above what a share is worth. */
+    private boolean waits(Listing row, Company company, ShareOrder order) {
+        return !inBand(row, order.price())
+                || order.buy() && order.account().equals(row.company) && order.price() > backMost(row, company);
     }
 
     /** The best offers of one side within today's limits, each price added up, best first. */
     public synchronized List<ShareViews.Level> levels(UUID id, boolean buy, int most, long now) {
         Listing row = listedRow(id, now);
-        if (row == null) return List.of();
+        Company company = company(id);
+        if (row == null || company == null) return List.of();
         TreeMap<Long, Long> sums = new TreeMap<>(buy ? Comparator.<Long>reverseOrder() : Comparator.<Long>naturalOrder());
         for (ShareOrder order : row.orders)
-            if (order.buy() == buy && inBand(row, order.price())) sums.merge(order.price(), (long) order.shares(), Long::sum);
+            if (order.buy() == buy && !waits(row, company, order)) {
+                sums.merge(order.price(), (long) order.shares(), Long::sum);
+            }
         return sums.entrySet().stream().limit(most).map(one -> new ShareViews.Level(one.getKey(), one.getValue())).toList();
     }
 
@@ -144,7 +179,7 @@ public final class ShareMarket extends EconomySection implements EscrowHolder {
         List<ShareViews.OwnOrder> orders = new ArrayList<>();
         for (ShareOrder order : row.orders) if (order.account().equals(account))
             orders.add(new ShareViews.OwnOrder(order.id(), order.buy(), order.shares(), order.price(), order.endsAt(),
-                    !inBand(row, order.price())));
+                    waits(row, company, order)));
         boolean founder = row.founders.contains(account);
         long locked = row.listedAt + ShareRules.LOCK_DAYS * DAY;
         return new ShareViews.Own(company.shares(account), freeShares(row, company, account), founder,
@@ -169,13 +204,13 @@ public final class ShareMarket extends EconomySection implements EscrowHolder {
                 row.customers.clear();
             }
         }
-        changed();
+        changed(row);
     }
 
     /** Somebody joined the staff: they are no customer any more. */
     public synchronized void joined(UUID company, UUID player) {
         Listing row = rows.get(company);
-        if (row != null && row.customers.remove(player)) changed();
+        if (row != null && row.customers.remove(player)) changed(row);
     }
 
     /** Puts a company on the market with {@code shares} new shares at {@code price}. There is no way back but closing. */
@@ -199,17 +234,21 @@ public final class ShareMarket extends EconomySection implements EscrowHolder {
         row.day = day(now);
         companies().onListed(company);
         row.orders.add(new ShareOrder(next++, id, false, shares, price, now));
-        changed();
+        changed(row);
         return CompanyResult.OK;
     }
 
     /** Whether this many new shares at this price may be offered at all: no more than there are already. */
     private static CompanyResult newShares(Company company, long offered, int shares, long price) {
         if (shares < 1 || price < 1L) return CompanyResult.TOO_LITTLE;
-        int total = company.totalShares();
-        if (price > ShareRules.MOST_PRICE || shares > total || offered + total + shares > ShareRules.MOST_SHARES)
-            return CompanyResult.TOO_MUCH;
-        return CompanyResult.OK;
+        return price > ShareRules.MOST_PRICE || shares > mostNew(company, offered)
+                ? CompanyResult.TOO_MUCH : CompanyResult.OK;
+    }
+
+    /** How many new shares may be offered now, next to the {@code offered} ones nobody has bought yet. */
+    private static long mostNew(Company company, long offered) {
+        long total = company.totalShares();
+        return Math.max(0L, Math.min(total, ShareRules.MOST_SHARES - total - offered));
     }
 
     /** Whether the shareholders may be asked for this many new shares at this price. */
@@ -224,17 +263,20 @@ public final class ShareMarket extends EconomySection implements EscrowHolder {
     }
 
     /**
-     * Offers the new shares the shareholders have agreed to. A buy-back that is still open ends first. The price
-     * may have left the limits since the vote began; the order then waits like any other.
+     * Offers the new shares the shareholders have agreed to, or as many of them as are allowed by now. A buy-back
+     * that is still open ends first. The price may have left the limits since the vote began; the order then waits
+     * like any other.
      */
     public synchronized void issue(Company company, int shares, long price, long now) {
         Listing row = listedRow(company.id(), now);
-        if (row == null || newShares(company, companyOrder(row, false), shares, price) != CompanyResult.OK) return;
+        if (row == null || price < 1L) return;
+        int allowed = (int) Math.min(shares, mostNew(company, companyOrder(row, false)));
+        if (allowed < 1) return;
         for (ShareOrder order : List.copyOf(row.orders))
             if (order.buy() && order.account().equals(row.company) && !end(row, order)) return;
-        row.orders.add(new ShareOrder(next++, row.company, false, shares, price, now));
+        row.orders.add(new ShareOrder(next++, row.company, false, allowed, price, now));
         match(row, company, now);
-        changed();
+        changed(row);
     }
 
     // --- orders ------------------------------------------------------------------------------
@@ -250,7 +292,10 @@ public final class ShareMarket extends EconomySection implements EscrowHolder {
         return buy(row, company, player, shares, price, now);
     }
 
-    /** Orders shares for the company itself, to take them out of the world. Only credits not owed in wages can pay. */
+    /**
+     * Orders shares for the company itself, to take them out of the world. Only credits not owed in wages can pay,
+     * and no more than a share is worth.
+     */
     public synchronized CompanyResult buyBack(UUID id, UUID by, int shares, long price, long now) {
         Listing row = listedRow(id, now);
         Company company = company(id);
@@ -258,6 +303,7 @@ public final class ShareMarket extends EconomySection implements EscrowHolder {
         CompanyResult fits = order(row, company, id, shares, price);
         if (fits != CompanyResult.OK) return fits;
         if (companyOrder(row, false) > 0L) return CompanyResult.COMPANY_ORDER_OPEN;
+        if (price > backMost(row, company)) return CompanyResult.OVER_WORTH;
         // One share always has to remain, or the company would belong to nobody.
         if (companyOrder(row, true) + shares >= company.totalShares()) return CompanyResult.TOO_MUCH;
         if (companies().free(company) < shares * price) return CompanyResult.NO_CREDITS;
@@ -272,7 +318,7 @@ public final class ShareMarket extends EconomySection implements EscrowHolder {
                 ? CompanyResult.NO_CREDITS : CompanyResult.FAILED;
         row.orders.add(new ShareOrder(next++, account, true, shares, price, now));
         match(row, company, now);
-        changed();
+        changed(row);
         return CompanyResult.OK;
     }
 
@@ -287,7 +333,7 @@ public final class ShareMarket extends EconomySection implements EscrowHolder {
         if (row.founders.contains(player) && now < row.listedAt + ShareRules.LOCK_DAYS * DAY) return CompanyResult.FOUNDER_LOCK;
         row.orders.add(new ShareOrder(next++, player, false, shares, price, now));
         match(row, company, now);
-        changed();
+        changed(row);
         return CompanyResult.OK;
     }
 
@@ -317,7 +363,7 @@ public final class ShareMarket extends EconomySection implements EscrowHolder {
             boolean mine = one.account().equals(by) || one.account().equals(id) && company.may(by, CompanyPermission.OWN);
             if (!mine) return CompanyResult.NOT_ALLOWED;
             if (!end(row, one)) return CompanyResult.FAILED;
-            changed();
+            changed(row);
             return CompanyResult.OK;
         }
         return CompanyResult.NO_ORDER;
@@ -329,7 +375,7 @@ public final class ShareMarket extends EconomySection implements EscrowHolder {
         if (paused()) return;
         Set<Long> stuck = new HashSet<>();
         while (true) {
-            ShareOrder[] pair = pair(row, stuck);
+            ShareOrder[] pair = pair(row, company, stuck);
             if (pair == null) return;
             // Only a payee whose account is full can get here; the order waits, the others go on.
             if (fill(row, company, pair[0], pair[1])) continue;
@@ -339,11 +385,11 @@ public final class ShareMarket extends EconomySection implements EscrowHolder {
     }
 
     /** The best buy and sell order that can meet: best price first, then the older one. */
-    private ShareOrder[] pair(Listing row, Set<Long> stuck) {
+    private ShareOrder[] pair(Listing row, Company company, Set<Long> stuck) {
         List<ShareOrder> buys = new ArrayList<>();
         List<ShareOrder> sells = new ArrayList<>();
         for (ShareOrder order : row.orders)
-            if (inBand(row, order.price()) && !stuck.contains(order.id())) (order.buy() ? buys : sells).add(order);
+            if (!stuck.contains(order.id()) && !waits(row, company, order)) (order.buy() ? buys : sells).add(order);
         buys.sort(Comparator.comparingLong((ShareOrder one) -> -one.price()).thenComparingLong(ShareOrder::id));
         sells.sort(Comparator.comparingLong(ShareOrder::price).thenComparingLong(ShareOrder::id));
         for (ShareOrder buy : buys) for (ShareOrder sell : sells) {
@@ -369,8 +415,9 @@ public final class ShareMarket extends EconomySection implements EscrowHolder {
         replace(row, buy, count);
         replace(row, sell, count);
         giveBack(buy.account(), count * (buy.price() - price));
-        count(row, buy.account(), sell.account(), count, price);
-        changed();
+        // A company must not set the price of its own shares by buying them back.
+        if (!back) count(row, buy.account(), sell.account(), count, price);
+        changed(row);
         return true;
     }
 
@@ -395,17 +442,22 @@ public final class ShareMarket extends EconomySection implements EscrowHolder {
 
     // --- time --------------------------------------------------------------------------------
 
+    /** What is kept for one day only goes when the day is over, also while companies or listing are switched off. */
+    public synchronized void rollDays(long now) {
+        for (Listing row : rows.values()) if (row.roll(day(now))) changed(row);
+    }
+
     /** Once a simulation step: orders that have run out end, and orders a new day has brought together meet. */
     public synchronized void housekeeping(long now) {
         if (EconomyHealth.frozen()) return;
         boolean enabled = rules().enabled();
         for (Listing row : rows.values()) {
             // Also while listing is off: who traded with whom today is kept for that day only.
-            if (row.roll(day(now))) changed();
+            if (row.roll(day(now))) changed(row);
             Company company = company(row.company);
             if (!enabled || !row.listed() || company == null) continue;
             for (ShareOrder order : List.copyOf(row.orders))
-                if (now >= order.endsAt() && end(row, order)) changed();
+                if (now >= order.endsAt() && end(row, order)) changed(row);
             match(row, company, now);
         }
     }
@@ -427,8 +479,9 @@ public final class ShareMarket extends EconomySection implements EscrowHolder {
             for (ShareOrder order : List.copyOf(row.orders)) if (order.account().equals(player)) endForGood(row, order);
             row.customers.remove(player);
             row.founders.remove(player);
-            row.founderPay.remove(player);
+            row.dayPay.remove(player);
             row.pairs.removeIf(pair -> pair.one().equals(player) || pair.two().equals(player));
+            row.revision++;
         }
         changed();
     }
@@ -440,7 +493,7 @@ public final class ShareMarket extends EconomySection implements EscrowHolder {
             JsonObject one = new JsonObject();
             if (row.customers.contains(player)) one.addProperty("counted_as_customer", true);
             if (row.founders.contains(player)) one.addProperty("founder", true);
-            if (row.founderPay.containsKey(player)) one.addProperty("paid_as_founder_that_day", row.founderPay.get(player));
+            if (row.dayPay.containsKey(player)) one.addProperty("paid_that_day", row.dayPay.get(player));
             int traded = 0;
             for (Listing.Pair pair : row.pairs)
                 if (pair.one().equals(player) || pair.two().equals(player)) traded += pair.shares();
@@ -484,7 +537,7 @@ public final class ShareMarket extends EconomySection implements EscrowHolder {
             row.orders.remove(order);
             if (ledger() != null) ledger().sweepErasedEscrow(order.escrow());
         }
-        changed();
+        changed(row);
     }
 
     /** Pays credits back out of escrow, or books them as a claim for a player whose account cannot take them. */
@@ -537,7 +590,7 @@ public final class ShareMarket extends EconomySection implements EscrowHolder {
     synchronized Listing listedRow(UUID company, long now) {
         Listing row = company == null ? null : rows.get(company);
         if (row == null || !row.listed()) return null;
-        if (row.roll(day(now))) changed();
+        if (row.roll(day(now))) changed(row);
         return row;
     }
 
@@ -555,7 +608,12 @@ public final class ShareMarket extends EconomySection implements EscrowHolder {
         return sum < 0L ? Long.MAX_VALUE : sum;
     }
 
-    synchronized void changed() {
+    synchronized void changed(Listing row) {
+        row.revision++;
+        changed();
+    }
+
+    private void changed() {
         revision++;
         setDirty();
     }

@@ -46,10 +46,11 @@ public final class CompanySection extends EconomySection {
 
     /**
      * An open vote as its shareholders see it: what it is about, the votes cast so far by weight, and whether the
-     * viewer has voted ({@code mine} is null when not). Who voted how is never told.
+     * viewer has voted ({@code mine} is null when not). Who voted how is never told. {@code id} says which vote it
+     * is, so that an answer never counts for another one.
      */
-    public record VoteView(Company.VoteKind kind, UUID candidate, int shares, long price, long endsAt, long yes, long no,
-            Boolean mine) { }
+    public record VoteView(long id, Company.VoteKind kind, UUID candidate, int shares, long price, long endsAt, long yes,
+            long no, Boolean mine) { }
 
     private final Map<UUID, Company> companies = new LinkedHashMap<>();
     private long revision;
@@ -62,6 +63,11 @@ public final class CompanySection extends EconomySection {
     public synchronized List<Company> all() { return List.copyOf(companies.values()); }
     /** Goes up with every change, so an open screen knows when to build itself again. */
     public synchronized long revision() { return revision; }
+    /** The same for one company only; -1 for one that does not exist. */
+    public synchronized long revision(UUID company) {
+        Company one = get(company);
+        return one == null ? -1L : one.revision;
+    }
     @Override public synchronized boolean isEmpty() { return companies.isEmpty(); }
 
     /** The companies {@code player} is on the staff of, the owned one first. */
@@ -126,7 +132,7 @@ public final class CompanySection extends EconomySection {
         company.paidIn.put(founder, capital);
         company.shares.put(founder, CompanyRules.SHARES);
         companies.put(company.id, company);
-        changed();
+        changed(company);
         return new Founded(CompanyResult.OK, company);
     }
 
@@ -182,7 +188,7 @@ public final class CompanySection extends EconomySection {
         one.invites.removeIf(old -> old.player().equals(player) || now >= old.at() + CompanyRules.INVITE_DAYS * CompanyRules.DAY);
         if (one.invites.size() >= CompanyRules.MOST_INVITES) return CompanyResult.TOO_MUCH;
         one.invites.add(new Company.Invite(player, role, founder, now));
-        changed();
+        changed(one);
         return CompanyResult.OK;
     }
 
@@ -198,7 +204,7 @@ public final class CompanySection extends EconomySection {
         if (!one.may(by, CompanyPermission.OWN)
                 && one.invites.stream().anyMatch(old -> old.player().equals(player) && ownersInvite(old)))
             return CompanyResult.NOT_ALLOWED;
-        if (one.invites.removeIf(old -> old.player().equals(player))) changed();
+        if (one.invites.removeIf(old -> old.player().equals(player))) changed(one);
         return CompanyResult.OK;
     }
 
@@ -206,7 +212,7 @@ public final class CompanySection extends EconomySection {
         Company one = get(company);
         if (one == null) return CompanyResult.NO_COMPANY;
         if (!one.invites.removeIf(old -> old.player().equals(player))) return CompanyResult.NO_INVITE;
-        changed();
+        changed(one);
         return CompanyResult.OK;
     }
 
@@ -248,7 +254,7 @@ public final class CompanySection extends EconomySection {
             if (market() != null) market().joined(one.id, player);
         }
         one.invites.remove(open);
-        changed();
+        changed(one);
         return CompanyResult.OK;
     }
 
@@ -273,7 +279,7 @@ public final class CompanySection extends EconomySection {
         if (!one.may(by, CompanyPermission.OWN) || one.role(player) == null || one.role(player) == CompanyRole.OWNER
                 || role == CompanyRole.OWNER) return CompanyResult.NOT_ALLOWED;
         one.staff.get(player).role = role;
-        changed();
+        changed(one);
         return CompanyResult.OK;
     }
 
@@ -283,7 +289,7 @@ public final class CompanySection extends EconomySection {
         if (!one.may(by, CompanyPermission.OWN) || one.role(player) == null) return CompanyResult.NOT_ALLOWED;
         if (wage < 0L || wage > rules.wageCap()) return CompanyResult.TOO_MUCH;
         one.staff.get(player).wage = wage;
-        changed();
+        changed(one);
         return CompanyResult.OK;
     }
 
@@ -296,7 +302,7 @@ public final class CompanySection extends EconomySection {
             return CompanyResult.TOO_MUCH;
         one.workerItems = workerItems;
         one.managerCredits = managerCredits;
-        changed();
+        changed(one);
         return CompanyResult.OK;
     }
 
@@ -312,7 +318,7 @@ public final class CompanySection extends EconomySection {
         one.left.put(player, one.staff.remove(player));
         one.invites.removeIf(old -> old.player().equals(player));
         if (one.vote != null && one.vote.names(player)) one.vote = null;
-        changed();
+        changed(one);
         return CompanyResult.OK;
     }
 
@@ -324,7 +330,7 @@ public final class CompanySection extends EconomySection {
         if (name == null) return CompanyResult.BAD_NAME;
         if (nameTaken(name, one)) return CompanyResult.NAME_TAKEN;
         one.name = name;
-        changed();
+        changed(one);
         return CompanyResult.OK;
     }
 
@@ -333,7 +339,7 @@ public final class CompanySection extends EconomySection {
         if (one == null) return CompanyResult.NO_COMPANY;
         if (!one.may(by, CompanyPermission.OWN)) return CompanyResult.NOT_ALLOWED;
         one.logo = logo;
-        changed();
+        changed(one);
         return CompanyResult.OK;
     }
 
@@ -354,7 +360,7 @@ public final class CompanySection extends EconomySection {
         if (one == null || count <= 0) return;
         one.on(day(now));
         one.items = Math.max(0, one.items - count);
-        changed();
+        changed(company);
     }
 
     public synchronized void tookItems(Company company, UUID player, int count, long now) {
@@ -362,7 +368,7 @@ public final class CompanySection extends EconomySection {
         if (one == null || count <= 0) return;
         one.on(day(now));
         one.items += count;
-        changed();
+        changed(company);
     }
 
     /** How many credits of the company's {@code player} may still commit today: never what is owed in wages. */
@@ -386,7 +392,7 @@ public final class CompanySection extends EconomySection {
         if (one == null || credits <= 0L) return;
         one.on(day(now));
         one.spent = saturated(one.spent, credits);
-        changed();
+        changed(company);
     }
 
     // --- money -------------------------------------------------------------------------------
@@ -401,7 +407,7 @@ public final class CompanySection extends EconomySection {
         if (spendable(player) < amount || !owner().execute(LedgerPlan.builder().movePlayerFacing(account(player),
                 one.account(), amount, TransactionType.COMPANY_CAPITAL).build()).ok()) return CompanyResult.NO_CREDITS;
         payOwed(one);
-        changed();
+        changed(one);
         return CompanyResult.OK;
     }
 
@@ -419,7 +425,7 @@ public final class CompanySection extends EconomySection {
         if (amount > balance(one)) return CompanyResult.NO_CREDITS;
         if (!payShares(one, amount / total)) return CompanyResult.FAILED;
         one.founding = false;
-        changed();
+        changed(one);
         return CompanyResult.OK;
     }
 
@@ -445,7 +451,7 @@ public final class CompanySection extends EconomySection {
                 continue;
             if (pay == one.owed(player)) one.owed.remove(player);
             else one.owed.put(player, one.owed(player) - pay);
-            changed();
+            changed(one);
         }
     }
 
@@ -462,13 +468,13 @@ public final class CompanySection extends EconomySection {
             if (to != null && leg.type() != TransactionType.COMPANY_CAPITAL) {
                 boolean back = leg.type() == TransactionType.ESCROW_REFUND;
                 to.book(day(now), back ? 0L : leg.amount(), 0L, back ? -leg.amount() : 0L, 0L);
-                changed();
+                changed(to);
             }
             if (from != null) {
                 boolean wage = leg.type() == TransactionType.COMPANY_WAGE;
                 boolean share = leg.type() == TransactionType.COMPANY_PROFIT_SHARE;
                 from.book(day(now), 0L, wage ? leg.amount() : 0L, wage || share ? 0L : leg.amount(), share ? leg.amount() : 0L);
-                changed();
+                changed(from);
             }
         }
     }
@@ -489,7 +495,7 @@ public final class CompanySection extends EconomySection {
                     // Also while companies are off: switching them on again must not find every owner long gone.
                     one.ownerSeen = now;
                     setDirty();
-                    if (one.vote != null && one.vote.away) { one.vote = null; changed(); }
+                    if (one.vote != null && one.vote.away) { one.vote = null; changed(one); }
                 }
                 if (!rules.enabled()) continue;
                 staff.on(day(now));
@@ -499,12 +505,12 @@ public final class CompanySection extends EconomySection {
                 if (staff.wage > 0L && before < needed && staff.seconds >= needed) {
                     long wage = staff.wage;
                     if (market() != null) {
-                        // A listed company pays a founder no more than the daily limit, job pay included.
-                        wage = Math.min(wage, market().spending().founderPayLeft(one.id, player, now));
+                        // A listed company pays nobody more than the daily limit, job pay included.
+                        wage = Math.min(wage, market().spending().payLeft(one.id, player, now));
                         market().spending().paid(one.id, player, wage, now);
                     }
                     if (wage > 0L) one.owed.merge(player, wage, CompanySection::saturated);
-                    changed();
+                    changed(one);
                 }
                 setDirty();
             }
@@ -514,13 +520,17 @@ public final class CompanySection extends EconomySection {
 
     /** The slow work, once a simulation step: old invitations and books, votes that end, owners gone for good. */
     public synchronized void housekeeping(CompanyRules rules, long now, WindUp windUp) {
-        if (!rules.enabled() || EconomyHealth.frozen()) return;
+        if (EconomyHealth.frozen()) return;
+        // What is kept for one day only goes after that day, also while companies are switched off.
+        if (market() != null) market().rollDays(now);
+        for (Company one : companies.values())
+            if (one.left.values().removeIf(gone -> gone.day < day(now))) changed(one);
+        if (!rules.enabled()) return;
         for (Company one : List.copyOf(companies.values())) {
-            if (one.invites.removeIf(old -> now >= old.at() + CompanyRules.INVITE_DAYS * CompanyRules.DAY)) changed();
-            if (one.left.values().removeIf(gone -> gone.day < day(now))) changed();
+            if (one.invites.removeIf(old -> now >= old.at() + CompanyRules.INVITE_DAYS * CompanyRules.DAY)) changed(one);
             int days = one.books.size();
             one.trim(day(now));
-            if (days != one.books.size()) changed();
+            if (days != one.books.size()) changed(one);
             if (one.vote != null && now >= one.vote.endsAt && !votesPaused(one)
                     && endVote(one, rules, now, windUp)) continue;
             // Without an owner: one whose last person was erased while the economy stood still.
@@ -551,7 +561,7 @@ public final class CompanySection extends EconomySection {
         if (one.vote != null) return CompanyResult.VOTE_RUNNING;
         if (owned(candidate) >= rules.mostOwned()) return CompanyResult.OWNS_ENOUGH;
         one.vote = Company.Vote.owner(candidate, !handOver, voteEnd(now));
-        changed();
+        changed(one);
         return CompanyResult.OK;
     }
 
@@ -563,7 +573,7 @@ public final class CompanySection extends EconomySection {
         if (may == CompanyResult.OK) may = market().mayIssue(one, shares, price, now);
         if (may != CompanyResult.OK) return may;
         one.vote = Company.Vote.issue(shares, price, voteEnd(now));
-        changed();
+        changed(one);
         return CompanyResult.OK;
     }
 
@@ -573,7 +583,7 @@ public final class CompanySection extends EconomySection {
         CompanyResult may = mayAsk(one, by, rules);
         if (may != CompanyResult.OK) return may;
         one.vote = Company.Vote.close(voteEnd(now));
-        changed();
+        changed(one);
         return CompanyResult.OK;
     }
 
@@ -588,14 +598,16 @@ public final class CompanySection extends EconomySection {
 
     private static long voteEnd(long now) { return now + CompanyRules.VOTE_DAYS * CompanyRules.DAY; }
 
-    public synchronized CompanyResult castVote(UUID company, UUID by, boolean yes) {
+    /** @param seen the {@link VoteView#id()} of the vote that was shown; an answer never counts for another one */
+    public synchronized CompanyResult castVote(UUID company, UUID by, long seen, boolean yes) {
         Company one = get(company);
         if (one == null) return CompanyResult.NO_COMPANY;
         if (one.vote == null) return CompanyResult.NO_VOTE;
+        if (one.vote.id() != seen) return CompanyResult.VOTE_CHANGED;
         if (votesPaused(one)) return CompanyResult.TRADING_OFF;
         if (one.shares(by) <= 0) return CompanyResult.NO_SHARES;
         one.vote.votes.put(by, yes);
-        changed();
+        changed(one);
         return CompanyResult.OK;
     }
 
@@ -604,7 +616,7 @@ public final class CompanySection extends EconomySection {
         Company.Vote vote = one.vote;
         if (vote == null) return null;
         long[] sum = weigh(one, vote);
-        return new VoteView(vote.kind, vote.candidate, vote.shares, vote.price, vote.endsAt, sum[0], sum[1],
+        return new VoteView(vote.id(), vote.kind, vote.candidate, vote.shares, vote.price, vote.endsAt, sum[0], sum[1],
                 vote.votes.get(viewer));
     }
 
@@ -623,7 +635,7 @@ public final class CompanySection extends EconomySection {
     private boolean endVote(Company one, CompanyRules rules, long now, WindUp windUp) {
         Company.Vote vote = one.vote;
         one.vote = null;
-        changed();
+        changed(one);
         long[] sum = weigh(one, vote);
         if (sum[0] <= sum[1]) return false;
         switch (vote.kind) {
@@ -655,7 +667,7 @@ public final class CompanySection extends EconomySection {
         one.founding = false;
         one.vote = null;
         one.invites.removeIf(open -> open.role() == CompanyRole.OWNER || open.founder());
-        changed();
+        changed(one);
     }
 
     /**
@@ -668,7 +680,7 @@ public final class CompanySection extends EconomySection {
         if (from != null && one.shares(from) == count) one.shares.remove(from);
         else if (from != null) one.shares.merge(from, -count, Integer::sum);
         if (to != null) one.shares.merge(to, count, Math::addExact);
-        changed();
+        changed(one);
     }
 
     // --- closing -----------------------------------------------------------------------------
@@ -678,7 +690,8 @@ public final class CompanySection extends EconomySection {
         if (one == null) return CompanyResult.NO_COMPANY;
         if (!operator && !one.may(by, CompanyPermission.OWN)) return CompanyResult.NOT_ALLOWED;
         if (EconomyHealth.frozen()) return CompanyResult.FAILED;
-        if (!operator && listed(one)) return CompanyResult.NEEDS_VOTE;
+        // With every share gone (all shareholders were erased) there is nobody left to ask.
+        if (!operator && listed(one) && one.totalShares() > 0) return CompanyResult.NEEDS_VOTE;
         finish(one, windUp);
         return CompanyResult.OK;
     }
@@ -702,7 +715,7 @@ public final class CompanySection extends EconomySection {
             owner().execute(LedgerPlan.of(one.account(), SystemAccountId.RESERVE, left, TransactionType.COMPANY_PROFIT_SHARE));
         companies.remove(one.id);
         if (ledger() != null) ledger().dropCompany(one.account());
-        changed();
+        changed(one);
     }
 
     /** Who gets what cannot be divided: the largest holder, the owner among equals; the owner when nobody holds a share. */
@@ -742,7 +755,7 @@ public final class CompanySection extends EconomySection {
                 if (next != null) handOver(one, next, now);
                 else if (!EconomyHealth.frozen()) finish(one, windUp);
             }
-            changed();
+            changed(one);
         }
     }
 
@@ -794,7 +807,8 @@ public final class CompanySection extends EconomySection {
         return sum < 0L ? Long.MAX_VALUE : sum;
     }
 
-    private void changed() {
+    private void changed(Company one) {
+        one.revision++;
         revision++;
         setDirty();
     }

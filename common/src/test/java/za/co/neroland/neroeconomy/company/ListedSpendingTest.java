@@ -21,16 +21,18 @@ import za.co.neroland.neroeconomy.book.BookResult;
 import za.co.neroland.neroeconomy.book.OrderSource;
 import za.co.neroland.neroeconomy.book.Placed;
 import za.co.neroland.neroeconomy.book.VaultGoods;
+import za.co.neroland.neroeconomy.company.shares.ListedSpending;
 import za.co.neroland.neroeconomy.economy.LedgerPlan;
 import za.co.neroland.neroeconomy.economy.TransactionType;
 import za.co.neroland.neroeconomy.goods.Lot;
 import za.co.neroland.neroeconomy.market.CancelResult;
 import za.co.neroland.neroeconomy.obligation.EconomyJob;
+import za.co.neroland.neroeconomy.obligation.FulfillResult;
 import za.co.neroland.neroeconomy.obligation.JobState;
 import za.co.neroland.neroeconomy.obligation.JobType;
 import za.co.neroland.neroeconomy.obligation.ObligationSavedData;
 
-/** What a listed company may pay for goods and to its founders. Diamonds are worth 10 credits here, iron has no price. */
+/** What a listed company may pay for goods and to one person a day. Diamonds are worth 10 credits here, iron has no price. */
 class ListedSpendingTest {
     private final ListedWorld world = new ListedWorld();
     private final UUID ada = world.ada;
@@ -101,15 +103,48 @@ class ListedSpendingTest {
         assertTrue(buy(account, IRON, 1, 1L).ok());
     }
 
+    @Test void anOrderGivesBackOnlyWhatWasCountedToday() {
+        world.listEmpty();
+        Placed old = buy(account, IRON, 90, 10L);
+        world.days(1);
+        assertTrue(buy(account, CompanyWorld.GOLD, 100, 10L).ok());
+        // That order counted for yesterday: ending it makes no room today.
+        assertEquals(CancelResult.CANCELLED, world.store.book().cancel(world.env, old.orderId(), account));
+        assertEquals(BookResult.COMPANY_LIMIT, buy(account, IRON, 1, 1L).result());
+    }
+
+    @Test void listingEndsTheOrdersFromBefore() {
+        assertTrue(buy(account, DIAMOND, 1, 500L).ok());
+        assertTrue(buy(account, IRON, 2, 5L).ok());
+        long funds = world.funds(id) + 510L;
+        assertTrue(buy(CompanyWorld.account(cleo), DIAMOND, 1, 400L).ok());
+        world.list(10);
+        CompanyWork.afterListing(world.store, world.env, world.company());
+        world.sound();
+        assertEquals(funds, world.funds(id));
+        assertEquals(400L, world.escrow(), "only the player's order is left");
+    }
+
+    @Test void whatIsKeptForADayGoesWhileListingIsOff() {
+        world.listEmpty();
+        buy(account, IRON, 10, 10L);
+        world.market().spending().paid(id, ben, 300L, world.now);
+        assertEquals(700L, world.market().spending().payLeft(id, ben, world.now));
+        assertTrue(world.saved().contains(ben.toString()) || world.saved().contains("300"));
+        world.rules(ListedWorld.CLOSED);
+        world.companies().housekeeping(CompanyWorld.OFF, world.now + CompanyWorld.DAY, world.windUp());
+        assertFalse(world.saved().contains("300"), world.saved());
+    }
+
     @Test void theMoneyRulesHoldWhileListingIsOff() {
         world.listEmpty();
         world.rules(ListedWorld.CLOSED);
         assertEquals(BookResult.COMPANY_PRICE, buy(account, DIAMOND, 1, 16L).result());
     }
 
-    // --- founders ----------------------------------------------------------------------------
+    // --- people ------------------------------------------------------------------------------
 
-    @Test void aFounderEarnsNoMoreThanTheDailyLimitInWagesAndJobs() {
+    @Test void nobodyEarnsMoreThanTheDailyLimitInWagesAndJobs() {
         world.listEmpty();
         world.ok(world.companies().setWage(id, ada, ben, 1_000L, RULES));
         bounty(300L);
@@ -118,11 +153,11 @@ class ListedSpendingTest {
         long before = world.balance(ben);
         world.workHalfHour(ben);
         assertEquals(700L, world.balance(ben) + world.company().owedTotal() - before);
-        assertEquals(0L, world.market().spending().founderPayLeft(id, ben, world.now));
+        assertEquals(0L, world.market().spending().payLeft(id, ben, world.now));
         world.sound();
         // A new day, a new limit.
         world.days(1);
-        assertEquals(1_000L, world.market().spending().founderPayLeft(id, ben, world.now));
+        assertEquals(1_000L, world.market().spending().payLeft(id, ben, world.now));
     }
 
     @Test void aBountyOverTheLimitWaitsForAnotherDay() {
@@ -139,11 +174,66 @@ class ListedSpendingTest {
         world.sound();
     }
 
-    @Test void aFounderCannotTakeAJobThatPaysMoreThanADayAllows() {
+    @Test void thePayLimitHoldsForEverybodyAndNotOnlyFounders() {
+        world.hire(id, cleo, CompanyRole.WORKER);
+        world.listEmpty();
+        world.ok(world.companies().setWage(id, ada, cleo, 1_000L, RULES));
+        bounty(300L);
+        assertEquals(1, world.store.obligations().recordKill(world.store.market(), cleo, "minecraft:zombie", "", world.now));
+        long before = world.balance(cleo);
+        world.workHalfHour(cleo);
+        assertEquals(700L, world.balance(cleo) + world.company().owedTotal() - before);
+        // Somebody who never worked there has the same limit.
+        world.market().spending().paid(id, world.dora, 1_000L, world.now);
+        bounty(1L);
+        assertEquals(0, world.store.obligations().recordKill(world.store.market(), world.dora, "minecraft:zombie", "",
+                world.now));
+        world.sound();
+    }
+
+    @Test void aRewardThatCanNeverBePaidIsRefusedAtOnce() {
+        ObligationSavedData jobs = world.store.obligations();
+        assertEquals(FulfillResult.SUCCESS, jobs.payable(id, JobType.BOUNTY, "minecraft:zombie", 1, 5_000L, world.now));
+        world.listEmpty();
+        assertEquals(FulfillResult.DAILY_PAY, jobs.payable(id, JobType.BOUNTY, "minecraft:zombie", 1, 1_001L, world.now));
+        assertEquals(FulfillResult.SUCCESS, jobs.payable(id, JobType.BOUNTY, "minecraft:zombie", 1, 1_000L, world.now));
+        assertEquals(FulfillResult.GOODS_PRICE, jobs.payable(id, JobType.DELIVERY, DIAMOND, 10, 151L, world.now));
+        assertEquals(FulfillResult.SUCCESS, jobs.payable(id, JobType.DELIVERY, DIAMOND, 10, 150L, world.now));
+        // More than a day's pay, but a fair price for that many.
+        assertEquals(FulfillResult.SUCCESS, jobs.payable(id, JobType.DELIVERY, DIAMOND, 200, 3_000L, world.now));
+        assertEquals(FulfillResult.SUCCESS, jobs.payable(cleo, JobType.DELIVERY, DIAMOND, 1, 9_000L, world.now));
+    }
+
+    @Test void deliveredGoodsAreAPurchaseAndNotPay() {
+        world.listEmpty();
+        var spending = world.market().spending();
+        assertEquals(ListedSpending.Verdict.OK, spending.checkGoods(id, Map.of(IRON, 5), 600L, world.now));
+        spending.boughtGoods(id, Map.of(IRON, 5), 600L, world.now);
+        assertEquals(1_000L, spending.payLeft(id, ben, world.now));
+        assertEquals(ListedSpending.Verdict.DAILY_LIMIT, spending.checkGoods(id, Map.of(IRON, 5), 401L, world.now));
+        assertEquals(ListedSpending.Verdict.OK, spending.everGoods(id, Map.of(IRON, 5), 401L, world.now));
+        // Orders and deliveries share the day's limit.
+        assertEquals(BookResult.COMPANY_LIMIT, buy(account, CompanyWorld.GOLD, 41, 10L).result());
+        // Priced goods count with their own limit, and only the rest against the day's.
+        assertEquals(ListedSpending.Verdict.OK, spending.checkGoods(id, Map.of(IRON, 1, DIAMOND, 10), 550L, world.now));
+        assertEquals(ListedSpending.Verdict.PRICE_TOO_HIGH, spending.checkGoods(id, Map.of(DIAMOND, 10), 151L, world.now));
+    }
+
+    @Test void listingEndsJobsThatCanNeverBePaid() {
+        UUID dear = job(JobType.DELIVERY, DIAMOND, 16L);
+        UUID fair = job(JobType.DELIVERY, DIAMOND, 15L);
+        world.list(10);
+        CompanyWork.afterListing(world.store, world.env, world.company());
+        assertFalse(world.store.obligations().claim(dear, cleo, world.now));
+        assertTrue(world.store.obligations().claim(fair, cleo, world.now));
+        world.sound();
+    }
+
+    @Test void nobodyTakesAJobThatCanNeverBePaid() {
         world.listEmpty();
         UUID big = job(JobType.DELIVERY, IRON, 1_001L);
         assertFalse(world.store.obligations().claim(big, ben, world.now));
-        assertTrue(world.store.obligations().claim(big, cleo, world.now), "nobody else has a limit");
+        assertFalse(world.store.obligations().claim(big, cleo, world.now));
         assertTrue(world.store.obligations().claim(job(JobType.DELIVERY, IRON, 1_000L), ben, world.now));
     }
 

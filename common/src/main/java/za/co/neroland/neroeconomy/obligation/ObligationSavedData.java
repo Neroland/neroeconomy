@@ -34,6 +34,7 @@ import za.co.neroland.nerolandcore.progression.ProgressionGates;
 import za.co.neroland.neroeconomy.NeroEconomyCommon;
 import za.co.neroland.neroeconomy.api.CompanyAccountId;
 import za.co.neroland.neroeconomy.company.CompanyPermission;
+import za.co.neroland.neroeconomy.company.shares.ListedSpending;
 import za.co.neroland.neroeconomy.config.EconomyConfig;
 import za.co.neroland.neroeconomy.economy.EconomyHealth;
 import za.co.neroland.neroeconomy.economy.EconomySavedData;
@@ -192,6 +193,7 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
         if (issuer == null || type == null || target == null || target.isBlank() || quantity < 1
                 || destination == null || payout < 1L || expiresAt <= now()) return null;
         if (!targetUsable(type, target)) return null;
+        if (payable(issuer, type, target, quantity, payout, now()) != FulfillResult.SUCCESS) return null;
         // Player-target bounties are a server policy; the command adds the permission-level gate.
         if (JobTargets.isPlayer(target) && !EconomyConfig.PLAYER_BOUNTIES_ENABLED.get()) return null;
         if (!MarketLimits.withinCap(openJobCount(issuer), 1, EconomyConfig.MAX_JOBS_PER_PLAYER.get()))
@@ -238,6 +240,46 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
         jobs.put(id, job); invalidateSchedule(); setDirty(); return job;
     }
 
+    /**
+     * Whether {@code issuer} could ever pay this reward: always, unless it is a listed company. That one pays one
+     * person no more than the highest wage a day, and for goods no more than for any other purchase.
+     *
+     * @return {@link FulfillResult#SUCCESS}, or the reason to show
+     */
+    public FulfillResult payable(UUID issuer, JobType type, String target, int quantity, long payout, long now) {
+        if (owner() == null || !CompanyAccountId.isCompany(issuer) || !owner().shareMarket().isListed(issuer))
+            return FulfillResult.SUCCESS;
+        ListedSpending spending = owner().shareMarket().spending();
+        if (type == JobType.BOUNTY)
+            return payout > spending.mostForJob(issuer, now) ? FulfillResult.DAILY_PAY : FulfillResult.SUCCESS;
+        if (!JobTargets.isTag(target))
+            return spending.everGoods(issuer, Map.of(target, quantity), payout, now) == ListedSpending.Verdict.OK
+                    ? FulfillResult.SUCCESS : FulfillResult.GOODS_PRICE;
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (!matches(new ItemStack(item), target)) continue;
+            Map<String, Integer> goods = Map.of(BuiltInRegistries.ITEM.getKey(item).toString(), quantity);
+            if (spending.everGoods(issuer, goods, payout, now) == ListedSpending.Verdict.OK) return FulfillResult.SUCCESS;
+        }
+        return FulfillResult.GOODS_PRICE;
+    }
+
+    /** {@link #payable} for a job that exists; yes for one that does not. */
+    public synchronized FulfillResult payable(UUID id) {
+        EconomyJob job = jobs.get(id);
+        return job == null ? FulfillResult.SUCCESS
+                : payable(job.issuer(), job.type(), job.target(), job.quantity(), job.payout(), now());
+    }
+
+    /** Whether a listed company may pay {@code payout} today for exactly these goods; always yes for anybody else. */
+    FulfillResult payableToday(UUID issuer, Map<String, Integer> goods, long payout, long now) {
+        if (owner() == null) return FulfillResult.SUCCESS;
+        return switch (owner().shareMarket().spending().checkGoods(issuer, goods, payout, now)) {
+            case OK -> FulfillResult.SUCCESS;
+            case PRICE_TOO_HIGH -> FulfillResult.GOODS_PRICE;
+            case DAILY_LIMIT -> FulfillResult.GOODS_LIMIT;
+        };
+    }
+
     public synchronized boolean claim(UUID id, UUID player) { return claim(id, player, now()); }
 
     /** {@link #claim(UUID, UUID)} at economy time {@code now}: the rule itself, without a server. */
@@ -250,8 +292,8 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
         // A claim is exclusive, so the player a bounty is on must not be able to take it out of play.
         if (job.target().equals(JobTargets.player(player))) return false;
         if (!openTo(job, player)) return false;
-        // A listed company's founder can't take a job that pays more than they may get in a whole day.
-        if (owner() != null && job.payout() > owner().shareMarket().spending().mostForJob(job.issuer(), player, now))
+        // Nobody takes a job whose reward the company could never pay.
+        if (payable(job.issuer(), job.type(), job.target(), job.quantity(), job.payout(), now) != FulfillResult.SUCCESS)
             return false;
         jobs.put(id, job.claimedBy(player, now)); invalidateSchedule(); setDirty(); return true;
     }
@@ -291,8 +333,6 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
         MarketSavedData market = store.market();
         // Refuse before the inventory is touched when the payout could not be booked at all.
         if (!market.canAcceptCreditClaim(player.getUUID(), job.payout())) return FulfillResult.PAYOUT_BLOCKED;
-        if (job.payout() > store.shareMarket().spending().founderPayLeft(job.issuer(), player.getUUID(), now()))
-            return FulfillResult.FOUNDER_PAY;
         List<ItemStack> slots = player.getInventory().getNonEquipmentItems();
         int usable = 0;
         int modified = 0;
@@ -314,6 +354,11 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
             taken.merge(stack.getItem(), take, Integer::sum);
             remaining -= take;
         }
+        // For a listed company the delivery is a purchase, with the limits of every other one.
+        Map<String, Integer> bought = new LinkedHashMap<>();
+        taken.forEach((item, count) -> bought.put(BuiltInRegistries.ITEM.getKey(item).toString(), count));
+        FulfillResult payable = payableToday(job.issuer(), bought, job.payout(), now());
+        if (payable != FulfillResult.SUCCESS) return payable;
         List<ItemStack> goods = new ArrayList<>();
         taken.forEach((item, count) -> {
             int perStack = Math.max(1, new ItemStack(item).getMaxStackSize());
@@ -341,7 +386,7 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
         // The payout has been in the escrow account since the job was posted; it is now the worker's.
         if (!market.addCreditClaim(player.getUUID(), job.payout(), TransactionType.CONTRACT_PAYOUT))
             return FulfillResult.PAYOUT_BLOCKED;
-        store.shareMarket().spending().paid(job.issuer(), player.getUUID(), job.payout(), now());
+        store.shareMarket().spending().boughtGoods(job.issuer(), bought, job.payout(), now());
         remaining = job.quantity();
         for (ItemStack stack : slots) {
             if (remaining == 0) break;
@@ -396,9 +441,9 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
                     .merge(killer, 1, Integer::sum);
             changed = true;
             if (progress < job.quantity()) continue;
-            // A founder of a listed company who was paid enough for today is paid at a kill on a later day.
+            // Somebody a listed company has paid enough for today is paid at a kill on a later day.
             if (owner() != null && job.payout()
-                    > owner().shareMarket().spending().founderPayLeft(job.issuer(), killer, now)) continue;
+                    > owner().shareMarket().spending().payLeft(job.issuer(), killer, now)) continue;
             if (!market.addCreditClaim(killer, job.payout(), TransactionType.BOUNTY_PAYOUT)) continue;
             if (owner() != null) owner().shareMarket().spending().paid(job.issuer(), killer, job.payout(), now);
             bountyProgress.remove(job.id());
@@ -1011,12 +1056,18 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
     }
 
     /** A company is wound up: its unsettled jobs end, claimed or not, and their payouts go back to its account. */
-    public synchronized void closeJobsOf(UUID company) {
+    public synchronized void closeJobsOf(UUID company) { closeJobs(company, false); }
+
+    /** Ends the open jobs a company can never pay since it was listed; the rewards go back to it. */
+    public synchronized void closeUnpayableJobsOf(UUID company) { closeJobs(company, true); }
+
+    private void closeJobs(UUID company, boolean unpayable) {
         EconomyStore store = owner();
         MarketSavedData market = store == null ? null : store.market();
         boolean changed = false;
         for (EconomyJob job : new ArrayList<>(jobs.values())) {
             if (!job.issuer().equals(company)) continue;
+            if (unpayable && (terminal(job.state()) || payable(job.id()) == FulfillResult.SUCCESS)) continue;
             if (!terminal(job.state()) && !releasePayout(market, job)) continue;
             jobs.remove(job.id());
             bountyProgress.remove(job.id());

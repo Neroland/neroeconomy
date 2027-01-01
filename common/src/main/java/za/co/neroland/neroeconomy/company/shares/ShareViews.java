@@ -23,9 +23,13 @@ public final class ShareViews {
      * @param forSale   shares offered at prices allowed today
      * @param wanted    shares wanted at prices allowed today
      * @param newShares shares the company still offers that do not exist yet
+     * @param backMost  the most a buy-back may pay for a share: what it is worth, rounded up, at least 1
      */
     public record Facts(long listedAt, long last, long reference, long low, long high, long worth, int shares,
-            long forSale, long wanted, long newShares) { }
+            long forSale, long wanted, long newShares, long backMost) {
+        /** The highest price of a buy-back today; 0 when a share is worth less than today's lowest price. */
+        public long highestBuyBack() { return backMost < low ? 0L : Math.min(high, backMost); }
+    }
 
     /** All orders of one side at one price, added up. */
     public record Level(long price, long shares) { }
@@ -41,6 +45,6 @@ public final class ShareViews {
      */
     public record Own(int held, int free, boolean founder, long lockedUntil, int mostToBuy, List<OwnOrder> orders) { }
 
-    /** One open order of the viewer. {@code waiting}: its price is outside today's limits. */
+    /** One open order of the viewer. {@code waiting}: it cannot be filled at its price right now. */
     public record OwnOrder(long id, boolean buy, int shares, long price, long endsAt, boolean waiting) { }
 }

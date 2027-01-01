@@ -43,6 +43,7 @@ jobs.
 While you act for a [company](Player-Companies.md), you post jobs in its name: it pays, and the goods go to its vault. The
 button **For: everybody** can be switched to **For: staff only**. Only people who work for the company then see the job and
 can claim it, and someone who leaves the company can no longer finish it. Posting needs a manager or the owner.
+A company on the share market has [limits on what it may pay](Company-Shares.md#what-the-company-may-still-spend).
 
 ## Claiming and releasing
 

@@ -203,7 +203,7 @@ public final class HubSession implements HubRouter.HubServices {
     public long signature() {
         EconomyStore store = store();
         // A company's revision moves with its staff, roles and limits, and with it what this player may do.
-        long whom = forCompany() ? Objects.hash(actor.id(), store.companies().revision()) : 0L;
+        long whom = forCompany() ? Objects.hash(actor.id(), store.companies().revision(actor.id())) : 0L;
         return tabSignature(store) * 31L + whom;
     }
 
@@ -831,7 +831,7 @@ public final class HubSession implements HubRouter.HubServices {
 
     @Override public void companyCallVote(HubPages.RowRef row) { company.callVote(row); }
 
-    @Override public void companyVote(boolean yes) { company.vote(yes); }
+    @Override public void companyVote(long vote, boolean yes) { company.vote(vote, yes); }
 
     @Override public void companyLeave() { company.leave(); companyTop(); }
 
@@ -858,5 +858,5 @@ public final class HubSession implements HubRouter.HubServices {
 
     @Override public void investShareCancel(HubPages.RowRef row) { invest.shareCancel(row); }
 
-    @Override public void investShareVote(boolean yes) { invest.shareVote(yes); }
+    @Override public void investShareVote(long vote, boolean yes) { invest.shareVote(vote, yes); }
 }

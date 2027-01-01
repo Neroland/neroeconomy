@@ -30,6 +30,8 @@ public final class SharePages {
     public static final String TOTAL = "s_total";
     public static final String FOR_SALE = "s_for_sale";
     public static final String WANTED = "s_wanted";
+    /** The highest price of a buy-back today, 0 for none possible; on the company's own page only. */
+    public static final String BACK_MOST = "s_back_most";
     /** New shares the company itself still offers. */
     public static final String NEW = "s_new";
 
@@ -54,6 +56,8 @@ public final class SharePages {
     public static final String VOTE = "v_kind";
     /** Milliseconds a running vote has left; 0 for no vote. */
     public static final String VOTE_LEFT = "vote_left";
+    /** Which vote it is; sent back with the answer. */
+    public static final String VOTE_ID = "v_id";
     public static final String VOTE_YES = "v_yes";
     public static final String VOTE_NO = "v_no";
     /** The viewer's own vote: 0 not yet, 1 yes, 2 no. */
@@ -71,7 +75,7 @@ public final class SharePages {
     public static final String ROW_ORDER = "gui.neroeconomy.hub.shares.row.order";
     public static final List<String> KEYS = List.of(ROW_SELLERS, ROW_BUYERS, ROW_ORDER);
 
-    /** Row flags: an order to buy, and one whose price is outside today's limits. */
+    /** Row flags: an order to buy, and one that cannot be filled at its price right now. */
     public static final int FLAG_BUY = HubPage.FLAG_A;
     public static final int FLAG_WAITING = HubPage.FLAG_B;
 
@@ -125,6 +129,7 @@ public final class SharePages {
         out.put(VOTE, vote == null ? 0L : kind(vote.kind()));
         out.put(VOTE_LEFT, vote == null ? 0L : Math.max(1L, vote.endsAt() - now));
         if (vote == null) return;
+        out.put(VOTE_ID, vote.id());
         out.put(VOTE_YES, vote.yes());
         out.put(VOTE_NO, vote.no());
         out.put(VOTE_MINE, vote.mine() == null ? 0L : vote.mine() ? 1L : 2L);

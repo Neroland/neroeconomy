@@ -106,6 +106,22 @@ public final class CompanyWork {
         };
     }
 
+    /**
+     * A company has just gone on the market. Whatever it was still buying was agreed to under no limits, so its buying
+     * rules and purchase orders end and the credits come back, and so do jobs it could never pay now.
+     */
+    public static void afterListing(EconomyStore store, Company company) {
+        if (company != null) afterListing(store, Trading.env(store), company);
+    }
+
+    static void afterListing(EconomyStore store, TradeEnv env, Company company) {
+        AccountId account = company.account();
+        for (TradeRule rule : List.copyOf(store.rules().rulesOf(account)))
+            if (rule.buys()) store.rules().delete(env, account, rule.id());
+        for (BuyOrder bid : List.copyOf(store.book().buysOf(account))) store.book().cancel(env, bid.id(), account);
+        store.obligations().closeUnpayableJobsOf(company.id);
+    }
+
     private static void empty(EconomyStore store, TradeEnv env, AccountId from, UUID heir) {
         List<Lot> held = store.vault().stacks(from);
         if (held.isEmpty()) return;

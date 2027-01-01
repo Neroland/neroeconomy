@@ -51,6 +51,9 @@ final class ListedWorld extends CompanyWorld {
         ok(cancelFirst(id, ada));
     }
 
+    /** Ada puts credits into the company, which makes every share worth more. */
+    void payIn(long credits) { ok(companies().payIn(id, ada, credits, RULES)); }
+
     void buy(UUID who, int shares, long price) { ok(market().placeBuy(id, who, shares, price, now)); }
     void sell(UUID who, int shares, long price) { ok(market().placeSell(id, who, shares, price, now)); }
 

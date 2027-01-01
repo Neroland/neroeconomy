@@ -441,7 +441,9 @@ public final class BookSection extends EconomySection implements LotHolder, Escr
         }
         long refunded = 0L;
         for (Fill fill : fills) refunded += fill.refund();
-        store.shareMarket().spending().bought(owner, item, true, total - refunded, now);
+        // Only an order that stays open can have credits come back later.
+        if (left > 0) store.shareMarket().spending().ordered(owner, id, item, total - refunded, now);
+        else store.shareMarket().spending().bought(owner, item, true, total - refunded, now);
         if (left > 0) putBuy(new BuyOrder(id, owner, item, left, unitPrice, escrow, nextSequence++, expiry(env, now),
                 source));
         touch(item);
@@ -968,7 +970,7 @@ public final class BookSection extends EconomySection implements LotHolder, Escr
      */
     private static boolean closeBuy(TradeEnv env, EconomyStore store, BuyOrder bid, long escrow) {
         if (!giveBack(env, store, bid, escrow)) return false;
-        store.shareMarket().spending().returned(bid.owner(), bid.item(), escrow, store.ledger().now());
+        store.shareMarket().spending().returned(bid.owner(), bid.id(), escrow, store.ledger().now());
         return true;
     }
 

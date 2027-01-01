@@ -74,22 +74,41 @@ final class HubCompany {
     /** The company on screen: the picked one, else the one the hub acts for, else the first; null for none. */
     private Company current() {
         List<Company> mine = mine();
+        if (!CompanyWork.enabled()) for (Company company : mine) if (ownOrders(company)) return company;
         for (Company company : mine) if (company.id().equals(picked)) return company;
         UUID acting = actor.id();
         for (Company company : mine) if (company.id().equals(acting)) return company;
         return mine.isEmpty() ? null : mine.get(0);
     }
 
+    /** Whether the player owns this company and it has open orders for its own shares, which they may always cancel. */
+    private boolean ownOrders(Company company) {
+        if (company.role(self()) != CompanyRole.OWNER) return false;
+        ShareViews.Own own = market().own(company.id(), company.id(), now());
+        return own != null && !own.orders().isEmpty();
+    }
+
+    /** Whether the player only holds shares of a company on the stock market: they see what everybody sees. */
+    private boolean investor(Company company, CompanyRole role) {
+        return role == null && market().isListed(company.id());
+    }
+
     private static int role(CompanyRole role) { return role == null ? 0 : role.ordinal() + 1; }
 
-    /** The page that can be shown: a page the player's role does not reach falls back to the overview. */
+    /**
+     * The page that can be shown: a page the player's role does not reach falls back to the overview. While
+     * companies are switched off only the Shares page can be, for an owner who still has orders to cancel there.
+     */
     static HubAction.CompanyView reachable(HubAction.CompanyView wanted, boolean enabled, boolean registry,
-            boolean company, CompanyRole role) {
-        if (!enabled) return HubAction.CompanyView.HOME;
+            boolean company, CompanyRole role, boolean listed, boolean ownOrders) {
+        if (!enabled) return ownOrders ? HubAction.CompanyView.SHARES : HubAction.CompanyView.HOME;
         return switch (wanted) {
             case HOME -> wanted;
             case FOUND -> registry ? wanted : HubAction.CompanyView.HOME;
-            case OVERVIEW, BOOKS -> company ? wanted : HubAction.CompanyView.HOME;
+            case OVERVIEW -> company ? wanted : HubAction.CompanyView.HOME;
+            // A listed company's books are for its staff; its shareholders see what everybody sees.
+            case BOOKS -> !company ? HubAction.CompanyView.HOME
+                    : listed && role == null ? HubAction.CompanyView.OVERVIEW : wanted;
             default -> {
                 if (!company) yield HubAction.CompanyView.HOME;
                 CompanyPermission needs = switch (wanted) {
@@ -108,7 +127,8 @@ final class HubCompany {
         boolean enabled = CompanyWork.enabled();
         Company company = current();
         CompanyRole role = company == null ? null : company.role(self());
-        view = reachable(view, enabled, atRegistry(), company != null, role);
+        view = reachable(view, enabled, atRegistry(), company != null, role,
+                company != null && market().isListed(company.id()), company != null && ownOrders(company));
         long now = now();
         CompanySection companies = companies();
         CompanyRules rules = CompanyWork.rules();
@@ -131,7 +151,7 @@ final class HubCompany {
             UUID acting = actor.id();
             for (Company one : mine())
                 lines.add(new CompanyPages.CompanyLine(one.id(), one.name(), one.logo().packed(), role(one.role(self())),
-                        one.staffCount(), one.id().equals(acting)));
+                        investor(one, one.role(self())) ? 0 : one.staffCount(), one.id().equals(acting)));
             for (Company one : invitedBy) {
                 Company.Invite invite = companies.inviteOf(one.id(), self(), now);
                 if (invite != null) invites.add(new CompanyPages.InviteLine(one.id(), one.name(), one.logo().packed(),
@@ -188,14 +208,26 @@ final class HubCompany {
         CompanyRules rules = CompanyWork.rules();
         facts.put(CompanyPages.ROLE, (long) role(role));
         facts.put(CompanyPages.LOGO, (long) company.logo().packed());
+        facts.put(CompanyPages.MY_WAGE, company.wage(self()));
+        facts.put(CompanyPages.MY_OWED, company.owed(self()));
+        facts.put(CompanyPages.MY_SHARES, (long) company.shares(self()));
+        facts.put(CompanyPages.ACTING, company.id().equals(actor.id()) ? 1L : 0L);
+        CompanySection.VoteView vote = companies.vote(company, self());
+        facts.put(CompanyPages.VOTE_LEFT, vote == null ? 0L : Math.max(1L, vote.endsAt() - now));
+        facts.put(CompanyPages.OWNER_AWAY, CompanySection.ownerAway(company, now) ? 1L : 0L);
+        ShareViews.Facts listed = market().facts(company.id(), now);
+        facts.put(SharePages.LISTED, listed == null ? 0L : 1L);
+        if (listed != null) facts.put(SharePages.TOTAL, (long) listed.shares());
+        if (listed != null && role == null) {
+            facts.put(SharePages.LAST, listed.last());
+            facts.put(SharePages.WORTH, listed.worth());
+            return;
+        }
         facts.put(CompanyPages.BALANCE, companies.balance(company));
         facts.put(CompanyPages.FREE, companies.free(company));
         facts.put(CompanyPages.OWED, company.owedTotal());
         facts.put(CompanyPages.STAFF, (long) company.staffCount());
         facts.put(CompanyPages.MAX_STAFF, (long) rules.mostStaff());
-        facts.put(CompanyPages.MY_WAGE, company.wage(self()));
-        facts.put(CompanyPages.MY_OWED, company.owed(self()));
-        facts.put(CompanyPages.MY_SHARES, (long) company.shares(self()));
         long items = role == null ? 0L : companies.itemsLeft(company, self(), now);
         facts.put(CompanyPages.ITEMS_LEFT, items == Long.MAX_VALUE ? -1L : items);
         facts.put(CompanyPages.CREDITS_LEFT, role == CompanyRole.OWNER ? -1L
@@ -203,12 +235,7 @@ final class HubCompany {
         facts.put(CompanyPages.WORKER_ITEMS, (long) company.workerItems());
         facts.put(CompanyPages.MANAGER_CREDITS, company.managerCredits());
         facts.put(CompanyPages.WAGE_CAP, rules.wageCap());
-        facts.put(CompanyPages.ACTING, company.id().equals(actor.id()) ? 1L : 0L);
         facts.put(CompanyPages.FOUNDING, CompanySection.founding(company, now) ? 1L : 0L);
-        CompanySection.VoteView vote = companies.vote(company, self());
-        facts.put(CompanyPages.VOTE_LEFT, vote == null ? 0L : Math.max(1L, vote.endsAt() - now));
-        facts.put(CompanyPages.OWNER_AWAY, CompanySection.ownerAway(company, now) ? 1L : 0L);
-        facts.put(SharePages.LISTED, market().isListed(company.id()) ? 1L : 0L);
     }
 
     private ShareMarket market() { return store().shareMarket(); }
@@ -225,6 +252,7 @@ final class HubCompany {
         if (listed == null) SharePages.putBar(facts, market().bar(company.id(), now), company.totalShares(), paused);
         else {
             SharePages.putFacts(facts, listed, paused);
+            facts.put(SharePages.BACK_MOST, listed.highestBuyBack());
             orders = SharePages.orders(market().own(company.id(), company.id(), now), now);
         }
         SharePages.putVote(facts, companies().vote(company, self()), now);
@@ -254,13 +282,17 @@ final class HubCompany {
     long signature() {
         Company company = current();
         long now = now();
-        return Objects.hash(view, picked, actor.id(), CompanyWork.enabled(), companies().revision(),
+        // The first page lists several companies; every other one is about the company on screen alone.
+        boolean all = company == null || view == HubAction.CompanyView.HOME || view == HubAction.CompanyView.FOUND;
+        return Objects.hash(view, picked, actor.id(), CompanyWork.enabled(), company == null ? null : company.id(),
+                all ? companies().revision() : companies().revision(company.id()), mine().size(),
                 company == null ? 0L : companies().balance(company),
                 view == HubAction.CompanyView.INVITE || view == HubAction.CompanyView.STAFF
                         ? server().getPlayerList().getPlayers().size() : 0,
                 view == HubAction.CompanyView.FOUND || view == HubAction.CompanyView.HOME
                         ? NeroEconomyCommon.CURRENCY_PROVIDER.spendable(self()) : 0L,
-                companies().invitesOf(self(), now).size(), market().revision(), market().paused(),
+                companies().invitesOf(self(), now).size(), all ? 0L : market().revision(company.id()),
+                market().paused(),
                 // The bar counts whole days, and prices get new limits every day.
                 Math.floorDiv(now, CompanyRules.DAY), view != HubAction.CompanyView.SHARES || company == null ? 0L
                         : market().bar(company.id(), now).days());
@@ -428,9 +460,9 @@ final class HubCompany {
                 CompanyWork.rules(), now()), "message.neroeconomy.company.vote_called");
     }
 
-    void vote(boolean yes) {
+    void vote(long vote, boolean yes) {
         UUID company = target();
-        if (company != null) done(companies().castVote(company, self(), yes), "message.neroeconomy.company.voted");
+        if (company != null) done(companies().castVote(company, self(), vote, yes), "message.neroeconomy.company.voted");
     }
 
     void leave() {
@@ -442,7 +474,8 @@ final class HubCompany {
 
     void close() {
         UUID company = target();
-        if (company != null && store().shareMarket().isListed(company)) {
+        Company closing = company == null ? null : companies().get(company);
+        if (closing != null && market().isListed(company) && closing.totalShares() > 0) {
             done(companies().callCloseVote(company, self(), CompanyWork.rules(), now()),
                     "message.neroeconomy.company.vote_called");
             return;
@@ -457,8 +490,9 @@ final class HubCompany {
 
     void list(int shares, long price) {
         UUID company = target();
-        if (company != null) done(market().list(company, self(), shares, price, now()),
-                "message.neroeconomy.company.listed", shares, price);
+        if (company == null || refused(market().list(company, self(), shares, price, now()))) return;
+        CompanyWork.afterListing(store(), companies().get(company));
+        say("message.neroeconomy.company.listed", shares, price);
     }
 
     void issueVote(int shares, long price) {
@@ -474,8 +508,10 @@ final class HubCompany {
     }
 
     void cancelOrder(HubPages.RowRef row) {
-        UUID company = target();
-        if (company != null) done(market().cancel(company, self(), Long.parseLong(row.item()), now()),
-                "message.neroeconomy.company.order_cancelled");
+        // Not through target(): the company's own orders can be cancelled while companies are switched off.
+        Company company = current();
+        CompanyResult result = company == null ? CompanyResult.NO_COMPANY
+                : market().cancel(company.id(), self(), Long.parseLong(row.item()), now());
+        say(result.ok() ? "message.neroeconomy.company.order_cancelled" : result.key());
     }
 }

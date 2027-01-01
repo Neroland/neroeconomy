@@ -90,7 +90,7 @@ class HubCompanyTest {
         assertEquals("companyPayIn 50", call(HubAction.COMPANY_PAY_IN, null, 50, 0, ""));
         assertEquals("companyShare 60", call(HubAction.COMPANY_SHARE, null, 60, 0, ""));
         assertEquals("companyCallVote COMPANY_STAFF", call(HubAction.COMPANY_CALL_VOTE, STAFF, 0, 0, ""));
-        assertEquals("companyVote false", call(HubAction.COMPANY_VOTE, null, 0, 0, ""));
+        assertEquals("companyVote 17 false", call(HubAction.COMPANY_VOTE, null, 0, 17, ""));
         assertEquals("companyLeave", call(HubAction.COMPANY_LEAVE, null, 0, 0, ""));
         assertEquals("companyClose", call(HubAction.COMPANY_CLOSE, null, 0, 0, ""));
     }
@@ -247,18 +247,30 @@ class HubCompanyTest {
 
     @Test void aPageOutOfReachFallsBack() {
         for (CompanyView view : CompanyView.values()) {
-            assertEquals(CompanyView.HOME, HubCompany.reachable(view, false, true, true, CompanyRole.OWNER));
+            assertEquals(CompanyView.HOME, HubCompany.reachable(view, false, true, true, CompanyRole.OWNER, false, false));
             assertEquals(view == CompanyView.FOUND ? view : CompanyView.HOME,
-                    HubCompany.reachable(view, true, true, false, null));
-            assertEquals(view, HubCompany.reachable(view, true, true, true, CompanyRole.OWNER));
+                    HubCompany.reachable(view, true, true, false, null, false, false));
+            assertEquals(view, HubCompany.reachable(view, true, true, true, CompanyRole.OWNER, false, false));
         }
-        assertEquals(CompanyView.HOME, HubCompany.reachable(CompanyView.FOUND, true, false, true, CompanyRole.OWNER));
-        assertEquals(CompanyView.OVERVIEW, HubCompany.reachable(CompanyView.MANAGE, true, true, true, CompanyRole.MANAGER));
-        assertEquals(CompanyView.INVITE, HubCompany.reachable(CompanyView.INVITE, true, true, true, CompanyRole.MANAGER));
-        assertEquals(CompanyView.OVERVIEW, HubCompany.reachable(CompanyView.INVITE, true, true, true, CompanyRole.WORKER));
+        assertEquals(CompanyView.HOME, HubCompany.reachable(CompanyView.FOUND, true, false, true, CompanyRole.OWNER, false, false));
+        assertEquals(CompanyView.OVERVIEW, HubCompany.reachable(CompanyView.MANAGE, true, true, true, CompanyRole.MANAGER, false, false));
+        assertEquals(CompanyView.INVITE, HubCompany.reachable(CompanyView.INVITE, true, true, true, CompanyRole.MANAGER, false, false));
+        assertEquals(CompanyView.OVERVIEW, HubCompany.reachable(CompanyView.INVITE, true, true, true, CompanyRole.WORKER, false, false));
         // A shareholder who no longer works there sees the totals, never the staff.
-        assertEquals(CompanyView.OVERVIEW, HubCompany.reachable(CompanyView.STAFF, true, true, true, null));
-        assertEquals(CompanyView.BOOKS, HubCompany.reachable(CompanyView.BOOKS, true, true, true, null));
+        assertEquals(CompanyView.OVERVIEW, HubCompany.reachable(CompanyView.STAFF, true, true, true, null, false, false));
+        assertEquals(CompanyView.BOOKS, HubCompany.reachable(CompanyView.BOOKS, true, true, true, null, false, false));
         assertFalse(CompanyPermission.VIEW.allows(null));
+    }
+
+    @Test void whoOnlyHoldsSharesOfAListedCompanyDoesNotSeeItsBooks() {
+        assertEquals(CompanyView.OVERVIEW, HubCompany.reachable(CompanyView.BOOKS, true, true, true, null, true, false));
+        assertEquals(CompanyView.OVERVIEW, HubCompany.reachable(CompanyView.SHARES, true, true, true, null, true, false));
+        assertEquals(CompanyView.BOOKS,
+                HubCompany.reachable(CompanyView.BOOKS, true, true, true, CompanyRole.WORKER, true, false));
+    }
+
+    @Test void theOrdersOfTheCompanyStayWithinReachWhileCompaniesAreOff() {
+        for (CompanyView view : CompanyView.values()) assertEquals(CompanyView.SHARES,
+                HubCompany.reachable(view, false, true, true, CompanyRole.OWNER, true, true));
     }
 }

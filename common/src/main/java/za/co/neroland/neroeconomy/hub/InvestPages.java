@@ -175,11 +175,14 @@ public final class InvestPages {
      *
      * @param on    whether they are shown at all: always while going on the market is allowed, and otherwise only
      *              to somebody who still holds shares or has an open order
+     * @param count how many there are
+     * @param lines all of them, but only for the page that lists them
      * @param trade the company picked; null for none
      */
-    public record Players(boolean on, List<CompanyLine> lines, CompanyTrade trade) {
-        public static final Players NONE = new Players(false, List.of(), null);
+    public record Players(boolean on, int count, List<CompanyLine> lines, CompanyTrade trade) {
+        public static final Players NONE = new Players(false, 0, List.of(), null);
         public Players { lines = lines == null ? List.of() : List.copyOf(lines); }
+        public Players(boolean on, List<CompanyLine> lines, CompanyTrade trade) { this(on, lines.size(), lines, trade); }
     }
 
     /** Everything one Invest page is built from. Nothing in it names a player. */
@@ -272,7 +275,7 @@ public final class InvestPages {
         numbers.put(PLAY_BALANCE, view.practice() ? view.playBalance() : 0L);
         numbers.put(CAN_RESET, view.practice() && view.canReset() ? 1L : 0L);
         numbers.put(PLAYERS_ON, view.companies().on() ? 1L : 0L);
-        numbers.put(PLAYERS, (long) view.companies().lines().size());
+        numbers.put(PLAYERS, (long) view.companies().count());
         long[] series = null;
         if (view.view() == HubAction.InvestView.PORTFOLIO) {
             Totals totals = view.totals();
@@ -334,7 +337,7 @@ public final class InvestPages {
         numbers.put(PRACTICE, 0L);
         numbers.put(VIEW, (long) (trade == null ? HubAction.InvestView.COMPANIES : wanted).ordinal());
         numbers.put(PLAYERS_ON, players.on() ? 1L : 0L);
-        numbers.put(PLAYERS, (long) players.lines().size());
+        numbers.put(PLAYERS, (long) players.count());
         int perPage = COMPANY_ROWS;
         if (trade == null) {
             for (CompanyLine line : players.lines()) {

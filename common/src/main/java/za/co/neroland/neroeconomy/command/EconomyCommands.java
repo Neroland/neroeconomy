@@ -845,7 +845,10 @@ public final class EconomyCommands {
         if (player == null) return playerOnly(context);
         UUID id = parseId(context); if (id == null) return 0;
         if (frozen(context) || marketClosed(context, player)) return 0;
-        boolean ok = ObligationSavedData.get(player.level().getServer()).claim(id, player.getUUID());
+        ObligationSavedData store = ObligationSavedData.get(player.level().getServer());
+        FulfillResult payable = store.payable(id);
+        if (payable != FulfillResult.SUCCESS) return fail(context, payable.translationKey());
+        boolean ok = store.claim(id, player.getUUID());
         if (!ok) return fail(context, "command.neroeconomy.job.claim_failed");
         context.getSource().sendSuccess(() -> Component.translatable("command.neroeconomy.job.claimed"), false);
         return Command.SINGLE_SUCCESS;

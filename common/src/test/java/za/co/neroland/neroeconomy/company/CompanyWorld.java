@@ -43,6 +43,12 @@ class CompanyWorld extends TradeWorld {
         assertEquals(CompanyResult.OK, companies().accept(company, player, capital, RULES, now));
     }
 
+    /** Votes in the vote that is running now. */
+    CompanyResult castVote(UUID company, UUID player, boolean yes) {
+        CompanySection.VoteView vote = get(company) == null ? null : companies().vote(get(company), player);
+        return companies().castVote(company, player, vote == null ? 0L : vote.id(), yes);
+    }
+
     long funds(UUID company) { return companies().balance(get(company)); }
 
     /** Half an hour online: a day's wage is earned. */

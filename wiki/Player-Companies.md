@@ -103,7 +103,8 @@ Wages you have earned stay yours when you leave or are dismissed.
 
 The **Books** page shows income, wages, costs and profit for each of the last 30 days. Profit is income minus wages and
 costs. Older days are kept as one sum. Money the founders put in is not income, and what comes back from a cancelled
-order lowers the costs again. Staff and shareholders can read the books.
+order lowers the costs again. Staff and shareholders can read the books. Once the
+company is on the [share market](Company-Shares.md#what-shareholders-see), only its staff can.
 
 ![The Books page](https://raw.githubusercontent.com/Neroland/neroeconomy/main/wiki/images/company_books.png)
 
@@ -180,7 +181,7 @@ All of them are in `config/neroeconomy.properties` and are decided by the server
 | `companiesPerOwner` | 1 | How many companies one player may own. |
 | `companiesPerWorker` | 3 | How many companies one player may work for, their own included. |
 | `companyMaxStaff` | 16 | The most people in a company, the owner included. |
-| `companyWageCap` | 1,000 | The highest daily wage. For a company on the share market, also the most it pays one founder a day. |
+| `companyWageCap` | 1,000 | The highest daily wage. For a company on the share market, also the most it pays one person a day. |
 | `companyBlockedWords` | empty | Words a company name may not contain, with commas between them. |
 
 The settings for the share market are on the page about [company shares](Company-Shares.md#settings-for-server-owners).
@@ -200,6 +201,7 @@ On the server console the list shows ids only, so that names do not end up in th
 
 ## Privacy
 
-People in a company see each other's names, roles, wages and shares. Everybody else sees the company's name on its shops,
+People in a company see each other's names, roles, wages and shares. In a company on the share market this is only for
+people who work there. Everybody else sees the company's name on its shops,
 and nothing about who is in it, also when the company is on the share market. The store keeps no note of who bought, sold or took what for the company. See
 [Privacy](Privacy-and-Erasure.md).

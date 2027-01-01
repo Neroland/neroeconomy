@@ -34,7 +34,9 @@ class HubRouterExtremesTest {
      * limit price and total (refused by the rules section).
      */
     private static final Set<String> MAX_PASSES = Set.of("MARKET_BUY b", "MARKET_SELL_QUOTE b", "MARKET_SELL b",
-            "MARKET_BID_QUOTE b", "MARKET_BID b", "RULE_ADD a", "RULE_ADD b");
+            "MARKET_BID_QUOTE b", "MARKET_BID b", "RULE_ADD a", "RULE_ADD b",
+            // The id of the vote that was shown: it is only compared.
+            "COMPANY_VOTE b", "INVEST_SHARE_VOTE b");
 
     private static Map<UUID, RowRef> rows() {
         Map<UUID, RowRef> rows = new LinkedHashMap<>();

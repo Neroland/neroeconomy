@@ -88,7 +88,8 @@ You can see your own. An operator with permission level 2 can look up any player
 
 ## Who can see what in a company
 
-People in a company see each other's name, role, wage and shares. An invited player sees the company's name. Everybody else
+People in a company see each other's name, role, wage and shares; in a company on the share market only the people who work
+there do. An invited player sees the company's name. Everybody else
 sees that name on the company's shops, and on the share market if it is there, and not who is in it. The names of people are looked up when the page is opened and
 are not stored. A company's name is free text that others can read, so leave personal details out of it; an operator can
 block words and change a name.

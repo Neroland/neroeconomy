@@ -30,7 +30,7 @@ class ListedCompanyTest {
 
     private CompanySection companies() { return world.companies(); }
     private CompanySection.VoteView vote(UUID viewer) { return companies().vote(world.company(), viewer); }
-    private void cast(UUID who, boolean yes) { world.ok(companies().castVote(id, who, yes)); }
+    private void cast(UUID who, boolean yes) { world.ok(world.castVote(id, who, yes)); }
 
     /** Listed, with Cleo holding 100 new shares of 1,100. */
     private void traded() {
@@ -50,11 +50,11 @@ class ListedCompanyTest {
         world.ok(companies().callIssueVote(id, ada, 50, 110L, RULES, world.now));
         world.refused(CompanyResult.VOTE_RUNNING, companies().callIssueVote(id, ada, 50, 110L, RULES, world.now));
         world.refused(CompanyResult.VOTE_RUNNING, companies().callCloseVote(id, ada, RULES, world.now));
-        world.refused(CompanyResult.NO_SHARES, companies().castVote(id, dora, true));
+        world.refused(CompanyResult.NO_SHARES, world.castVote(id, dora, true));
         cast(ada, true);
         cast(ben, false);
         cast(cleo, false);
-        assertEquals(new CompanySection.VoteView(Company.VoteKind.ISSUE, null, 50, 110L, world.now + 3L * DAY, 600L,
+        assertEquals(new CompanySection.VoteView(vote(cleo).id(), Company.VoteKind.ISSUE, null, 50, 110L, world.now + 3L * DAY, 600L,
                 500L, false), vote(cleo));
         assertNull(vote(dora).mine());
         world.reload();
@@ -66,6 +66,44 @@ class ListedCompanyTest {
         assertEquals(50L, world.facts().newShares());
         world.buy(dora, 50, 110L);
         assertEquals(1_150, world.company().totalShares());
+    }
+
+    @Test void anAnswerCountsOnlyForTheVoteItWasGivenTo() {
+        world.listEmpty();
+        world.ok(companies().callIssueVote(id, ada, 50, 100L, RULES, world.now));
+        long seen = vote(ben).id();
+        world.days(3);
+        world.refused(CompanyResult.NO_VOTE, companies().castVote(id, ben, seen, true));
+        world.ok(companies().callCloseVote(id, ada, RULES, world.now));
+        world.refused(CompanyResult.VOTE_CHANGED, companies().castVote(id, ben, seen, true));
+        assertNull(vote(ben).mine());
+        world.ok(companies().castVote(id, ben, vote(ben).id(), true));
+    }
+
+    @Test void anIssueIsCutToWhatIsAllowedWhenTheVoteEnds() {
+        world.payIn(90_000L);
+        world.listEmpty();
+        world.ok(companies().callIssueVote(id, ada, 1_000, 100L, RULES, world.now));
+        cast(ada, true);
+        // By then the company has bought some of its shares back, so that fewer new ones are allowed.
+        world.days(2);
+        world.ok(world.market().buyBack(id, ada, 50, 100L, world.now));
+        world.later(6L * DAY);
+        world.sell(ben, 50, 100L);
+        world.step();
+        assertEquals(950, world.company().totalShares());
+        assertEquals(950L, world.facts().newShares());
+    }
+
+    @Test void withNoSharesLeftTheOwnerClosesWithoutAVote() {
+        world.listEmpty();
+        world.company().shares.clear();
+        assertEquals(0, world.company().totalShares());
+        assertEquals(0L, world.facts().worth());
+        world.step();
+        world.refused(CompanyResult.NOT_ALLOWED, companies().close(id, ben, false, world.windUp()));
+        world.ok(companies().close(id, ada, false, world.windUp()));
+        assertNull(world.company());
     }
 
     @Test void aVoteNeedsMoreThanHalfOfWhatWasCast() {
@@ -85,6 +123,7 @@ class ListedCompanyTest {
     }
 
     @Test void anIssueEndsABuyBackThatIsStillOpen() {
+        world.payIn(90_000L);
         traded();
         world.ok(companies().callIssueVote(id, ada, 50, 100L, RULES, world.now));
         cast(ada, true);
@@ -130,7 +169,7 @@ class ListedCompanyTest {
         world.ok(companies().callCloseVote(id, ada, RULES, world.now));
         cast(ada, true);
         world.rules(ListedWorld.CLOSED);
-        world.refused(CompanyResult.TRADING_OFF, companies().castVote(id, ben, true));
+        world.refused(CompanyResult.TRADING_OFF, world.castVote(id, ben, true));
         world.days(10);
         assertNotNull(vote(ada));
         world.rules(ListedWorld.OPEN);
@@ -159,6 +198,7 @@ class ListedCompanyTest {
     // --- closing -----------------------------------------------------------------------------
 
     @Test void onlyTheShareholdersCloseAListedCompany() {
+        world.payIn(90_000L);
         traded();
         world.refused(CompanyResult.NEEDS_VOTE, companies().close(id, ada, false, world.windUp()));
         world.refused(CompanyResult.NOT_ALLOWED, companies().callCloseVote(id, ben, RULES, world.now));
@@ -176,9 +216,9 @@ class ListedCompanyTest {
         assertNull(world.company());
         assertFalse(world.market().isListed(id));
         assertEquals(0L, world.escrow());
-        // 20,000 credits over 1,100 shares; Dora has her order back.
-        assertEquals(1_800L, world.balance(cleo) - cleoBefore);
-        assertEquals(7_200L, world.balance(ben) - benBefore);
+        // 110,000 credits over 1,100 shares; Dora has her order back.
+        assertEquals(10_000L, world.balance(cleo) - cleoBefore);
+        assertEquals(40_000L, world.balance(ben) - benBefore);
         assertEquals(1_800L, world.balance(dora) - doraBefore);
         assertEquals(7L, world.held(ada, CompanyWorld.DIAMOND));
         assertNoRows(world.market());

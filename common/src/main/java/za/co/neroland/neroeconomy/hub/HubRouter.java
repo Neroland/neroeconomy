@@ -193,7 +193,7 @@ public final class HubRouter {
         void companyPayIn(long credits);
         void companyShare(long credits);
         void companyCallVote(HubPages.RowRef row);
-        void companyVote(boolean yes);
+        void companyVote(long vote, boolean yes);
         void companyLeave();
         void companyClose();
 
@@ -213,7 +213,7 @@ public final class HubRouter {
 
         void investShareCancel(HubPages.RowRef row);
 
-        void investShareVote(boolean yes);
+        void investShareVote(long vote, boolean yes);
     }
 
     /** An auction's length and orbit switch, as {@code AUCTION_CREATE} carries them: {@code minutes:0|1}. */
@@ -392,7 +392,7 @@ public final class HubRouter {
             case COMPANY_PAY_IN -> services.companyPayIn(a);
             case COMPANY_SHARE -> services.companyShare(a);
             case COMPANY_CALL_VOTE -> services.companyCallVote(row);
-            case COMPANY_VOTE -> services.companyVote(a == 1L);
+            case COMPANY_VOTE -> services.companyVote(b, a == 1L);
             case COMPANY_LEAVE -> services.companyLeave();
             case COMPANY_CLOSE -> services.companyClose();
             case COMPANY_LIST -> services.companyList((int) a, b);
@@ -403,7 +403,7 @@ public final class HubRouter {
             case INVEST_SHARE_BUY -> services.investShareBuy((int) a, b);
             case INVEST_SHARE_SELL -> services.investShareSell((int) a, b);
             case INVEST_SHARE_CANCEL -> services.investShareCancel(row);
-            case INVEST_SHARE_VOTE -> services.investShareVote(a == 1L);
+            case INVEST_SHARE_VOTE -> services.investShareVote(b, a == 1L);
             default -> { return Result.UNKNOWN_ACTION; }
         }
         return Result.OK;
@@ -476,7 +476,8 @@ public final class HubRouter {
             case ADMIN_GRANT, ADMIN_TAKE -> credits(a);
             case ADMIN_SET -> between(a, 0L, MAX_CREDITS);
             case COMPANY_VIEW -> between(a, 0L, HubAction.CompanyView.values().length - 1L);
-            case COMPANY_ACT, COMPANY_VOTE, INVEST_SHARE_VOTE -> flag(a);
+            case COMPANY_ACT -> flag(a);
+            case COMPANY_VOTE, INVEST_SHARE_VOTE -> flag(a) && b >= 0L;
             case COMPANY_LIST, COMPANY_ISSUE_VOTE, COMPANY_BUY_BACK, INVEST_SHARE_BUY, INVEST_SHARE_SELL ->
                     between(a, 1L, ShareRules.MOST_SHARES) && between(b, 1L, ShareRules.MOST_PRICE);
             case COMPANY_FOUND -> credits(a) && between(b, 0L, MAX_LOGO);

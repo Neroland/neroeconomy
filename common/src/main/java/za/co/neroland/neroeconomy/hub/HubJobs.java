@@ -174,6 +174,11 @@ final class HubJobs {
 
     void claim(HubPages.RowRef row) {
         if (marketClosed()) return;
+        FulfillResult payable = store().payable(row.id());
+        if (payable != FulfillResult.SUCCESS) {
+            say(payable.translationKey());
+            return;
+        }
         say(store().claim(row.id(), self()) ? "command.neroeconomy.job.claimed" : "command.neroeconomy.job.claim_failed");
     }
 
@@ -262,6 +267,12 @@ final class HubJobs {
         }
         // A payout is promised to another player, so unvested starting credits cannot fund it.
         if (company && !actor.maySpend(payout)) return;
+        FulfillResult payable = store.payable(issuer, type, target, form.quantity(), payout,
+                NeroEconomyCommon.CURRENCY_PROVIDER.now());
+        if (payable != FulfillResult.SUCCESS) {
+            say(payable.translationKey());
+            return;
+        }
         if (!company && NeroEconomyCommon.CURRENCY_PROVIDER.lockBlocks(self(), payout)) {
             say("command.neroeconomy.funds_locked", NeroEconomyCommon.CURRENCY_PROVIDER.spendable(self()),
                     EconomyConfig.STARTING_BALANCE_VEST_MINUTES.get());

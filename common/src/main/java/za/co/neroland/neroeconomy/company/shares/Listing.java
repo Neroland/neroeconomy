@@ -14,7 +14,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 /**
  * What the share market keeps about one company: before it is listed only how far it is, afterwards its founders,
  * prices and open orders. Changed by {@link ShareMarket} only. Players are in here as ids: customers until enough
- * of them are counted, founders, whoever has an open order, and today's trading pairs and founders' pay.
+ * of them are counted, founders, whoever has an open order, and, for the day only, today's trading
+ * pairs and who was paid how much.
  */
 final class Listing {
     /** Shares traded today between two accounts, whichever of them bought. */
@@ -37,12 +38,17 @@ final class Listing {
     final Set<UUID> founders = new LinkedHashSet<>();
     long last;
     long reference;
-    /** The day {@link #pairs}, {@link #founderPay} and {@link #unpriced} count for. */
+    /** The day {@link #pairs}, {@link #dayPay}, {@link #unpriced} and {@link #counted} count for. */
     long day;
     final List<Pair> pairs = new ArrayList<>();
-    final Map<UUID, Long> founderPay = new LinkedHashMap<>();
+    /** What each person was paid today, wages and jobs together. */
+    final Map<UUID, Long> dayPay = new LinkedHashMap<>();
     /** Credits spent today on goods without a market price. */
     long unpriced;
+    /** How much of {@link #unpriced} each purchase order still open may give back, by the order's id. */
+    final Map<UUID, Long> counted = new LinkedHashMap<>();
+    /** Counts this company's changes, so that an open page knows when to be built again. Not saved. */
+    long revision;
     final List<ShareOrder> orders = new ArrayList<>();
 
     Listing(UUID company) { this.company = company; }
@@ -55,8 +61,9 @@ final class Listing {
         day = today;
         reference = last;
         pairs.clear();
-        founderPay.clear();
+        dayPay.clear();
         unpriced = 0L;
+        counted.clear();
         return true;
     }
 
@@ -71,15 +78,17 @@ final class Listing {
             Codec.LONG.optionalFieldOf("reference", 0L).forGetter(l -> l.reference),
             Codec.LONG.optionalFieldOf("day", 0L).forGetter(l -> l.day),
             Pair.CODEC.listOf().optionalFieldOf("pairs", List.of()).forGetter(l -> List.copyOf(l.pairs)),
-            Codec.unboundedMap(ShareOrder.UUIDS, Codec.LONG).optionalFieldOf("founder_pay", Map.of())
-                    .forGetter(l -> Map.copyOf(l.founderPay)),
+            Codec.unboundedMap(ShareOrder.UUIDS, Codec.LONG).optionalFieldOf("day_pay", Map.of())
+                    .forGetter(l -> Map.copyOf(l.dayPay)),
             Codec.LONG.optionalFieldOf("unpriced", 0L).forGetter(l -> l.unpriced),
+            Codec.unboundedMap(ShareOrder.UUIDS, Codec.LONG).optionalFieldOf("counted", Map.of())
+                    .forGetter(l -> Map.copyOf(l.counted)),
             ShareOrder.CODEC.listOf().optionalFieldOf("orders", List.of()).forGetter(l -> List.copyOf(l.orders)))
             .apply(i, Listing::load));
 
     private static Listing load(UUID company, long sales, boolean met, List<UUID> customers, long listedAt,
-            List<UUID> founders, long last, long reference, long day, List<Pair> pairs, Map<UUID, Long> founderPay,
-            long unpriced, List<ShareOrder> orders) {
+            List<UUID> founders, long last, long reference, long day, List<Pair> pairs, Map<UUID, Long> dayPay,
+            long unpriced, Map<UUID, Long> counted, List<ShareOrder> orders) {
         Listing row = new Listing(company);
         row.sales = Math.max(0L, sales);
         row.met = met;
@@ -91,8 +100,9 @@ final class Listing {
         row.reference = Math.max(least, reference);
         row.day = day;
         row.pairs.addAll(pairs);
-        row.founderPay.putAll(founderPay);
+        row.dayPay.putAll(dayPay);
         row.unpriced = Math.max(0L, unpriced);
+        row.counted.putAll(counted);
         for (ShareOrder order : orders) if (order.valid()) row.orders.add(order);
         return row;
     }

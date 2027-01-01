@@ -10,6 +10,8 @@ server. Here you buy from the company or from another player, and it can go well
 **Put in only what you can miss.** The Reserve does not protect this money. A company can lose its credits, and a share
 can only be sold when somebody wants to buy it.
 
+**The owner decides what the company buys and what happens to its goods. Only invest in people you trust.**
+
 ## When a company is ready
 
 The **Shares** page of the Company tab shows how far a company has come. It needs all three of these:
@@ -35,6 +37,8 @@ come in if all of them sell.
 - The price you pick is the first price of a share.
 - The credits for new shares go to the company, not to you.
 - If the company was still taking in founders, that ends now.
+- The company's open buying orders and buying rules end, and their credits go back to it. Jobs with a reward the company may
+  [no longer pay](#what-the-company-may-still-spend) end too. Post them again within the limits.
 - There is no way back. A company leaves the share market only by closing.
 
 ### What happens to your part
@@ -87,6 +91,7 @@ press again.
 - **Nobody wants it at that price.** Look at the list of buyers. To sell at once, ask for no more than the best of them
   offers.
 - **The price is outside today's limits.** The order is marked as waiting, and is looked at again when the limits reach it.
+- **The company buys back above what a share is worth.** Such an order waits as well.
 - **Somebody else was first.** Cheaper offers, and older ones at the same price, go before yours.
 - **The company still sells new shares.** As long as it does, buyers can take those instead.
 - **You are a founder.** Founders can sell 7 days after the company went on the share market.
@@ -115,6 +120,9 @@ as you hold them when the vote ends, and you can change your mind until then. On
 People who work for the company vote on its **Shares** page. Everybody else votes on the page of the company in the Invest
 tab. Nobody sees who voted for what.
 
+If fewer new shares are allowed when the vote ends than were asked for, the company offers as many as it may. A company
+with no shares left, because every holder was erased, has nobody to ask: its owner can close it at once.
+
 ![The Shares page with a vote running](https://raw.githubusercontent.com/Neroland/neroeconomy/main/wiki/images/company_shares.png)
 
 ![A vote on the page of a company](https://raw.githubusercontent.com/Neroland/neroeconomy/main/wiki/images/invest_company_vote.png)
@@ -134,6 +142,11 @@ company, and talk to its owner, before you buy.
 The owner can have the company buy its own shares. Type a number and a price on the Shares page and press **Buy back** twice. The
 company pays with its own credits, but never with credits it owes as wages.
 
+A company pays at most what a share is **worth today**, rounded up to a whole credit, so nobody gets more out of it than
+their part. The page shows the highest price. If a share is worth less than today's lowest price, no buying back is possible
+that day, and the page says so. An order waits while its price is above what a share is worth, and a buy-back never moves the
+price of a share. The owner can always cancel the company's orders, also while the server has switched companies off.
+
 Shares it gets back cease to exist, so everybody who keeps theirs then holds a bigger part. A company cannot buy back while it
 is still selling new shares, and at least one share always remains.
 
@@ -144,10 +157,23 @@ Shareholders' credits belong in the business, so a company on the share market h
 - It pays at most **one and a half times the market price** for goods.
 - For goods without a market price, and for renamed, enchanted or damaged ones, it spends at most **1,000 credits a day** in
   all.
-- It pays each **founder at most 1,000 credits a day**, wages and payouts for jobs together.
+- **Goods handed in for a job count as bought,** with the same two limits. The reward is the price.
+- It pays **one person at most 1,000 credits a day**, wages and payouts for bounties together. This counts for everybody,
+  whether they work there or not.
 
-This counts for everybody who buys for the company, and for its Auto-Traders too. The 1,000 credits are the server's highest daily
+A job with a reward that can never be paid is refused when it is posted. If only today's limit is used up, hand the goods in
+tomorrow; you keep them until then.
+
+The limits on goods hold for everybody who buys for the company, and for its Auto-Traders too. The 1,000 credits are the server's highest daily
 wage (`companyWageCap`).
+
+The limits do not say what the company buys. The owner picks the goods, and can take them out of the company's vault.
+
+## What shareholders see
+
+Everybody can see the prices, how many shares there are and what one is worth. If you hold shares but do not work for the
+company, you also see your own shares, your orders and the running vote. The balance, the books, the staff and the wages are
+for the people who work there.
 
 ## When the company closes
 
@@ -163,7 +189,8 @@ Two things need no vote: a company closes by itself when its owner has been away
   move the price. You cannot trade with yourself.
 - **No quiet takeover.** Nobody but a founder can buy more than a quarter of the shares, open orders included.
 - **No quick exit.** Founders wait 7 days before they can sell.
-- **No emptying the company.** The limits above stop an owner from paying the shareholders' credits out to friends.
+- **No emptying the company.** The limits above stop an owner from paying the shareholders' credits out to friends. They do not
+  stop an owner from buying goods and using them up, so look at who runs the company.
 - **No made-up customers.** Staff and shareholders do not count as customers.
 
 None of this says that a company is well run. [Fair play](Fair-Play.md) has the rules for the whole economy.
@@ -180,7 +207,7 @@ All of them are in `config/neroeconomy.properties` and are decided by the server
 | `companyListingCustomers` | 5 | 0 to 100 | Different customers from outside it has to have had. |
 | `companyDailyPriceLimit` | 20 | 1 to 100 | How far a share can move in a day, in percent. |
 
-`companyWageCap` also sets the two daily limits in [What the company may still spend](#what-the-company-may-still-spend).
+`companyWageCap` also sets the daily limits in [What the company may still spend](#what-the-company-may-still-spend).
 
 ## Privacy
 

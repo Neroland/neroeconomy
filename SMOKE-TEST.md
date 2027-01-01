@@ -340,9 +340,9 @@ Use A (owner), B (staff) and C (a player from outside). For a fast loop set `com
 - **Votes.** A asks for more new shares, for B as the new owner and for closing, one at a time. C votes on the Invest tab, B on
   the Shares page. A second vote while one runs is refused. With a tie or no votes nothing happens.
 - **Buy-back.** A buys shares back: the number of shares falls and everybody else's part grows. It is refused while new
-  shares are on offer and when only credits owed as wages are left.
+  shares are on offer, above what a share is worth and when only credits owed as wages are left.
 - **Spending limits.** The listed company cannot buy goods above one and a half times their market price, spends at most
-  `companyWageCap` a day on goods without one, and pays A and B no more than that a day each, job payouts included.
+  `companyWageCap` a day on goods without one, and pays each person no more than that a day, bounties included. Goods handed in for a job count as bought.
 - **Switch.** `companyListing=false`: no new order, trade or vote, an open order can be cancelled. Turn it on again and
   everything goes on.
 - **Close.** After a yes, every share order is refunded, wages are paid and the rest is split by shares.

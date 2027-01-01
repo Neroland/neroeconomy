@@ -99,14 +99,20 @@ Forge (all but 1.20.5, which Forge has no release for), and NeoForge (1.20.2+): 
   only together with the credits that pay for them, one ledger plan a fill. Credits behind buy orders are in escrow and in
   `escrowObligations`; offered shares stay with their holder.
 - **Credits leave a listed company** only as wages, job pay, purchases, buy-backs and shared profit. Every new way to
-  buy for an account asks `ListedSpending.check` before anything moves and reports with `bought` (and `returned`); every new
-  way to pay a player asks `founderPayLeft` and reports with `paid`. This holds while listing is off, too.
+  buy for an account asks `ListedSpending.check` before anything moves and reports with `bought`, or `ordered` and
+  `returned` for an order; goods handed in for a job are a purchase too (`checkGoods`, `boughtGoods`). Every new way to pay a
+  player, founder or not, asks `payLeft` and reports with `paid`. This holds while listing is off, too.
+- **A buy-back costs at most what a share is worth** (`backMost`), when it is placed and at every fill, and never counts for
+  the price.
+- **Shareholders who are not staff** of a listed company see what everybody sees and their own rows: no balance, wages,
+  staff, limits or books.
+- **A vote is answered by its id** (`VoteView.id`), so that an answer never counts for another vote.
 - **Every new sale path** calls `ShareMarket.sold`, which counts it toward the listing bar.
 - **The owner does not hand over, close or issue alone.** For a listed company that is a vote (`callVote`, `callCloseVote`,
-  `callIssueVote`); only operators and the 90-day rule close without one.
+  `callIssueVote`); only operators, the 90-day rule and the owner of a company with no shares left close without one.
 - **Nobody is named.** Screens get `ShareViews` only: prices, sums and the viewer's own orders, never who holds or trades.
 - `companyListing=false`, paused companies and a closed market stop listings, orders, fills and votes. Cancelling always
-  works, and nothing runs out while listing is off.
+  works, also with companies switched off, and nothing runs out while listing is off. Counts of the day are wiped in any case.
 
 ## Build layout and verification
 

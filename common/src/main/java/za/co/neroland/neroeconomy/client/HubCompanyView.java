@@ -54,6 +54,12 @@ final class HubCompanyView extends HubSharesTab {
 
     private boolean enabled() { return header(CompanyPages.ENABLED) == 1L; }
 
+    /** Whether nothing can be done here: companies are off, and there is no share order to cancel either. */
+    private boolean shut() { return !enabled() && view() != CompanyView.SHARES; }
+
+    /** Somebody who only holds shares of a company on the stock market: they see what everybody sees. */
+    private boolean investor() { return listed() && role() == 0; }
+
     private void layout() {
         this.listX = 8;
         this.listW = 240;
@@ -71,7 +77,7 @@ final class HubCompanyView extends HubSharesTab {
     private void list(int y, int height, int rows) {
         this.listY = y;
         this.rowH = height;
-        this.visibleRows = enabled() ? rows : 0;
+        this.visibleRows = shut() ? 0 : rows;
     }
 
     /** What decides which controls there are: when it changes they are built again. */
@@ -137,13 +143,17 @@ final class HubCompanyView extends HubSharesTab {
     void init() {
         layout();
         this.primary = this.secondary = this.removeButton = this.strong = this.vote = null;
-        if (!enabled()) return;
+        if (shut()) return;
+        if (!enabled()) {
+            initShares();
+            return;
+        }
         if (view() == CompanyView.FOUND) tab(CompanyView.HOME, "back", 8, 40);
         else if (company() || header(CompanyPages.COMPANIES) > 0L) {
             tab(CompanyView.HOME, "home", 8, 30);
             tab(CompanyView.OVERVIEW, "overview", 39, 25);
             if (role() >= WORKER) tab(CompanyView.STAFF, "staff", 65, 31);
-            tab(CompanyView.BOOKS, "books", 97, 33);
+            if (!investor()) tab(CompanyView.BOOKS, "books", 97, 33);
             if (role() >= WORKER) tab(CompanyView.SHARES, "shares", 131, 39);
             if (role() >= MANAGER) tab(CompanyView.INVITE, "invite", 171, 33);
             if (role() >= OWNER) tab(CompanyView.MANAGE, "manage", 205, 43);
@@ -213,7 +223,7 @@ final class HubCompanyView extends HubSharesTab {
                 && header(SharePages.CUSTOMERS) >= header(SharePages.CUSTOMERS_NEEDED);
     }
 
-    private boolean owns() { return role() >= OWNER && header(SharePages.PAUSED) != 1L; }
+    private boolean owns() { return enabled() && role() >= OWNER && header(SharePages.PAUSED) != 1L; }
 
     private void initShares() {
         if (voting() && header(SharePages.HELD) > 0L) voteButtons(HubAction.COMPANY_VOTE, 84);
@@ -256,10 +266,11 @@ final class HubCompanyView extends HubSharesTab {
             label(this.primary, K + "go_public", armed(sharesKey("list")));
             return;
         }
-        // One vote at a time, and no buying back while the company still sells new shares.
+        // One vote at a time, and no buying back above a share's worth or while new shares are for sale.
         this.primary.active = typed && !voting();
         label(this.primary, K + "issue", armed(sharesKey("issue")));
-        this.secondary.active = typed && header(SharePages.NEW) == 0L;
+        this.secondary.active = typed && header(SharePages.NEW) == 0L
+                && number(this.second) <= header(SharePages.BACK_MOST);
         label(this.secondary, K + "buy_back", armed(sharesKey("back")));
     }
 
@@ -346,9 +357,13 @@ final class HubCompanyView extends HubSharesTab {
                         EconomyHubScreen.WARNING);
             } else if (armed(sharesKey("back"))) s.wrapped(g, Component.translatable(K + "confirm_back", count,
                     number(this.second), total), 8, 125, 240, EconomyHubScreen.WARNING);
-            else s.wrapped(g, Component.translatable(K + "issue_hint", header(CompanyPages.FREE)), 8, 125, 240,
-                        TexturedContainerScreen.SUBTLE);
-        } else s.wrapped(g, Component.translatable(K + (header(SharePages.PAUSED) == 1L ? "market_closed"
+            else s.wrapped(g, header(SharePages.BACK_MOST) > 0L
+                    ? Component.translatable(K + "issue_hint", header(SharePages.BACK_MOST), header(CompanyPages.FREE))
+                    : Component.translatable(K + "no_back_hint", header(SharePages.LOW), header(SharePages.WORTH)), 8, 125,
+                        240, TexturedContainerScreen.SUBTLE);
+        } else if (!enabled()) s.wrapped(g, Component.translatable(K + "paused_orders"), 8, 108, 240,
+                EconomyHubScreen.WARNING);
+        else s.wrapped(g, Component.translatable(K + (header(SharePages.PAUSED) == 1L ? "market_closed"
                 : "market_owner")), 8, 108, 240, header(SharePages.PAUSED) == 1L ? EconomyHubScreen.WARNING
                         : TexturedContainerScreen.SUBTLE);
         s.text(g, Component.translatable(K + "orders"), 8, 157, 240, title);
@@ -578,7 +593,7 @@ final class HubCompanyView extends HubSharesTab {
 
     @Override
     void draw(GuiGraphicsExtractor g) {
-        if (!enabled()) {
+        if (shut()) {
             this.screen.wrapped(g, Component.translatable(K + "paused"), 8, 24, 240, EconomyHubScreen.WARNING);
             return;
         }
@@ -628,10 +643,18 @@ final class HubCompanyView extends HubSharesTab {
         s.text(g, named(this.page.key(CompanyPages.NAME)), 30, 38, 218, TexturedContainerScreen.TITLE);
         s.text(g, Component.translatable(K + "your_role", role(role())), 30, 48, 218, TexturedContainerScreen.SUBTLE);
         long owed = header(CompanyPages.OWED);
-        readout(g, K + "balance", credits(header(CompanyPages.BALANCE)), 8, 62, 116, TexturedContainerScreen.CREDIT);
-        readout(g, K + "owed", credits(owed), 8, 73, 116, owed > 0L ? EconomyHubScreen.WARNING : TexturedContainerScreen.TITLE);
-        readout(g, K + "staff", Component.literal(header(CompanyPages.STAFF) + "/" + header(CompanyPages.MAX_STAFF)), 8, 84,
-                116, TexturedContainerScreen.TITLE);
+        if (investor()) {
+            readout(g, S + "last", credits(header(SharePages.LAST)), 8, 62, 116, TexturedContainerScreen.CREDIT);
+            readout(g, S + "worth", credits(header(SharePages.WORTH)), 8, 73, 116, TexturedContainerScreen.CREDIT);
+            readout(g, S + "total", Component.literal(String.valueOf(header(SharePages.TOTAL))), 8, 84, 116,
+                    TexturedContainerScreen.TITLE);
+        } else {
+            readout(g, K + "balance", credits(header(CompanyPages.BALANCE)), 8, 62, 116, TexturedContainerScreen.CREDIT);
+            readout(g, K + "owed", credits(owed), 8, 73, 116,
+                    owed > 0L ? EconomyHubScreen.WARNING : TexturedContainerScreen.TITLE);
+            readout(g, K + "staff", Component.literal(header(CompanyPages.STAFF) + "/" + header(CompanyPages.MAX_STAFF)),
+                    8, 84, 116, TexturedContainerScreen.TITLE);
+        }
         readout(g, K + "shares", Component.literal(String.valueOf(header(CompanyPages.MY_SHARES))), 8, 95, 116,
                 TexturedContainerScreen.TITLE);
         if (role() > 0) {
@@ -647,7 +670,8 @@ final class HubCompanyView extends HubSharesTab {
         else if (header(CompanyPages.OWNER_AWAY) == 1L)
             s.wrapped(g, Component.translatable(K + "owner_away"), 8, 108, 240, EconomyHubScreen.WARNING);
         if (role() == 0) {
-            s.wrapped(g, Component.translatable(K + "shareholder_hint"), 8, 130, 240, TexturedContainerScreen.SUBTLE);
+            s.wrapped(g, Component.translatable(K + (investor() ? "investor_hint" : "shareholder_hint")), 8, 130, 240,
+                    TexturedContainerScreen.SUBTLE);
             return;
         }
         Component line = armed("leave") ? Component.translatable(K + "confirm_leave")
@@ -759,7 +783,10 @@ final class HubCompanyView extends HubSharesTab {
         if (armed("share|" + number(this.fourth))) s.wrapped(g, Component.translatable(K + "confirm_share",
                 number(this.fourth)), 8, 143, 240, EconomyHubScreen.WARNING);
         else s.wrapped(g, Component.translatable(K + "share_hint"), 8, 143, 240, TexturedContainerScreen.SUBTLE);
-        s.wrapped(g, Component.translatable(K + (armed("close") ? "confirm_close" : "close_hint") + (listed() ? "_vote" : "")), 8, 184, 240,
+        // With no shares left there is nobody to vote: the owner closes the company like any other.
+        boolean asks = listed() && header(SharePages.TOTAL) > 0L;
+        s.wrapped(g, Component.translatable(K + (armed("close") ? "confirm_close" : "close_hint")
+                + (asks ? "_vote" : "")), 8, 184, 240,
                 armed("close") ? EconomyHubScreen.WARNING : TexturedContainerScreen.SUBTLE);
     }
 
@@ -794,6 +821,8 @@ final class HubCompanyView extends HubSharesTab {
         }
         if (view() == CompanyView.OVERVIEW && role() >= 0 && y >= 62 && y < 106 && company()) {
             int line = (y - 62) / 11;
+            if (x >= 8 && x < 126 && investor() && line < 3) return Component.translatable(S
+                    + (line == 0 ? "last" : line == 1 ? "worth" : "total") + ".tooltip");
             if (x >= 8 && x < 126) return Component.translatable(K + switch (line) {
                 case 0 -> "balance.tooltip";
                 case 1 -> "owed.tooltip";

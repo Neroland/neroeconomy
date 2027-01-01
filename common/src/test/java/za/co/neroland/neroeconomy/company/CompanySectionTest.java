@@ -323,11 +323,11 @@ class CompanySectionTest {
         world.now += CompanyRules.VOTE_AFTER_DAYS * DAY;
         assertEquals(CompanyResult.NOT_ALLOWED, companies().callVote(id, cy, cy, RULES, world.now));
         assertEquals(CompanyResult.NOT_ALLOWED, companies().callVote(id, ben, dee, RULES, world.now));
-        assertEquals(CompanyResult.NO_VOTE, companies().castVote(id, ben, true));
+        assertEquals(CompanyResult.NO_VOTE, world.castVote(id, ben, true));
         assertEquals(CompanyResult.OK, companies().callVote(id, ben, ben, RULES, world.now));
         assertEquals(CompanyResult.VOTE_RUNNING, companies().callVote(id, ben, cy, RULES, world.now));
-        assertEquals(CompanyResult.NO_SHARES, companies().castVote(id, cy, true));
-        assertEquals(CompanyResult.OK, companies().castVote(id, ben, true));
+        assertEquals(CompanyResult.NO_SHARES, world.castVote(id, cy, true));
+        assertEquals(CompanyResult.OK, world.castVote(id, ben, true));
         world.now += CompanyRules.VOTE_DAYS * DAY - 1L;
         companies().housekeeping(RULES, world.now, world.windUp());
         assertEquals(ada, world.get(id).owner());
@@ -347,7 +347,7 @@ class CompanySectionTest {
         assertEquals(CompanyResult.OWNS_ENOUGH, companies().callVote(id, ben, cy, RULES, world.now));
         // Nor does a company founded while the vote runs.
         assertEquals(CompanyResult.OK, companies().callVote(id, ben, ben, RULES, world.now));
-        companies().castVote(id, ben, true);
+        world.castVote(id, ben, true);
         world.found(ben, "Tin Works", 2_000L);
         world.now += CompanyRules.VOTE_DAYS * DAY;
         companies().housekeeping(RULES, world.now, world.windUp());
@@ -443,7 +443,7 @@ class CompanySectionTest {
         world.now += CompanyRules.VOTE_AFTER_DAYS * DAY;
         world.hire(id, cy, CompanyRole.MANAGER);
         companies().callVote(id, ben, cy, RULES, world.now);
-        companies().castVote(id, ben, true);
+        world.castVote(id, ben, true);
         erase(ben);
         assertEquals(750, world.get(id).totalShares());
         assertEquals(4_000L, world.funds(id));
@@ -506,7 +506,7 @@ class CompanySectionTest {
         companies().invite(id, ada, dee, CompanyRole.MANAGER, false, RULES, world.now);
         world.now += CompanyRules.VOTE_AFTER_DAYS * DAY;
         companies().callVote(id, ben, cy, RULES, world.now);
-        companies().castVote(id, ben, false);
+        world.castVote(id, ben, false);
         String before = saved();
         world.reload();
         assertEquals(before, saved());

@@ -181,7 +181,7 @@ public enum HubAction {
     COMPANY_SHARE(HubTab.COMPANY, true, Target.NONE, Request.HUB, false),
     /** Calls a vote that makes the member of staff of a row the new owner. */
     COMPANY_CALL_VOTE(HubTab.COMPANY, false, Target.ROW, Request.HUB, false),
-    /** {@code a}: 1 yes, 0 no. */
+    /** {@code a}: 1 yes, 0 no; {@code b}: which vote, as the page named it. */
     COMPANY_VOTE(HubTab.COMPANY, false, Target.NONE, Request.HUB, false),
     COMPANY_LEAVE(HubTab.COMPANY, false, Target.NONE, Request.HUB, false),
     COMPANY_CLOSE(HubTab.COMPANY, true, Target.NONE, Request.HUB, false),
@@ -195,7 +195,7 @@ public enum HubAction {
     INVEST_SHARE_BUY(HubTab.INVEST, true, Target.NONE, Request.HUB, false),
     INVEST_SHARE_SELL(HubTab.INVEST, true, Target.NONE, Request.HUB, false),
     INVEST_SHARE_CANCEL(HubTab.INVEST, true, Target.ROW, Request.HUB, false),
-    /** {@code a}: 1 for yes, 0 for no. */
+    /** {@code a}: 1 for yes, 0 for no; {@code b}: which vote, as the page named it. */
     INVEST_SHARE_VOTE(HubTab.INVEST, false, Target.NONE, Request.HUB, false);
 
     /** What the Company tab shows. */

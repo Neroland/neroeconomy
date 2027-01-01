@@ -14,8 +14,12 @@ public enum FulfillResult {
     CREATIVE,
     /** An operator has closed the market; jobs cannot be fulfilled until it opens again. */
     MARKET_CLOSED,
-    /** A listed company has paid this founder what it may for today. */
-    FOUNDER_PAY;
+    /** A listed company has paid this person what it may pay one person a day, or the reward is above that. */
+    DAILY_PAY,
+    /** A listed company may never pay this much for these goods. */
+    GOODS_PRICE,
+    /** A listed company has spent what it may today on goods without a market price. */
+    GOODS_LIMIT;
 
     /** Lang key of the message shown to the worker. */
     public String translationKey() {
