@@ -164,7 +164,8 @@ When a company closes:
 
 1. Its orders, rules and jobs end, and what was held for them comes back to it.
 2. Owed wages are paid, as far as the money reaches.
-3. The rest of the balance is split by shares.
+3. The rest of the balance is split by shares. The last few credits that cannot be split go to the person with the most
+   shares.
 4. Its goods, shops and Auto-Traders go to the person with the most shares. Between equals the owner comes first.
 
 If nobody is left to take them, the credits go to the Reserve and the goods are destroyed.

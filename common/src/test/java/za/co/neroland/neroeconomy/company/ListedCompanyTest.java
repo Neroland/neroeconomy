@@ -224,6 +224,22 @@ class ListedCompanyTest {
         assertNoRows(world.market());
     }
 
+    /** Everybody gets their part to the credit; less than one credit a holder is left for the largest one. */
+    @Test void aClosingCompanyDividesEvenLessThanOneCreditAShare() {
+        traded();
+        world.payIn(10L);
+        long adaBefore = world.balance(ada);
+        long benBefore = world.balance(ben);
+        long cleoBefore = world.balance(cleo);
+        world.ok(companies().close(id, null, true, world.windUp()));
+        // 20,010 credits over 1,100 shares is 18.19 a share.
+        assertEquals(1_819L, world.balance(cleo) - cleoBefore);
+        assertEquals(7_276L, world.balance(ben) - benBefore);
+        assertEquals(10_915L, world.balance(ada) - adaBefore);
+        assertEquals(3_333L, CompanySection.part(10_000L, 1L, 3L));
+        assertEquals(Long.MAX_VALUE, CompanySection.part(Long.MAX_VALUE, 1_000L, 1_000L));
+    }
+
     @Test void anOperatorClosesWithoutAVoteEvenWhileListingIsOff() {
         traded();
         world.buy(dora, 20, 90L);

@@ -124,6 +124,17 @@ public final class SharePages {
         out.put(MOST_TO_BUY, (long) own.mostToBuy());
     }
 
+    /** The hint for more shares than the viewer may buy and can sell. */
+    public static final String TOO_MANY = "gui.neroeconomy.hub.invest.share_too_many";
+    /** The hint for a purchase the viewer has not enough credits for. */
+    public static final String TOO_DEAR = "gui.neroeconomy.hub.invest.share_too_dear";
+
+    /** Why neither buying nor selling works for what a viewer typed: a lang key, or "" when one of them does. */
+    public static String tradeProblem(long count, long total, long mostToBuy, long spendable, long freeToSell) {
+        if (count < 1L || total < 1L || count <= freeToSell) return "";
+        return count > mostToBuy ? TOO_MANY : total > spendable ? TOO_DEAR : "";
+    }
+
     /** A running vote of any kind: what it asks and the count so far, never who voted or who it is about. */
     public static void putVote(Map<String, Long> out, CompanySection.VoteView vote, long now) {
         out.put(VOTE, vote == null ? 0L : kind(vote.kind()));

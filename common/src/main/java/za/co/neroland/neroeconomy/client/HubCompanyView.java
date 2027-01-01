@@ -625,8 +625,10 @@ final class HubCompanyView extends HubSharesTab {
             s.text(g, named(row.arg(0)), 26, y + 4, 214 - width, row.id().equals(this.selected)
                     ? TexturedContainerScreen.SELECTED : TexturedContainerScreen.TITLE);
         });
-        drawPageText(g, 54, 185);
         HubPage.Row row = selectedRow();
+        // A founder's invitation has the field for their credits right behind the page number.
+        if (founderInvite(row)) drawPageTextShort(g, 54, 185);
+        else drawPageText(g, 54, 185);
         if (founderInvite(row)) s.wrapped(g, Component.translatable(K + "founder_hint", header(CompanyPages.MIN_CAPITAL)),
                 122, 200, 50, TexturedContainerScreen.SUBTLE);
         if (header(CompanyPages.AT_REGISTRY) != 1L)

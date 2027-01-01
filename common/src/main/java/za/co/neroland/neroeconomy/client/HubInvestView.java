@@ -363,9 +363,13 @@ final class HubInvestView extends HubSharesTab {
         drawLevels(g, SharePages.ROW_SELLERS, S + "for_sale", header(SharePages.FOR_SALE), 8);
         drawLevels(g, SharePages.ROW_BUYERS, S + "wanted", header(SharePages.WANTED), 132);
         long held = header(SharePages.HELD);
-        s.text(g, Component.translatable(I + "share_held", held, header(SharePages.TOTAL),
-                SharePages.percent(held, header(SharePages.TOTAL)), header(SharePages.MOST_TO_BUY)), 8, 99, 240,
-                TexturedContainerScreen.TITLE);
+        long all = header(SharePages.TOTAL);
+        // A founder may hold any number, so there is no most to name.
+        if (header(SharePages.FOUNDER) == 1L)
+            s.text(g, Component.translatable(I + "share_held_founder", held, all, SharePages.percent(held, all)), 8, 99,
+                    240, TexturedContainerScreen.TITLE);
+        else s.text(g, Component.translatable(I + "share_held", held, all, SharePages.percent(held, all),
+                header(SharePages.MOST_TO_BUY)), 8, 99, 240, TexturedContainerScreen.TITLE);
         long lock = header(SharePages.LOCK_LEFT);
         s.text(g, lock > 0L ? Component.translatable(I + "share_locked", timeLeft(lock))
                 : Component.translatable(I + "share_free", header(SharePages.FREE)), 8, 109, 240, lock > 0L
@@ -396,6 +400,9 @@ final class HubInvestView extends HubSharesTab {
         long each = number(this.price);
         long total = total(this.shares, this.price);
         boolean buying = armed(tradeKey("buy"));
+        long free = header(SharePages.LOCK_LEFT) > 0L ? 0L : header(SharePages.FREE);
+        long spendable = header(InvestPages.S_SPENDABLE);
+        String problem = SharePages.tradeProblem(count, total, header(SharePages.MOST_TO_BUY), spendable, free);
         Component line;
         int colour = TexturedContainerScreen.SUBTLE;
         if (header(SharePages.PAUSED) == 1L) {
@@ -406,6 +413,10 @@ final class HubInvestView extends HubSharesTab {
             colour = EconomyHubScreen.WARNING;
         } else if (total > 0L && (each < header(SharePages.LOW) || each > header(SharePages.HIGH))) {
             line = Component.translatable(I + "share_outside", header(SharePages.LOW), header(SharePages.HIGH));
+            colour = EconomyHubScreen.WARNING;
+        } else if (!problem.isEmpty()) {
+            line = problem.equals(SharePages.TOO_DEAR) ? Component.translatable(problem, total, spendable)
+                    : Component.translatable(problem, header(SharePages.MOST_TO_BUY), free);
             colour = EconomyHubScreen.WARNING;
         } else line = Component.translatable(I + "share_limits", header(SharePages.LOW), header(SharePages.HIGH));
         s.wrapped(g, line, 8, 137, 240, colour);

@@ -524,26 +524,24 @@ public final class HubSession implements HubRouter.HubServices {
 
     @Override public void quoteSell(HubPages.RowRef row, long quantity, long unit) {
         quoteFor = HubAction.MARKET_SELL_QUOTE;
-        long available;
-        boolean tradeable;
         if (row == null) {
-            ItemStack held = forCompany() ? ItemStack.EMPTY : player.getMainHandItem();
-            available = held.isEmpty() ? 0L : held.getCount();
-            tradeable = !held.isEmpty() && MarketSavedData.tradeable(
+            ItemStack held = player.getMainHandItem();
+            boolean tradeable = !held.isEmpty() && MarketSavedData.tradeable(
                     held.copyWithCount((int) Math.max(1L, Math.min(held.getCount(), quantity))), player.registryAccess());
-        } else {
-            available = store().vault().total(acted(), row.item(), row.payload());
-            Identifier id = Identifier.tryParse(row.item());
-            tradeable = id != null && !MarketSavedData.untradeable(id);
+            quote = HubQuotes.sellHeld(forCompany(), quantity, unit, held.isEmpty() ? 0L : held.getCount(), tradeable,
+                    EconomyConfig.LISTING_FEE.get(), EconomyConfig.MARKET_FEE_PERCENT.get());
+            return;
         }
-        quote = HubQuotes.sell(quantity, unit, available, tradeable, EconomyConfig.LISTING_FEE.get(),
-                EconomyConfig.MARKET_FEE_PERCENT.get());
+        long available = store().vault().total(acted(), row.item(), row.payload());
+        Identifier id = Identifier.tryParse(row.item());
+        quote = HubQuotes.sell(quantity, unit, available, id != null && !MarketSavedData.untradeable(id),
+                EconomyConfig.LISTING_FEE.get(), EconomyConfig.MARKET_FEE_PERCENT.get());
     }
 
     @Override public void sell(UUID requestId, HubPages.RowRef row, long quantity, long unit) {
         clearQuote();
         if (row == null && forCompany()) {
-            say("gui.neroeconomy.hub.market.company_hand");
+            say(HubQuotes.COMPANY_HAND);
             return;
         }
         if (row == null) {

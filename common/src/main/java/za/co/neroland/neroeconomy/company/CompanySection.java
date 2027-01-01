@@ -698,7 +698,7 @@ public final class CompanySection extends EconomySection {
 
     /**
      * Ends a company: everything it has standing is wound up, wages owed are paid, the rest is divided by
-     * shares and what does not divide goes to the largest holder. With nobody left to pay, it goes to the Reserve.
+     * shares to the credit and the few credits that do not divide go to the largest holder. With nobody left to pay, it goes to the Reserve.
      */
     private void finish(Company one, WindUp windUp) {
         // Open orders for its shares first: what the company itself had set aside for a buy-back is divided too.
@@ -708,7 +708,11 @@ public final class CompanySection extends EconomySection {
         payOwed(one);
         int total = one.totalShares();
         long left = balance(one);
-        if (total > 0 && left / total > 0L) payShares(one, left / total);
+        for (Map.Entry<UUID, Integer> held : List.copyOf(one.shares.entrySet())) {
+            long part = part(left, held.getValue(), total);
+            if (part > 0L) owner().execute(LedgerPlan.of(one.account(), account(held.getKey()), part,
+                    TransactionType.COMPANY_PROFIT_SHARE));
+        }
         left = balance(one);
         if (left > 0L && (heir == null || !owner().execute(LedgerPlan.of(one.account(), account(heir), left,
                 TransactionType.COMPANY_PROFIT_SHARE)).ok()))
@@ -716,6 +720,12 @@ public final class CompanySection extends EconomySection {
         companies.remove(one.id);
         if (ledger() != null) ledger().dropCompany(one.account());
         changed(one);
+    }
+
+    /** What {@code held} of {@code total} shares get of {@code credits}, rounded down to a whole credit. */
+    static long part(long credits, long held, long total) {
+        return java.math.BigInteger.valueOf(credits).multiply(java.math.BigInteger.valueOf(held))
+                .divide(java.math.BigInteger.valueOf(total)).longValueExact();
     }
 
     /** Who gets what cannot be divided: the largest holder, the owner among equals; the owner when nobody holds a share. */

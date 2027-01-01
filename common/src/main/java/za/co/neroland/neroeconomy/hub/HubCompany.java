@@ -159,7 +159,10 @@ final class HubCompany {
             }
         }
         // The bar of pages above the list is that of the company picked last.
-        if (company != null) facts.put(CompanyPages.ROLE, (long) role(role));
+        if (company != null) {
+            facts.put(CompanyPages.ROLE, (long) role(role));
+            facts.put(SharePages.LISTED, market().isListed(company.id()) ? 1L : 0L);
+        }
         boolean shows = company != null && view != HubAction.CompanyView.HOME && view != HubAction.CompanyView.FOUND;
         if (!shows)
             return CompanyPages.build(new CompanyPages.CompanyView(view, null, "", "", facts, lines, invites, List.of(),

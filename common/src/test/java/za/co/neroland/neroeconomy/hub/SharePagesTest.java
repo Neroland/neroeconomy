@@ -199,4 +199,12 @@ class SharePagesTest {
         assertEquals(0L, SharePages.percent(5, 0));
         assertEquals(100L, SharePages.percent(1_000, 1_000));
     }
+
+    @Test void anOrderThatCannotBePlacedSaysWhy() {
+        assertEquals("", SharePages.tradeProblem(0, 0, 10, 100, 0), "nothing typed yet");
+        assertEquals("", SharePages.tradeProblem(10, 100, 10, 100, 0), "can be bought");
+        assertEquals(SharePages.TOO_MANY, SharePages.tradeProblem(11, 110, 10, 1_000, 0));
+        assertEquals(SharePages.TOO_DEAR, SharePages.tradeProblem(10, 101, 10, 100, 0));
+        assertEquals("", SharePages.tradeProblem(11, 110, 10, 100, 11), "can still be sold");
+    }
 }
