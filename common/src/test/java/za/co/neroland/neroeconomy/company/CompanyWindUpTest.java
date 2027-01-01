@@ -124,6 +124,12 @@ class CompanyWindUpTest {
         assertEquals(ada, world.store.shopOwners().owner("minecraft:overworld|7"));
     }
 
+    @Test void whatIsLeftIsDividedToTheCredit() {
+        assertEquals(3_333L, CompanySection.part(10_000L, 1L, 3L));
+        assertEquals(333L, CompanySection.part(999L, 334L, 1_000L));
+        assertEquals(Long.MAX_VALUE, CompanySection.part(Long.MAX_VALUE, 1_000L, 1_000L));
+    }
+
     @Test void aFullVaultOfTheHeirLosesNothing() {
         UUID id = busy();
         for (int i = 0; i < 54; i++) world.stock(ada, new Lot(IRON, 64, Lot.PRISTINE));

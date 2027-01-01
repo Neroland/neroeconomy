@@ -34,6 +34,7 @@
 - Texts that were cut off on the Vault, Auctions and Shop pages now fit, and so do those on the Admin page.
 - The tab hints in the hub no longer say that Auctions, Invest, Jobs and Trade are still to come.
 - A purchase refused because of a Merchant House's daily limit now says so.
+- Trying to sell with an empty hand now says so, instead of that the item cannot be traded.
 - For contributors: `tools/launch.py`, which the Run, Debug and Server tasks use, also starts on Python 3.8.
 
 ## [0.16.0] - 2026-12-28
