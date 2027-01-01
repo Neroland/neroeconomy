@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "icon": "minecraft:bell",
+  "tier": "gold",
+  "trigger": {
+    "type": "nero_event",
+    "event": "gate",
+    "gate": "neroeconomy:company_listed"
+  },
+  "hidden": false,
+  "title": "trophy.neroeconomy.going_public.title",
+  "description": "trophy.neroeconomy.going_public.description",
+  "requires_mod": "neroeconomy",
+  "category": "neroeconomy",
+  "order": 140
+}

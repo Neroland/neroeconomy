@@ -91,6 +91,9 @@ public final class NeroEconomyCommon {
         EconomyConfig.init();
         NeroEconomyTelemetry.init();
         CurrencyApi.setProvider(CURRENCY_PROVIDER);
+        // Companies other mods can pay instead of a player.
+        za.co.neroland.nerolandcore.economy.Businesses.setProvider(
+                za.co.neroland.neroeconomy.company.CompanyBusinesses.RUNNING);
         // Resolve both ServiceLoader seams now; never discover services from a tick or packet path.
         Services.PLATFORM.getPlatformName();
         Services.NETWORK.getClass();

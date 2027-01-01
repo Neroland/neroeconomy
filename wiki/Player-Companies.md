@@ -141,6 +141,31 @@ With a map mod, managers and the owner also see the company's shops in their own
 
 ![A company shop](https://raw.githubusercontent.com/Neroland/neroeconomy/main/wiki/images/company_shop.png)
 
+## Earning with other mods
+
+Some things in other Nero mods can pay a company you work for instead of you:
+
+- a **Serving Counter** in a NeroAgriculture restaurant,
+- a **ferry** in NeroShips,
+- a **ride** in NeroCoasters, for its tickets and photos.
+
+Open its screen and press the button that shows who gets the money until it shows the company. Only the owner of the counter,
+ship or ride can do that, and only they see the company's name there. When they leave the company, or the company closes, the
+money goes to them again.
+
+![A ferry that pays a company](https://raw.githubusercontent.com/Neroland/neroeconomy/main/wiki/images/company_ferry.png)
+
+## Quests and trophies
+
+With NeroQuests, the Trader's Ledger has five quests about companies: found one, be paid a wage, get a share of the profit,
+list a company and buy shares in one. With NeroTrophies each of them is also a trophy, and having all five earns Captain of
+Industry.
+
+## In the companion app
+
+The NeroLink app shows the companies you work for and the shares you hold: balance, books, your wage, prices and your open
+orders. It shows a company's logo and not its name, because names stay in the game.
+
 ## The share market
 
 A company that has been open for 14 days and has sold enough to players from outside can sell new shares to everybody. Other

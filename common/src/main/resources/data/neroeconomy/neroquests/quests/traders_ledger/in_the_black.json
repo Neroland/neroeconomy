@@ -1,0 +1,25 @@
+{
+  "title": "quest.neroeconomy.traders_ledger.in_the_black.title",
+  "description": "quest.neroeconomy.traders_ledger.in_the_black.desc",
+  "icon": "minecraft:emerald",
+  "prerequisites": [
+    "neroeconomy:traders_ledger/founding_papers"
+  ],
+  "objectives": [
+    {
+      "type": "neroquests:gate_open",
+      "gate": "neroeconomy:company_profit"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "neroquests:xp",
+      "amount": 300
+    },
+    {
+      "type": "neroquests:currency",
+      "amount": 200
+    }
+  ],
+  "scope": "player"
+}

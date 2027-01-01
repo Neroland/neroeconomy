@@ -1,7 +1,7 @@
 # NeroEconomy
 
 NeroEconomy is a server-authoritative economy for the Neroland family of Minecraft mods.
-It requires Neroland Core 1.41.1 or newer (below 2.0). The Minecraft 1.20 line supports
+It requires Neroland Core 1.42.0 or newer (below 2.0). The Minecraft 1.20 line supports
 Fabric from 1.20 through 1.20.6, Forge from 1.20 through 1.20.4 and on 1.20.6, and
 NeoForge on 1.20.2 through 1.20.6. The NeoForge builds for Minecraft 1.20.3 and 1.20.5 use
 20.3.8-beta and 20.5.21-beta respectively. Use Java 17 through Minecraft 1.20.4 and Java 21 for
@@ -94,9 +94,9 @@ later register modifiers. Other mods compile against the API as an optional `com
 Maven dependency (see [USING-NEROECONOMY.md](USING-NEROECONOMY.md)). Core Link exposes the player's own data, trading and exchange actions,
 live topics, and alerts with fixed text.
 
-NeroEconomy also ships a **NeroQuests quest pack**: the chapter "Trader's Ledger" (15 quests, three of
+NeroEconomy also ships a **NeroQuests quest pack**: the chapter "Trader's Ledger" (20 quests, three of
 them server-wide world-log entries) appears in the quest book when NeroQuests is installed and is inert
-data otherwise. NeroQuests is optional and neither mod depends on the other; the quests read the nine
+data otherwise. NeroQuests is optional and neither mod depends on the other; the quests read the sixteen
 per-player milestone gates and the threshold channels described on the wiki's
 [APIs and integrations](wiki/APIs-and-Integrations.md) page, and two of its rewards reach back through
 Core gate hooks (a one-off listing-fee waiver and the Handbook's Trader's Notes).

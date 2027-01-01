@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.19.0] - 2027-01-01
+
+### Added
+
+- **Other mods can pay a company.** A restaurant counter in NeroAgriculture, a ferry in NeroShips and a ride in
+  NeroCoasters can send what they earn to a company their owner works for, instead of to the owner. The money lands in the
+  company's balance and its books like any other sale.
+- **Companies in the companion app.** The NeroLink app can show the companies you work for, with their balance, books and
+  your wage, and the shares you hold with their prices and your open orders. You see only your own companies, and a
+  company's name never leaves the game.
+- **Five quests** in the Trader's Ledger: found a company, be paid a wage, get a share of the profit, list a company and buy
+  shares in one.
+- **Six trophies** in a new collection for NeroTrophies, Good Company, with Captain of Industry for whoever has the other five.
+- Five milestones quest packs can use: `company_founded`, `company_wage`, `company_profit`, `company_listed` and
+  `company_shares`.
+
+### Changed
+
+- Requires Neroland Core 1.42.0.
+
 ## [0.18.0] - 2027-01-01
 
 ### Added

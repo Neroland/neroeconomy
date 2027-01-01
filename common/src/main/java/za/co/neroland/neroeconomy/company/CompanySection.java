@@ -23,6 +23,7 @@ import za.co.neroland.neroeconomy.economy.EconomySection;
 import za.co.neroland.neroeconomy.economy.LedgerPlan;
 import za.co.neroland.neroeconomy.economy.LedgerResult;
 import za.co.neroland.neroeconomy.economy.TransactionType;
+import za.co.neroland.neroeconomy.sibling.MilestoneSection.Milestone;
 
 /**
  * Every player company of the server. All decisions about a company are made here: who may do what, what a
@@ -133,8 +134,12 @@ public final class CompanySection extends EconomySection {
         company.shares.put(founder, CompanyRules.SHARES);
         companies.put(company.id, company);
         changed(company);
+        reached(founder, Milestone.COMPANY_FOUNDED);
         return new Founded(CompanyResult.OK, company);
     }
+
+    /** A record for quests and trophies; the section itself passes over whoever is no player. */
+    private void reached(UUID player, Milestone milestone) { owner().milestones().earn(player, milestone); }
 
     private static Founded no(CompanyResult why) { return new Founded(why, null); }
 
@@ -463,6 +468,10 @@ public final class CompanySection extends EconomySection {
         for (LedgerPlan.Leg leg : plan.legs()) {
             Company to = leg.to() instanceof CompanyAccountId id ? companies.get(id.id()) : null;
             Company from = leg.from() instanceof CompanyAccountId id ? companies.get(id.id()) : null;
+            if (from != null && leg.to() instanceof PlayerAccountId paid) {
+                if (leg.type() == TransactionType.COMPANY_WAGE) reached(paid.playerId(), Milestone.COMPANY_WAGE);
+                if (leg.type() == TransactionType.COMPANY_PROFIT_SHARE) reached(paid.playerId(), Milestone.COMPANY_PROFIT);
+            }
             // Credits for shares are neither income nor a cost of doing business.
             if (to == from || leg.type().companyShares()) continue;
             if (to != null && leg.type() != TransactionType.COMPANY_CAPITAL) {
@@ -667,6 +676,7 @@ public final class CompanySection extends EconomySection {
         one.founding = false;
         one.vote = null;
         one.invites.removeIf(open -> open.role() == CompanyRole.OWNER || open.founder());
+        reached(one.owner(), Milestone.COMPANY_LISTED);
         changed(one);
     }
 
@@ -680,6 +690,7 @@ public final class CompanySection extends EconomySection {
         if (from != null && one.shares(from) == count) one.shares.remove(from);
         else if (from != null) one.shares.merge(from, -count, Integer::sum);
         if (to != null) one.shares.merge(to, count, Math::addExact);
+        reached(to, Milestone.COMPANY_SHARES);
         changed(one);
     }
 

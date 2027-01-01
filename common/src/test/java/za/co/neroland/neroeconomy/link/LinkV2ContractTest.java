@@ -24,6 +24,7 @@ import com.google.gson.JsonParser;
 
 import org.junit.jupiter.api.Test;
 
+import za.co.neroland.neroeconomy.company.CompanyLogo;
 import za.co.neroland.neroeconomy.economy.TransactionType;
 
 /**
@@ -143,6 +144,23 @@ class LinkV2ContractTest {
                         2_000L, 5_400_000L, false, false, true, true)), AS_OF));
     }
 
+    /** One the viewer runs, which is listed, one they work in and one they only hold shares of. */
+    static JsonObject companies() {
+        return CompanyLink.json(new CompanyLink.View(true, 1, List.of(
+                new CompanyLink.Row("0a1b2c3d4e5f", new CompanyLogo(0, 4, 15), "owner", 600, 1_200,
+                        new CompanyLink.Inside(8_450L, 3, 0L, 0L, List.of(
+                                new CompanyLink.Day(0L, 620L, 150L, 90L, 0L, 380L),
+                                new CompanyLink.Day(1L, 840L, 300L, 120L, 200L, 420L))),
+                        new CompanyLink.Market(false, 105L, 95L, 116L, 7L, 80L, 25L, 500, 0L,
+                                List.of(new CompanyLink.Order(false, 100, 110L, 172_800_000L, false)))),
+                new CompanyLink.Row("1b2c3d4e5f60", new CompanyLogo(5, 11, 0), "worker", 0, 1_000,
+                        new CompanyLink.Inside(2_300L, 5, 120L, 40L, List.of(
+                                new CompanyLink.Day(0L, 210L, 240L, 0L, 0L, -30L))), null),
+                new CompanyLink.Row("2c3d4e5f6071", new CompanyLogo(9, 1, 7), "investor", 50, 2_000, null,
+                        new CompanyLink.Market(false, 64L, 52L, 76L, 30L, 0L, 10L, 50, 0L,
+                                List.of(new CompanyLink.Order(true, 10, 60L, 86_400_000L, false))))), AS_OF));
+    }
+
     /**
      * Two bids at 5 (one level), one at 4; asks at 6 and 7. Oak logs, so the app's demo, which opens
      * the book of an item on the market page sample, has one to show: that page's oak-log buy offer
@@ -225,6 +243,7 @@ class LinkV2ContractTest {
         out.put("jobs", jobs());
         out.put("auctions", auctions());
         out.put("market_book", book());
+        out.put("companies", companies());
         return out;
     }
 

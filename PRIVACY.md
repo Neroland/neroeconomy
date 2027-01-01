@@ -68,7 +68,7 @@ field at all, and an account with nothing in a section has no row in it.
 | `houses` | House stock, working capital, price pressure, drifted reference prices and the House orders on the book | House id and commodity | Run the Merchant Houses | Life of the world | No (about no player) | Unchanged |
 | `remote_spend` | Economy day, credits spent and goods value sent away through the companion app that day | UUID | Bound what a stolen app token can cost a player in a day | The current economy day only; earlier rows are dropped whenever a row is written | Yes (`remote_spend`) | Removed |
 | `sibling` | Per other mod: credits it paid out today (a count per mod id, no player). Per player, only while `siblingPerPlayerDailyCap` is above 0: the credits other mods paid them today. Applied request keys: a caller-chosen key and the time it lapses | Mod id; UUID for the per-player count; request keys carry no player (a key that reads as a UUID is refused) | Hold each mod to its daily budget, hold one player to the daily cap, and make a repeated call by another mod harmless | Counts: the current economy day only, cleared at the day roll (at most 256 mods and 100,000 players). Request keys: 24 economy-hours, at most 50,000 | Yes, the player's own count and the day (`sibling_payouts`) | The player's count is removed |
-| `milestones` | Per player: the milestones earned (first sale, first purchase, first investment, first Savings Bond, first offer accepted, a hundred sales, first auction win, first delivery, first dividend, 100,000 credits earned, Trader's Handbook read), the ones whose progression gate is still waiting to open, the count of settled sales up to 100, and the credits earned from the economy itself up to 100,000 | UUID | Open a progression gate once for a player, including a milestone reached while they were offline, so quest packs can use it | Until erasure; at most 100,000 players; a player with nothing earned has no row | Yes (`milestones`) | The player's row is removed |
+| `milestones` | Per player: the milestones earned (first sale, first purchase, first investment, first Savings Bond, first offer accepted, a hundred sales, first auction win, first delivery, first dividend, a company founded, a company's wage or profit received, a company listed, company shares bought, 100,000 credits earned, Trader's Handbook read), the ones whose progression gate is still waiting to open, the count of settled sales up to 100, and the credits earned from the economy itself up to 100,000 | UUID | Open a progression gate once for a player, including a milestone reached while they were offline, so quest packs can use it | Until erasure; at most 100,000 players; a player with nothing earned has no row | Yes (`milestones`) | The player's row is removed |
 | `perks` | Per player: whether a listing-fee waiver granted by a quest hook is still waiting to be spent (one flag, at most one at a time) | UUID | Waive the player's next listing fee once, as a quest reward | Until the waiver is spent or the player is erased; at most 100,000 players; a player without a waiver has no row | Yes (`perks`) | The player's row is removed |
 | `obligations` | Jobs (contracts, deliveries, bounties): id, type, issuer, claimant, target (an item, tag or entity id, or for a player bounty the target player's UUID), quantity, delivery destination, payout, expiry, state, claim time | UUID | Run the job and hold its payout | Open jobs until they settle; settled jobs for `transactionRetentionDays` after their expiry time | Yes, with the player's role (`obligations.jobs`) | See [Erasure](#erasure) |
 | `obligations` | Auctions: id, seller, the lot's item stack, minimum bid, highest bid, highest bidder, end time, interplanetary flag, state | UUID | Run the auction and hold the lot and the bid | Running auctions until they settle; settled auctions for `transactionRetentionDays` after their end time | Yes, with the player's role (`obligations.auctions`) | See [Erasure](#erasure) |
@@ -118,6 +118,9 @@ holds that file and knows a UUID can work out that UUID's pseudonym.
 A row made by a call from another mod also carries an `origin`: the mod id and a reason code that mod
 chose, such as `mymod/quest_reward`. It is a fixed-shape label, never free text, and names no player.
 It appears in the row in the owner's own export, so a player can see which mod paid them.
+
+Another mod can ask, for a player who is setting up something of their own in it, which companies that player works for. It
+gets each company's account and name, and nothing about who else is in it.
 
 ### Free text and item data
 
@@ -347,7 +350,7 @@ The player's place in every company is cleared first of all, while the credits c
 Then three small sections are cleared (their erasers are registered ahead of
 the steps below): the player's daily payout count from other mods (`sibling`), their milestones
 (`milestones`) and their quest-hook perks (`perks`). Nothing else about them is held there. The
-progression gates NeroEconomy opens for a player (the eleven milestones, the two quest-hook record gates and
+progression gates NeroEconomy opens for a player (the sixteen milestones, the two quest-hook record gates and
 the four Trader's Note gates) are held in Neroland Core's gate store and erased by Core's own eraser.
 
 NeroEconomy's part of an erasure runs in this order. Each step also refreshes Core's recovery
@@ -497,7 +500,7 @@ schema 1 keys are kept for one release). Every snapshot and action runs on the s
 requesting player only, and a reply never names another player.
 
 - **Sections** (read-only snapshots of the player's own data): `balance`, `transactions`, `market`,
-  `summary`, `orders`, `vault`, `stocks`, `portfolio`, `offers`, `jobs`, `auctions`.
+  `summary`, `orders`, `vault`, `stocks`, `portfolio`, `offers`, `jobs`, `auctions`, `companies`.
   - `balance`: the currency, the player's balance, up to 10 of their own recent rows (time, amount,
     reason code), and up to 20 balance samples worked out from their own recent rows.
   - `transactions`: the player's own retained rows, up to `historyLimitPerPlayer`: reason code,
@@ -513,6 +516,10 @@ requesting player only, and a reply never names another player.
     booleans; nothing about where the player is.
   - `jobs` and `auctions`: open jobs and auctions, and the player's own. An issuer, bidder or
     bounty target is shown as "A player".
+  - `companies`: the companies the player works for or holds shares of, and no others. A company is shown by its logo and
+    a handle that changes at every server start, never by its name or account. Staff get the balance, the books, the
+    number of staff and their own wage; somebody who only holds shares gets prices, their shares and their open orders.
+    Nobody else who works there or holds shares is named or counted apart.
 - **Actions** (each needs a request id; each is re-validated and re-priced on the server): `trade`,
   `order_place`, `order_cancel`, `rule_set`, `rule_delete`, `rules_pause`, `stock_buy`,
   `stock_sell`, `bond_buy`, `pay`, `offer_send`, `offer_accept`, `offer_decline`, `offer_cancel`,

@@ -40,7 +40,8 @@ public final class MilestoneSection extends EconomySection {
     /** The milestones; the ordinal is the saved bit, so constants are only ever appended. */
     public enum Milestone {
         FIRST_SALE, FIRST_PURCHASE, FIRST_INVESTMENT, FIRST_BOND, TRADER_100, FIRST_OFFER_ACCEPTED, FIRST_AUCTION_WIN,
-        FIRST_DELIVERY, FIRST_DIVIDEND, EARNED_100K, HANDBOOK_READ;
+        FIRST_DELIVERY, FIRST_DIVIDEND, EARNED_100K, HANDBOOK_READ, COMPANY_FOUNDED,
+        COMPANY_WAGE, COMPANY_PROFIT, COMPANY_LISTED, COMPANY_SHARES;
 
         /** The gate path and data-file name, such as {@code first_sale}. */
         public String id() { return name().toLowerCase(Locale.ROOT); }

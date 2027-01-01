@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "icon": "neroeconomy:company_registry",
+  "tier": "bronze",
+  "trigger": {
+    "type": "nero_event",
+    "event": "gate",
+    "gate": "neroeconomy:company_founded"
+  },
+  "hidden": false,
+  "title": "trophy.neroeconomy.founding_papers.title",
+  "description": "trophy.neroeconomy.founding_papers.description",
+  "requires_mod": "neroeconomy",
+  "category": "neroeconomy",
+  "order": 110
+}

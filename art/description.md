@@ -34,7 +34,7 @@ All optional. NeroEconomy is complete without them.
 
 - [NeroColonies](https://www.curseforge.com/minecraft/mc-mods/nerocolonies): your colony can build a Trading Post that sells its exports for you.
 - [NeroFactions](https://www.curseforge.com/minecraft/mc-mods/nerofactions): factions get treasuries, and members get better prices.
-- [NeroQuests](https://www.curseforge.com/minecraft/mc-mods/neroquests): the 15-quest Trader's Ledger chapter, daily contracts and quests that pay credits.
+- [NeroQuests](https://www.curseforge.com/minecraft/mc-mods/neroquests): the 20-quest Trader's Ledger chapter, daily contracts and quests that pay credits.
 - [NeroEvents](https://www.curseforge.com/minecraft/mc-mods/neroevents): sudden shortages and gluts move prices for a while. Buy low, sell high.
 - [NeroMaps](https://www.curseforge.com/minecraft/mc-mods/neromaps): see your own shops on your map.
 

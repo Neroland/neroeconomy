@@ -1,0 +1,25 @@
+{
+  "title": "quest.neroeconomy.traders_ledger.first_payday.title",
+  "description": "quest.neroeconomy.traders_ledger.first_payday.desc",
+  "icon": "minecraft:clock",
+  "prerequisites": [
+    "neroeconomy:traders_ledger/founding_papers"
+  ],
+  "objectives": [
+    {
+      "type": "neroquests:gate_open",
+      "gate": "neroeconomy:company_wage"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "neroquests:xp",
+      "amount": 200
+    },
+    {
+      "type": "neroquests:currency",
+      "amount": 100
+    }
+  ],
+  "scope": "player"
+}

@@ -1,0 +1,25 @@
+{
+  "title": "quest.neroeconomy.traders_ledger.going_public.title",
+  "description": "quest.neroeconomy.traders_ledger.going_public.desc",
+  "icon": "minecraft:bell",
+  "prerequisites": [
+    "neroeconomy:traders_ledger/in_the_black"
+  ],
+  "objectives": [
+    {
+      "type": "neroquests:gate_open",
+      "gate": "neroeconomy:company_listed"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "neroquests:xp",
+      "amount": 600
+    },
+    {
+      "type": "neroquests:currency",
+      "amount": 500
+    }
+  ],
+  "scope": "player"
+}

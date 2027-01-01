@@ -1,0 +1,25 @@
+{
+  "title": "quest.neroeconomy.traders_ledger.founding_papers.title",
+  "description": "quest.neroeconomy.traders_ledger.founding_papers.desc",
+  "icon": "neroeconomy:company_registry",
+  "prerequisites": [
+    "neroeconomy:traders_ledger/first_sale"
+  ],
+  "objectives": [
+    {
+      "type": "neroquests:gate_open",
+      "gate": "neroeconomy:company_founded"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "neroquests:xp",
+      "amount": 300
+    },
+    {
+      "type": "neroquests:currency",
+      "amount": 200
+    }
+  ],
+  "scope": "player"
+}
