@@ -31,6 +31,9 @@ public final class CompanyWork {
 
     private CompanyWork() { }
 
+    /** Whether companies are switched on at this moment; off, nobody acts for one. */
+    public static boolean enabled() { return EconomyConfig.COMPANIES_ENABLED.get(); }
+
     /** The server's settings as they are now. */
     public static CompanyRules rules() {
         List<String> blocked = new ArrayList<>();

@@ -115,6 +115,7 @@ class HubKeysTest {
         }
         files.add(root.resolve("menu/EconomyHubMenu.java"));
         files.add(root.resolve("block/MerchantStallBlock.java"));
+        files.add(root.resolve("block/CompanyRegistryBlock.java"));
         files.add(root.resolve("block/ExchangeTerminalBlock.java"));
         TreeSet<String> keys = new TreeSet<>();
         for (Path file : files) {

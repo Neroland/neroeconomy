@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemStack;
 
 import za.co.neroland.neroeconomy.hub.HubAction;
 import za.co.neroland.neroeconomy.hub.HubPage;
+import za.co.neroland.neroeconomy.hub.HubPages;
 import za.co.neroland.neroeconomy.text.TimeText;
 
 /**
@@ -82,6 +83,9 @@ abstract class HubTabView {
     }
 
     /** A header number of the page on screen, or 0. */
+    /** Whether this page is a company's and not the player's own. */
+    protected boolean forCompany() { return header(HubPages.ACTOR) > 0L; }
+
     protected long header(String name) { return this.page.number(name, 0L); }
 
     /** A row argument that is an item id, shown by the item's own name; anything else as {@link EconomyHubScreen#arg}. */
@@ -177,6 +181,12 @@ abstract class HubTabView {
 
     protected void drawPageText(GuiGraphicsExtractor g, int x, int y) {
         this.screen.text(g, Component.translatable("gui.neroeconomy.hub.page", this.page.page() + 1,
+                this.page.pageCount()), x, y, TexturedContainerScreen.SUBTLE);
+    }
+
+    /** The same in a few characters, for tabs with a field or the edge right behind it. */
+    protected void drawPageTextShort(GuiGraphicsExtractor g, int x, int y) {
+        this.screen.text(g, Component.translatable("gui.neroeconomy.hub.page_short", this.page.page() + 1,
                 this.page.pageCount()), x, y, TexturedContainerScreen.SUBTLE);
     }
 

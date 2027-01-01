@@ -118,9 +118,9 @@ class HubRouterF1bTest {
 
     @Test void aFrozenEconomyRefusesEveryValueMove() {
         for (HubAction action : HubAction.values()) {
-            // The Admin tab's own refusals are tested in HubRouterAdminTest.
+            // The Admin tab's own refusals are tested in HubRouterAdminTest, the Company tab's in HubCompanyTest.
             if (!action.movesValue() || action.tab() == null || action.ordinal() < HubAction.WALLET_MY_DATA.ordinal()
-                    || action.adminOnly()) continue;
+                    || action.adminOnly() || action.tab() == HubTab.COMPANY) continue;
             HubRouter.Context frozen = new HubRouter.Context(action.tab(), ROWS, true, true, false);
             UUID target = switch (action) {
                 case INVEST_SELL -> HOLDING;

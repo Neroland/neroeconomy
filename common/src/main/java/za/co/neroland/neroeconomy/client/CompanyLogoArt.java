@@ -1,0 +1,53 @@
+package za.co.neroland.neroeconomy.client;
+
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+
+import za.co.neroland.neroeconomy.company.CompanyLogo;
+
+/** Draws a company's logo: one of sixteen symbols of 8 by 8 dots, in a dye colour on another. */
+public final class CompanyLogoArt {
+    /** The sixteen dye colours, in the order of their numbers. */
+    private static final int[] DYES = { 0xFFF9FFFE, 0xFFF9801D, 0xFFC74EBD, 0xFF3AB3DA, 0xFFFED83D, 0xFF80C71F,
+            0xFFF38BAA, 0xFF474F52, 0xFF9D9D97, 0xFF169C9C, 0xFF8932B8, 0xFF3C44AA, 0xFF835432, 0xFF5E7C16, 0xFFB02E26,
+            0xFF1D1D21 };
+
+    /** Each symbol's rows from the top, one byte a row, the left dot in the highest bit. */
+    private static final int[][] SYMBOLS = {
+            { 0x00, 0x18, 0x3C, 0x7E, 0x7E, 0x3C, 0x18, 0x00 }, // diamond
+            { 0x00, 0x3C, 0x7E, 0x66, 0x66, 0x7E, 0x3C, 0x00 }, // ring
+            { 0x00, 0x18, 0x18, 0x7E, 0x7E, 0x18, 0x18, 0x00 }, // plus
+            { 0x00, 0x18, 0x7E, 0x3C, 0x3C, 0x66, 0x42, 0x00 }, // star
+            { 0x00, 0x66, 0x7E, 0x7E, 0x3C, 0x18, 0x00, 0x00 }, // heart
+            { 0x00, 0x42, 0x5A, 0x7E, 0x7E, 0x7E, 0x00, 0x00 }, // crown
+            { 0x0C, 0x18, 0x30, 0x7C, 0x18, 0x30, 0x60, 0x00 }, // bolt
+            { 0x00, 0x10, 0x18, 0x7C, 0x7C, 0x18, 0x10, 0x00 }, // arrow
+            { 0x00, 0x18, 0x3C, 0x7E, 0x66, 0x66, 0x66, 0x00 }, // house
+            { 0x00, 0x7E, 0x7E, 0x66, 0x66, 0x3C, 0x18, 0x00 }, // shield
+            { 0x10, 0x18, 0x3C, 0x3C, 0x7E, 0x7E, 0x3C, 0x00 }, // drop
+            { 0x18, 0x3C, 0x7E, 0x18, 0x3C, 0x7E, 0x18, 0x18 }, // tree
+            { 0x00, 0x3C, 0x60, 0x40, 0x40, 0x60, 0x3C, 0x00 }, // moon
+            { 0x00, 0x66, 0x66, 0x18, 0x18, 0x66, 0x66, 0x00 }, // squares
+            { 0x00, 0x7E, 0x00, 0x7E, 0x7E, 0x00, 0x7E, 0x00 }, // stripes
+            { 0x42, 0x66, 0x3C, 0x18, 0x18, 0x3C, 0x66, 0x42 }, // cross
+    };
+
+    private CompanyLogoArt() { }
+
+    /** Draws a packed logo with its top left corner at a screen position, {@code scale} pixels a dot. */
+    public static void draw(GuiGraphicsExtractor g, int packed, int left, int top, int scale) {
+        CompanyLogo logo = CompanyLogo.unpack(packed);
+        g.fill(left, top, left + 8 * scale, top + 8 * scale, DYES[logo.back()]);
+        int[] rows = SYMBOLS[logo.symbol()];
+        for (int y = 0; y < 8; y++) {
+            for (int x = 0; x < 8; x++) {
+                if ((rows[y] & 0x80 >> x) == 0) continue;
+                // One fill for a whole run of dots.
+                int end = x;
+                while (end < 7 && (rows[y] & 0x80 >> end + 1) != 0) end++;
+                g.fill(left + x * scale, top + y * scale, left + (end + 1) * scale, top + (y + 1) * scale,
+                        DYES[logo.colour()]);
+                x = end;
+            }
+        }
+    }
+}

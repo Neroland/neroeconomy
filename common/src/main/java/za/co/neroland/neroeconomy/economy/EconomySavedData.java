@@ -213,7 +213,6 @@ public final class EconomySavedData extends EconomySection implements CurrencyPr
         return Math.min(EconomyConfig.STARTING_BALANCE.get(), balanceOf(SystemAccountId.RESERVE));
     }
 
-    /** A system account's balance. */
     /** What a company has in its account. */
     public synchronized long balance(za.co.neroland.neroeconomy.api.CompanyAccountId account) {
         return account == null ? 0L : balanceOf(account);
@@ -224,6 +223,7 @@ public final class EconomySavedData extends EconomySection implements CurrencyPr
         if (balanceOf(account) == 0L && balances.remove(account) != null) setDirty();
     }
 
+    /** A system account's balance. */
     public synchronized long balance(SystemAccountId account) { return account == null ? 0L : balanceOf(account); }
 
     /**

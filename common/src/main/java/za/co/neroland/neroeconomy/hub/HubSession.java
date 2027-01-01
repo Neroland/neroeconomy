@@ -26,6 +26,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
+import za.co.neroland.neroeconomy.company.Company;
+import za.co.neroland.neroeconomy.market.PurchaseResult;
 import za.co.neroland.nerolandcore.economy.CurrencyApi;
 import za.co.neroland.neroeconomy.NeroEconomyCommon;
 import za.co.neroland.neroeconomy.api.AccountId;
@@ -65,9 +67,11 @@ import za.co.neroland.neroeconomy.vault.VaultStacks;
  * One player's open Economy Hub on the server: which tab and page they are on, what they searched,
  * the last quote, and the server calls every intent ends in. It is the edge between the pure hub
  * rules ({@link HubRouter}, {@link HubPages}, {@link HubQuotes}) and the economy's own entry points,
- * which check everything again. Everything it reads is the viewer's own: their balance, their
- * history, their vault, their orders and rules. Sellers are only ever told apart as "a player",
- * "a shop" or a Merchant House, and a counterparty is never named.
+ * which check everything again. Everything it reads is the viewer's own, or that of the company they
+ * act for ({@link HubActor}): the Vault, Market, Orders, Jobs and Shop tabs follow that choice, the
+ * others stay personal. Sellers are only ever told apart as "a player", "a shop" or a Merchant House,
+ * and a counterparty is never named; only the Company tab shows names, those of a company's staff to
+ * its own staff.
  */
 public final class HubSession implements HubRouter.HubServices {
     private static final long TICKS_PER_MINUTE = 1_200L;
@@ -83,6 +87,9 @@ public final class HubSession implements HubRouter.HubServices {
     private Map<UUID, HubPages.RowRef> rows = Map.of();
     /** Whether the Wallet shows the "My data" summary instead of the wallet. */
     private boolean myData;
+    /** Whom the hub acts for. */
+    private final HubActor actor;
+    private final HubCompany company;
     private final HubInvest invest;
     private final HubTrade trade;
     private final HubJobs jobs;
@@ -90,15 +97,20 @@ public final class HubSession implements HubRouter.HubServices {
     private final HubShops shops;
     private final HubAdmin adminTab;
 
-    public HubSession(ServerPlayer player, BlockEntity anchor, HubTab tab) {
+    public HubSession(ServerPlayer player, BlockEntity anchor, HubTab tab) { this(player, anchor, tab, null); }
+
+    /** @param actFor the company to act for, when the player works for it; null for the player */
+    public HubSession(ServerPlayer player, BlockEntity anchor, HubTab tab, UUID actFor) {
         this.player = player;
         this.anchor = anchor;
+        this.actor = new HubActor(player, actFor);
+        this.company = new HubCompany(player, anchor, actor);
         this.tab = tab == null || !tab.visible(admin()) ? HubTab.WALLET : tab;
         this.invest = new HubInvest(player);
         this.trade = new HubTrade(player);
-        this.jobs = new HubJobs(player);
+        this.jobs = new HubJobs(player, actor);
         this.auctions = new HubAuctions(player);
-        this.shops = new HubShops(player);
+        this.shops = new HubShops(player, actor);
         this.adminTab = new HubAdmin(player);
     }
 
@@ -122,6 +134,14 @@ public final class HubSession implements HubRouter.HubServices {
 
     private AccountId account() { return za.co.neroland.neroeconomy.trade.Accounts.of(self()); }
 
+    /** The account of whoever the hub acts for. */
+    private AccountId acted() { return za.co.neroland.neroeconomy.trade.Accounts.of(actor.id()); }
+
+    private boolean forCompany() { return !actor.id().equals(self()); }
+
+    /** The player's role in the company the hub acts for; null when it acts for the player. */
+    public za.co.neroland.neroeconomy.company.CompanyRole acting() { return actor.role(); }
+
     private void say(String key, Object... args) { player.sendSystemMessage(Component.translatable(key, args)); }
 
     private void clearQuote() {
@@ -142,11 +162,12 @@ public final class HubSession implements HubRouter.HubServices {
             case MARKET -> marketPage(page);
             case ORDERS -> HubPages.orders(ordersView(), page);
             case INVEST -> invest.build(page);
-            case TRADE -> trade.build(page, vaultLines());
+            case TRADE -> trade.build(page, vaultLines(self()));
             case JOBS -> jobs.build(page);
             case AUCTIONS -> auctions.build(page);
             case SHOP -> shops.build(page);
             case ADMIN -> adminTab.build(page);
+            case COMPANY -> company.build(page);
         };
         rows = built.refs();
         pages.put(tab, built.page().page());
@@ -155,6 +176,16 @@ public final class HubSession implements HubRouter.HubServices {
         numbers.put(HubPages.ADMIN, admin() ? 1L : 0L);
         numbers.put(HubPages.AT_BANK, anchor instanceof za.co.neroland.neroeconomy.block.BankTerminalBlockEntity ? 1L : 0L);
         numbers.put(HubPages.STALL, anchor instanceof MerchantStallBlockEntity ? 1L : 0L);
+        Company actsFor = actor.company();
+        if (actsFor != null) {
+            var companies = store().companies();
+            long now = NeroEconomyCommon.CURRENCY_PROVIDER.now();
+            long items = companies.itemsLeft(actsFor, self(), now);
+            numbers.put(HubPages.ACTOR, (long) actsFor.role(self()).ordinal() + 1L);
+            numbers.put(HubPages.ACTOR_LOGO, (long) actsFor.logo().packed());
+            numbers.put(HubPages.ACTOR_ITEMS, items == Long.MAX_VALUE ? -1L : items);
+            keys.put(HubPages.ACTOR_NAME, actsFor.name());
+        }
         String house = houseFilter();
         if (house != null) {
             HouseDefinition definition = HouseData.forServer(server()).get(house);
@@ -171,6 +202,12 @@ public final class HubSession implements HubRouter.HubServices {
      */
     public long signature() {
         EconomyStore store = store();
+        // A company's revision moves with its staff, roles and limits, and with it what this player may do.
+        long whom = forCompany() ? Objects.hash(actor.id(), store.companies().revision()) : 0L;
+        return tabSignature(store) * 31L + whom;
+    }
+
+    private long tabSignature(EconomyStore store) {
         return switch (tab) {
             case WALLET -> {
                 EconomySavedData ledger = NeroEconomyCommon.CURRENCY_PROVIDER.activeData();
@@ -185,17 +222,18 @@ public final class HubSession implements HubRouter.HubServices {
             case JOBS -> jobs.signature();
             case AUCTIONS -> auctions.signature();
             case SHOP -> shops.signature();
+            case COMPANY -> company.signature();
             case ADMIN -> Objects.hash(adminTab.signature(), pages.getOrDefault(HubTab.ADMIN, 0));
-            case VAULT -> Objects.hash(store.vault().revision(account()), store.vault().stackCount(self()));
+            case VAULT -> Objects.hash(store.vault().revision(acted()), store.vault().stackCount(actor.id()));
             case MARKET -> Objects.hash(store.book().revision(),
-                    mode == HubAction.MarketMode.VAULT ? store.vault().revision(account()) : 0L);
+                    mode == HubAction.MarketMode.VAULT ? store.vault().revision(acted()) : 0L);
             case ORDERS -> {
                 int rules = 0;
-                for (TradeRule rule : store.rules().rulesOf(account()))
+                for (TradeRule rule : store.rules().rulesOf(acted()))
                     rules = rules * 31 + Objects.hash(rule.status(), rule.filledToday(), rule.done(), rule.paused(),
                             rule.budget());
-                yield Objects.hash(store.book().revision(), rules, store.market().listingsOf(self()).size(),
-                        store.rules().pausedAll(account()));
+                yield Objects.hash(store.book().revision(), rules, store.market().listingsOf(actor.id()).size(),
+                        store.rules().pausedAll(acted()));
             }
             default -> 0L;
         };
@@ -206,7 +244,7 @@ public final class HubSession implements HubRouter.HubServices {
         return switch (tab) {
             case MARKET -> 1;
             case VAULT -> 10;
-            case WALLET, ORDERS, TRADE, JOBS, AUCTIONS -> 20;
+            case WALLET, ORDERS, TRADE, JOBS, AUCTIONS, COMPANY -> 20;
             case INVEST, SHOP, ADMIN -> 40;
             default -> Integer.MAX_VALUE;
         };
@@ -231,15 +269,16 @@ public final class HubSession implements HubRouter.HubServices {
                 store().market().creditClaimTotal(self()), ledger.loggingOptOut(self()), history);
     }
 
-    private List<HubPages.VaultLine> vaultLines() {
+    private List<HubPages.VaultLine> vaultLines(UUID owner) {
         List<HubPages.VaultLine> lines = new ArrayList<>();
-        for (Lot lot : store().vault().stacks(self()))
+        for (Lot lot : store().vault().stacks(owner))
             lines.add(new HubPages.VaultLine(lot.item(), lot.count(), lot.payload()));
         return lines;
     }
 
     private HubPages.VaultView vaultView() {
-        return new HubPages.VaultView(store().vault().stackCount(self()), VaultStacks.cap(), vaultLines());
+        UUID owner = actor.id();
+        return new HubPages.VaultView(store().vault().stackCount(owner), VaultStacks.cap(owner), vaultLines(owner));
     }
 
     /** The Merchant House this hub's market shows only, at a Merchant Stall; null elsewhere. */
@@ -248,8 +287,9 @@ public final class HubSession implements HubRouter.HubServices {
     }
 
     private HubPages.Built marketPage(int page) {
+        UUID whom = actor.id();
         if (mode == HubAction.MarketMode.VAULT)
-            return HubPages.market(new HubPages.MarketView(mode, List.of(), 0L, vaultLines(), quote, quoteFor), page);
+            return HubPages.market(new HubPages.MarketView(mode, List.of(), 0L, vaultLines(whom), quote, quoteFor), page);
         EconomyStore store = store();
         String house = houseFilter();
         Predicate<AccountId> sellers = house == null ? null : SystemAccountId.house(house)::equals;
@@ -278,13 +318,13 @@ public final class HubSession implements HubRouter.HubServices {
             }
             List<SellOrder> asks = book.asks(item);
             List<BuyOrder> bids = book.bids(item);
-            var left = CommodityApi.remainingToday(server(), self(), item);
+            var left = CommodityApi.remainingToday(server(), whom, item);
             lines.add(new HubPages.MarketLine(listing.listingId(), item, kind, houseKey,
-                    MarketSavedData.buyerUnitPrice(listing, self()), listing.availableQuantity(),
+                    MarketSavedData.buyerUnitPrice(listing, whom), listing.availableQuantity(),
                     bids.isEmpty() ? 0L : bids.get(0).unitPrice(), asks.isEmpty() ? 0L : asks.get(0).unitPrice(),
                     left.map(CommodityApi.DailyRemaining::buy).orElse(-1L),
                     left.map(CommodityApi.DailyRemaining::sell).orElse(-1L),
-                    listing.seller().equals(self()), !MarketSavedData.pristine(listing.stock())));
+                    listing.seller().equals(whom), !MarketSavedData.pristine(listing.stock())));
         }
         return HubPages.market(new HubPages.MarketView(mode, lines, found.total(), List.of(), quote, quoteFor), page);
     }
@@ -293,26 +333,26 @@ public final class HubSession implements HubRouter.HubServices {
         EconomyStore store = store();
         long now = NeroEconomyCommon.CURRENCY_PROVIDER.now();
         List<HubPages.OrderLine> lines = new ArrayList<>();
-        for (SellOrder order : store.book().sellsOf(account()))
+        for (SellOrder order : store.book().sellsOf(acted()))
             lines.add(new HubPages.OrderLine(HubPages.OrderKind.SELL, order.id(), order.item(), order.item(), false,
                     false, false, "", order.lot().count(), order.unitPrice(), Math.max(0L, order.expiresAt() - now),
                     0L, 0L, 0L));
-        for (BuyOrder order : store.book().buysOf(account()))
+        for (BuyOrder order : store.book().buysOf(acted()))
             lines.add(new HubPages.OrderLine(HubPages.OrderKind.BUY, order.id(), order.item(), order.item(), true,
                     false, false, "", order.remaining(), order.unitPrice(), order.escrow(),
                     Math.max(0L, order.expiresAt() - now), 0L, 0L));
-        for (MarketListing listing : store.market().listingsOf(self()))
+        for (MarketListing listing : store.market().listingsOf(actor.id()))
             if (listing.source() == ListingSource.PLAYER_SHOP)
                 lines.add(new HubPages.OrderLine(HubPages.OrderKind.SHOP, listing.listingId(),
                         listing.itemId().toString(), listing.itemId().toString(), false, false, false, "",
                         listing.availableQuantity(), listing.baseUnitPrice(), 0L, 0L, 0L, 0L));
-        for (TradeRule rule : store.rules().rulesOf(account()))
+        for (TradeRule rule : store.rules().rulesOf(acted()))
             lines.add(new HubPages.OrderLine(HubPages.OrderKind.RULE, rule.id(), ruleIcon(rule), rule.target(),
                     rule.buys(), rule.tag(), rule.paused(), rule.status().translationKey(), rule.limitPrice(),
                     rule.filledToday(), rule.perDay(), rule.done(), rule.total(), rule.budget()));
-        return new HubPages.OrdersView(lines, store.rules().count(account()), EconomyConfig.MAX_RULES_PER_PLAYER.get(),
-                store.rules().valueToday(account(), now), EconomyConfig.RULE_DAILY_VALUE_CAP.get(),
-                store.rules().pausedAll(account()));
+        return new HubPages.OrdersView(lines, store.rules().count(acted()), EconomyConfig.MAX_RULES_PER_PLAYER.get(),
+                store.rules().valueToday(acted(), now), EconomyConfig.RULE_DAILY_VALUE_CAP.get(),
+                store.rules().pausedAll(acted()));
     }
 
     /** The icon of a rule: its item, or the first item of its tag. */
@@ -378,12 +418,22 @@ public final class HubSession implements HubRouter.HubServices {
     }
 
     @Override public void openVault() {
-        if (!HubOpener.openVault(player, anchor)) say("gui.neroeconomy.hub.vault.bank_only");
+        if (!HubOpener.openVault(player, anchor, actor.id())) say("gui.neroeconomy.hub.vault.bank_only");
     }
 
     @Override public void collectVault() {
-        int items = store().market().collectItems(player);
+        int items = collected();
         say(items > 0 ? "gui.neroeconomy.hub.vault.collected" : "gui.neroeconomy.hub.vault.nothing_fits", items);
+    }
+
+    /** Takes goods out of the vault into the inventory; a worker's own allowance for the day bounds a company's. */
+    private int collected() {
+        Company from = actor.company();
+        if (from == null) return store().market().collectItems(player);
+        long now = NeroEconomyCommon.CURRENCY_PROVIDER.now();
+        int items = VaultStacks.collect(store(), player, from.id(), store().companies().itemsLeft(from, self(), now));
+        if (items > 0) store().companies().tookItems(from, self(), items, now);
+        return items;
     }
 
     @Override public void search(String text) {
@@ -422,20 +472,38 @@ public final class HubSession implements HubRouter.HubServices {
         }
         int count = (int) Math.min(Integer.MAX_VALUE, quantity);
         ItemStack goods = listing.stock().copyWithCount(Math.max(1, count));
-        boolean fits = VaultStacks.fits(player, goods);
-        boolean vaultRoom = VaultStacks.canAccept(store(), self(), List.of(goods));
-        quote = HubQuotes.buy(MarketSavedData.buyerUnitPrice(listing, self()), listing.baseUnitPrice(),
-                listing.availableQuantity(), listing.seller().equals(self()), quantity,
+        UUID buyer = actor.id();
+        // What a company buys always goes to its vault.
+        boolean fits = buyer.equals(self()) && VaultStacks.fits(player, goods);
+        boolean vaultRoom = VaultStacks.canAccept(store(), buyer, List.of(goods));
+        quote = HubQuotes.buy(MarketSavedData.buyerUnitPrice(listing, buyer), listing.baseUnitPrice(),
+                listing.availableQuantity(), listing.seller().equals(buyer), quantity,
                 EconomyConfig.MARKET_FEE_PERCENT.get(), fits, vaultRoom);
     }
 
     @Override public void buy(UUID requestId, HubPages.RowRef row, long quantity, long ceiling) {
         clearQuote();
         Identifier item = Identifier.tryParse(row.item());
-        PurchaseOutcome outcome = store().market().purchaseOutcome(player, row.id(), (int) quantity, ceiling,
-                requestId, item);
+        PurchaseOutcome outcome;
+        if (forCompany()) {
+            outcome = buyForCompany(requestId, row, quantity, ceiling);
+            if (outcome == null) return;
+        } else outcome = store().market().purchaseOutcome(player, row.id(), (int) quantity, ceiling, requestId, item);
         TradeMessages.purchase(player, outcome, (int) quantity, item, "gui.neroeconomy.market.purchase_success",
                 "gui.neroeconomy.market.purchase_failed");
+    }
+
+    /** A purchase from a company's account into its vault; null when it was refused before the market was asked. */
+    private PurchaseOutcome buyForCompany(UUID requestId, HubPages.RowRef row, long quantity, long ceiling) {
+        UUID buyer = actor.id();
+        MarketListing listing = store().market().listing(row.id());
+        if (listing != null && !listing.itemId().toString().equals(row.item()))
+            return new PurchaseOutcome(PurchaseResult.ITEM_CHANGED, 0L, 0L, 0L, 0L, false, false);
+        if (!actor.maySpend(HubActor.cost(quantity, ceiling, 0L)) || !remember(requestId)) return null;
+        PurchaseOutcome outcome = store().market().purchaseToClaimOutcome(server(), buyer, row.id(), (int) quantity,
+                ceiling, requestId);
+        if (outcome.success()) actor.spent(outcome.paid());
+        return outcome;
     }
 
     @Override public void quoteSell(HubPages.RowRef row, long quantity, long unit) {
@@ -443,12 +511,12 @@ public final class HubSession implements HubRouter.HubServices {
         long available;
         boolean tradeable;
         if (row == null) {
-            ItemStack held = player.getMainHandItem();
+            ItemStack held = forCompany() ? ItemStack.EMPTY : player.getMainHandItem();
             available = held.isEmpty() ? 0L : held.getCount();
             tradeable = !held.isEmpty() && MarketSavedData.tradeable(
                     held.copyWithCount((int) Math.max(1L, Math.min(held.getCount(), quantity))), player.registryAccess());
         } else {
-            available = store().vault().total(account(), row.item(), row.payload());
+            available = store().vault().total(acted(), row.item(), row.payload());
             Identifier id = Identifier.tryParse(row.item());
             tradeable = id != null && !MarketSavedData.untradeable(id);
         }
@@ -458,14 +526,20 @@ public final class HubSession implements HubRouter.HubServices {
 
     @Override public void sell(UUID requestId, HubPages.RowRef row, long quantity, long unit) {
         clearQuote();
+        if (row == null && forCompany()) {
+            say("gui.neroeconomy.hub.market.company_hand");
+            return;
+        }
         if (row == null) {
             BookStacks.HandSale sale = BookStacks.sellFromHand(player, (int) quantity, unit, requestId);
             TradeMessages.sellOrder(player, sale.placed(), sale.offered().isEmpty() ? ""
                     : BuiltInRegistries.ITEM.getKey(sale.offered().getItem()).toString(), unit);
             return;
         }
-        Placed placed = BookStacks.sellFromVault(server(), self(), row.item(), row.payload(), (int) quantity, unit,
+        if (forCompany() && (!actor.maySpend(EconomyConfig.LISTING_FEE.get()) || !remember(requestId))) return;
+        Placed placed = BookStacks.sellFromVault(server(), actor.id(), row.item(), row.payload(), (int) quantity, unit,
                 requestId);
+        if (placed.ok()) actor.spent(placed.listingFee());
         TradeMessages.sellOrder(player, placed, row.item(), unit);
     }
 
@@ -477,41 +551,49 @@ public final class HubSession implements HubRouter.HubServices {
 
     @Override public void bid(UUID requestId, String item, long quantity, long unit) {
         clearQuote();
-        Placed placed = BookStacks.buyOrder(server(), self(), player, item, (int) quantity, unit, requestId);
+        boolean company = forCompany();
+        if (company && (!actor.maySpend(HubActor.cost(quantity, unit, EconomyConfig.LISTING_FEE.get()))
+                || !remember(requestId))) return;
+        Placed placed = BookStacks.buyOrder(server(), actor.id(), company ? null : player, item, (int) quantity, unit,
+                requestId);
+        if (placed.ok()) actor.spent(placed.listingFee() + placed.escrowed() + placed.buyerPaid());
         TradeMessages.buyOrder(player, placed, item, unit);
     }
 
     @Override public void cancelOrder(HubPages.RowRef row) {
-        CancelResult result = BookStacks.cancel(server(), self(), row.id());
+        CancelResult result = BookStacks.cancel(server(), actor.id(), row.id());
         say(result.translationKey());
     }
 
     @Override public void pauseRule(HubPages.RowRef row, boolean paused) {
-        RuleOutcome changed = RuleStacks.setPaused(server(), self(), row.id(), paused);
+        RuleOutcome changed = RuleStacks.setPaused(server(), actor.id(), row.id(), paused);
         if (!changed.ok()) say("command.neroeconomy.rule.refused", Component.translatable(changed.result().translationKey()));
         else say(paused ? "command.neroeconomy.rule.paused" : "command.neroeconomy.rule.resumed");
     }
 
     @Override public void deleteRule(HubPages.RowRef row) {
-        RuleOutcome deleted = RuleStacks.delete(server(), self(), row.id());
+        RuleOutcome deleted = RuleStacks.delete(server(), actor.id(), row.id());
         if (!deleted.ok()) say("command.neroeconomy.rule.refused", Component.translatable(deleted.result().translationKey()));
         else say(deleted.refundedToClaim() ? "command.neroeconomy.rule.deleted_claim" : "command.neroeconomy.rule.deleted",
                 deleted.refunded());
     }
 
     @Override public void pauseAll(boolean paused) {
-        int rules = RuleStacks.setPausedAll(server(), self(), paused);
+        int rules = RuleStacks.setPausedAll(server(), actor.id(), paused);
         say(paused ? "command.neroeconomy.rule.paused_all" : "command.neroeconomy.rule.resumed_all", rules);
     }
 
     @Override public void addRule(UUID requestId, RuleForm form, long limitPrice, long total) {
-        RuleOutcome added = RuleStacks.add(server(), self(), form.side(), form.tag(), form.target(), limitPrice,
+        long budget = form.side() == RuleSide.BUY ? HubActor.cost(total, limitPrice, 0L) : 0L;
+        if (forCompany() && (!actor.maySpend(budget) || !remember(requestId))) return;
+        RuleOutcome added = RuleStacks.add(server(), actor.id(), form.side(), form.tag(), form.target(), limitPrice,
                 form.perDay(), total, RulesSection.VAULT, requestId);
         if (!added.ok()) {
             say("command.neroeconomy.rule.refused", Component.translatable(added.result().translationKey()));
             return;
         }
         TradeRule rule = added.rule();
+        actor.spent(rule.budget());
         Component target = rule.tag() ? Component.literal("#" + rule.target()) : TradeMessages.itemName(rule.target());
         say(form.side() == RuleSide.BUY ? "command.neroeconomy.rule.added_buy" : "command.neroeconomy.rule.added_sell",
                 TradeMessages.shortId(rule.id()), rule.perDay(), target, rule.limitPrice(), rule.total());
@@ -617,8 +699,8 @@ public final class HubSession implements HubRouter.HubServices {
 
     @Override public void jobCancel(HubPages.RowRef row) { jobs.cancel(row); }
 
-    @Override public void jobPost(JobForm form, long payout) {
-        jobs.post(form, payout);
+    @Override public void jobPost(JobForm form, long payout, boolean staffOnly) {
+        jobs.post(form, payout, staffOnly);
         pages.put(HubTab.JOBS, 0);
     }
 
@@ -681,4 +763,61 @@ public final class HubSession implements HubRouter.HubServices {
     @Override public void adminSet(HubPages.RowRef row, long amount) {
         adminTab.credits(row, amount, za.co.neroland.neroeconomy.economy.TransactionType.ADMIN_SET);
     }
+
+    // --- the Company tab: each call goes through the company's own section, which checks the role again ---
+
+    private void companyTop() { pages.put(HubTab.COMPANY, 0); }
+
+    @Override public void companyView(HubAction.CompanyView view) { company.view(view); companyTop(); }
+
+    @Override public void companyPick(HubPages.RowRef row) { company.pick(row); companyTop(); }
+
+    @Override public void companyAct(boolean forCompany) {
+        company.act(forCompany);
+        // Pages and quotes of the other tabs belong to whoever the hub acted for before.
+        clearQuote();
+        for (HubTab other : List.of(HubTab.VAULT, HubTab.MARKET, HubTab.ORDERS, HubTab.JOBS, HubTab.SHOP))
+            pages.put(other, 0);
+    }
+
+    @Override public void companyFound(UUID requestId, String name, int logo, long capital) {
+        company.found(name, logo, capital);
+        companyTop();
+    }
+
+    @Override public void companyAccept(HubPages.RowRef row, long capital) { company.accept(row, capital); companyTop(); }
+
+    @Override public void companyDecline(HubPages.RowRef row) { company.decline(row); }
+
+    @Override public void companyInvite(HubPages.RowRef row, String name, boolean manager, boolean founder) {
+        company.invite(row, name, manager, founder);
+    }
+
+    @Override public void companyWithdraw(HubPages.RowRef row) { company.withdraw(row); }
+
+    @Override public void companyRole(HubPages.RowRef row, boolean manager) { company.role(row, manager); }
+
+    @Override public void companyHandOver(HubPages.RowRef row) { company.handOver(row); }
+
+    @Override public void companyWage(HubPages.RowRef row, long wage) { company.wage(row, wage); }
+
+    @Override public void companyRemove(HubPages.RowRef row) { company.remove(row); }
+
+    @Override public void companyLimits(int items, long credits) { company.limits(items, credits); }
+
+    @Override public void companyRename(String name) { company.rename(name); }
+
+    @Override public void companyLogo(int logo) { company.logo(logo); }
+
+    @Override public void companyPayIn(long credits) { company.payIn(credits); }
+
+    @Override public void companyShare(long credits) { company.share(credits); }
+
+    @Override public void companyCallVote(HubPages.RowRef row) { company.callVote(row); }
+
+    @Override public void companyVote(boolean yes) { company.vote(yes); }
+
+    @Override public void companyLeave() { company.leave(); companyTop(); }
+
+    @Override public void companyClose() { company.close(); companyTop(); }
 }

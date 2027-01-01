@@ -16,6 +16,7 @@ import za.co.neroland.neroeconomy.api.AccountId;
 import za.co.neroland.neroeconomy.api.CompanyAccountId;
 import za.co.neroland.neroeconomy.api.PlayerAccountId;
 import za.co.neroland.neroeconomy.api.SystemAccountId;
+import za.co.neroland.neroeconomy.economy.EconomyHealth;
 import za.co.neroland.neroeconomy.economy.EconomySavedData;
 import za.co.neroland.neroeconomy.economy.EconomySection;
 import za.co.neroland.neroeconomy.economy.LedgerPlan;
@@ -232,7 +233,8 @@ public final class CompanySection extends EconomySection {
         company.staff.computeIfAbsent(next, id -> new Company.Staff(CompanyRole.OWNER, 0L)).role = CompanyRole.OWNER;
         company.ownerSeen = now;
         company.vote = null;
-        company.invites.removeIf(one -> one.role() == CompanyRole.OWNER);
+        // Also any invitation the new owner still had to a smaller place: accepting it would leave nobody in charge.
+        company.invites.removeIf(one -> one.role() == CompanyRole.OWNER || one.player().equals(next));
     }
 
     public synchronized CompanyResult setRole(UUID company, UUID by, UUID player, CompanyRole role) {
@@ -316,6 +318,15 @@ public final class CompanySection extends EconomySection {
         return Math.max(0L, company.workerItems - one.items);
     }
 
+    /** Goods a worker put back into the vault: they count against the day no more. */
+    public synchronized void putBackItems(Company company, UUID player, int count, long now) {
+        Company.Staff one = company.staff.get(player);
+        if (one == null || count <= 0) return;
+        one.on(day(now));
+        one.items = Math.max(0, one.items - count);
+        changed();
+    }
+
     public synchronized void tookItems(Company company, UUID player, int count, long now) {
         Company.Staff one = company.staff.get(player);
         if (one == null || count <= 0) return;
@@ -328,10 +339,16 @@ public final class CompanySection extends EconomySection {
     public synchronized long creditsLeft(Company company, UUID player, long now) {
         Company.Staff one = company.staff.get(player);
         if (one == null || !one.role.atLeast(CompanyRole.MANAGER)) return 0L;
-        long free = free(company);
-        if (one.role == CompanyRole.OWNER) return free;
+        return Math.min(free(company), dailyCreditsLeft(company, player, now));
+    }
+
+    /** What is left of a manager's daily limit, whatever the account holds; an owner has no limit, a worker no right. */
+    public synchronized long dailyCreditsLeft(Company company, UUID player, long now) {
+        Company.Staff one = company.staff.get(player);
+        if (one == null || !one.role.atLeast(CompanyRole.MANAGER)) return 0L;
+        if (one.role == CompanyRole.OWNER) return Long.MAX_VALUE;
         one.on(day(now));
-        return Math.min(free, Math.max(0L, company.managerCredits - one.spent));
+        return Math.max(0L, company.managerCredits - one.spent);
     }
 
     public synchronized void spent(Company company, UUID player, long credits, long now) {
@@ -376,11 +393,17 @@ public final class CompanySection extends EconomySection {
         return CompanyResult.OK;
     }
 
+    /**
+     * Pays every holder, one payment each: the ledger reports a payment to other mods by its one payer and one
+     * payee, so a single plan can never pay several players. The caller has checked that there is enough for all.
+     * A holder whose payment is refused is skipped and their part stays in the company.
+     */
     private boolean payShares(Company one, long rate) {
-        LedgerPlan.Builder plan = LedgerPlan.builder();
-        one.shares.forEach((player, held) -> plan.move(one.account(), account(player), Math.multiplyExact(rate, held),
-                TransactionType.COMPANY_PROFIT_SHARE));
-        return owner().execute(plan.build()).ok();
+        boolean paid = false;
+        for (Map.Entry<UUID, Integer> held : List.copyOf(one.shares.entrySet()))
+            paid |= owner().execute(LedgerPlan.of(one.account(), account(held.getKey()),
+                    Math.multiplyExact(rate, held.getValue()), TransactionType.COMPANY_PROFIT_SHARE)).ok();
+        return paid;
     }
 
     /** Pays wages still owed, the longest owed first, as far as the account reaches. */
@@ -425,15 +448,18 @@ public final class CompanySection extends EconomySection {
      * counts time towards the day's wage, notes that an owner is there and pays what is owed.
      */
     public synchronized void online(Collection<UUID> players, int seconds, CompanyRules rules, long now) {
-        if (!rules.enabled() || companies.isEmpty()) return;
+        if (companies.isEmpty()) return;
         for (Company one : companies.values()) {
             for (UUID player : players) {
                 Company.Staff staff = one.staff.get(player);
                 if (staff == null) continue;
                 if (staff.role == CompanyRole.OWNER) {
+                    // Also while companies are off: switching them on again must not find every owner long gone.
                     one.ownerSeen = now;
+                    setDirty();
                     if (one.vote != null) { one.vote = null; changed(); }
                 }
+                if (!rules.enabled()) continue;
                 staff.on(day(now));
                 int before = staff.seconds;
                 staff.seconds = before + seconds;
@@ -444,20 +470,21 @@ public final class CompanySection extends EconomySection {
                 }
                 setDirty();
             }
-            if (!one.owed.isEmpty()) payOwed(one);
+            if (rules.enabled() && !one.owed.isEmpty()) payOwed(one);
         }
     }
 
     /** The slow work, once a simulation step: old invitations and books, votes that end, owners gone for good. */
     public synchronized void housekeeping(CompanyRules rules, long now, WindUp windUp) {
-        if (!rules.enabled()) return;
+        if (!rules.enabled() || EconomyHealth.frozen()) return;
         for (Company one : List.copyOf(companies.values())) {
             if (one.invites.removeIf(old -> now >= old.at() + CompanyRules.INVITE_DAYS * CompanyRules.DAY)) changed();
             int days = one.books.size();
             one.trim(day(now));
             if (days != one.books.size()) changed();
             if (one.vote != null && now >= one.vote.endsAt) endVote(one, now);
-            if (now - one.ownerSeen >= CompanyRules.CLOSE_AFTER_DAYS * CompanyRules.DAY) finish(one, windUp);
+            // Without an owner: one whose last person was erased while the economy stood still.
+            if (one.owner() == null || now - one.ownerSeen >= CompanyRules.CLOSE_AFTER_DAYS * CompanyRules.DAY) finish(one, windUp);
         }
     }
 
@@ -510,6 +537,7 @@ public final class CompanySection extends EconomySection {
         Company one = get(company);
         if (one == null) return CompanyResult.NO_COMPANY;
         if (!operator && !one.may(by, CompanyPermission.OWN)) return CompanyResult.NOT_ALLOWED;
+        if (EconomyHealth.frozen()) return CompanyResult.FAILED;
         finish(one, windUp);
         return CompanyResult.OK;
     }
@@ -563,8 +591,9 @@ public final class CompanySection extends EconomySection {
             }
             if (owned) {
                 UUID next = heir(one);
-                if (next == null) finish(one, windUp);
-                else handOver(one, next, now);
+                // While the economy stands still nothing can be paid out: it stays, naming nobody, until housekeeping ends it.
+                if (next != null) handOver(one, next, now);
+                else if (!EconomyHealth.frozen()) finish(one, windUp);
             }
             changed();
         }

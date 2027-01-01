@@ -297,8 +297,8 @@ public final class RulesSection extends EconomySection implements EscrowHolder, 
         boolean toClaim = false;
         if (refund > 0L && !store.execute(LedgerPlan.of(SystemAccountId.ESCROW, owner, refund,
                 TransactionType.ESCROW_REFUND)).ok()) {
-            UUID player = Accounts.player(owner);
-            if (player == null || !store.market().addCreditClaim(player, refund, TransactionType.ESCROW_REFUND)) {
+            UUID trader = Accounts.id(owner);
+            if (trader == null || !store.market().addCreditClaim(trader, refund, TransactionType.ESCROW_REFUND)) {
                 // The budget stays in escrow under the rule, which is kept, switched off, until it can be paid back.
                 rule.paused = true;
                 rule.status = RuleStatus.PAUSED;

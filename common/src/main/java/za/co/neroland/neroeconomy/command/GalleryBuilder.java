@@ -208,10 +208,11 @@ public final class GalleryBuilder {
         title(at(c, 1, 0, 4), c);
     }
 
-    /** A Bank Terminal beside a vault door of iron, with the vault's sign on a stand above it. */
+    /** A Bank Terminal between a Company Registry and a vault door of iron, with the vault's sign on a stand above it. */
     private void bankVault(Cluster c) {
         scaffold(c, QUARTZ, DEEPSLATE);
-        place(at(c, 0, -2, 1), QUARTZ_PILLAR);
+        place(at(c, 0, -2, 1), facing(ModBlocks.COMPANY_REGISTRY.get(), c));
+        label(at(c, 0, -2, 2), Component.translatable("block.neroeconomy.company_registry"), GallerySandbox.ROLE_TITLE);
         place(at(c, 0, 0, 1), facing(ModBlocks.BANK_TERMINAL.get(), c));
         place(at(c, 0, 2, 1), Blocks.IRON_BLOCK.defaultBlockState());
         place(at(c, 0, 2, 2), Blocks.IRON_BLOCK.defaultBlockState());

@@ -27,7 +27,8 @@ import za.co.neroland.neroeconomy.network.ShopBuyPayload;
  *   0..16     header: title (8, 6), role badge right-aligned at 166
  *   16..76    buyer well: caption (11, 19) + wallet right-aligned at 165
  *             offer slot (12, 32), price (36, 32), stock (36, 44), Buy (36, 56, 64x18)
- *   78..114   owner well: caption (11, 81), price steps at y 92 (36x18 each)
+ *   78..114   owner well: caption or owning company (11, 81), hand-over toggle (102, 78, 64x13),
+ *             price steps at y 92 (36x18 each), or the hand-over buttons in their place
  *   120       "Inventory" caption
  *   132/150/168 inventory rows, 190 hotbar
  * </pre>
@@ -50,6 +51,7 @@ public final class PlayerShopScreen extends TexturedContainerScreen<PlayerShopMe
 
     private final List<Button> ownerButtons = new ArrayList<>();
     private Button buyButton;
+    private HandOverControls handOver;
 
     public PlayerShopScreen(PlayerShopMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, TEXTURE, PANEL_W, PANEL_H);
@@ -76,6 +78,16 @@ public final class PlayerShopScreen extends TexturedContainerScreen<PlayerShopMe
                                 BuiltInRegistries.ITEM.getKey(this.menu.getSlot(0).getItem().getItem()))))
                 .bounds(this.leftPos + BUY_X, this.topPos + BUY_Y, BUY_W, BUY_H)
                 .tooltip(Tooltip.create(Component.translatable("gui.neroeconomy.shop.buy.tooltip"))).build());
+        this.handOver = new HandOverControls(this.menu, this::addRenderableWidget,
+                new int[] { this.leftPos + 102, this.topPos + 78, 64, 13 },
+                new int[] { this.leftPos + 10, this.topPos + STEP_Y, 96, STEP_H },
+                new int[] { this.leftPos + 110, this.topPos + STEP_Y, 56, STEP_H }, this.handOver);
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        HandOverControls.closed();
     }
 
     private Button stepButton(int id, String key, int dx) {
@@ -90,17 +102,24 @@ public final class PlayerShopScreen extends TexturedContainerScreen<PlayerShopMe
     @Override
     protected void containerTick() {
         super.containerTick();
-        boolean owner = this.menu.owner();
-        this.ownerButtons.forEach(button -> button.active = owner);
+        if (this.handOver != null) this.handOver.tick();
+        boolean manages = this.menu.mayManage();
+        boolean covered = this.handOver != null && this.handOver.shown();
+        this.ownerButtons.forEach(button -> {
+            button.active = manages;
+            GuiCompat.show(button, !covered);
+        });
         if (this.buyButton != null) {
-            this.buyButton.active = !owner && !this.menu.sample();
+            // Nobody buys from themselves; staff may buy from their company, like anybody else.
+            this.buyButton.active = !this.menu.sample() && (this.menu.companyOwned() || !manages);
         }
     }
 
     @Override
     protected void extractForeground(GuiGraphicsExtractor g) {
-        boolean owner = this.menu.owner();
-        labelRight(g, Component.translatable(owner ? "gui.neroeconomy.shop.role.owner" : this.menu.sample()
+        labelRight(g, Component.translatable(this.menu.mayManage() ? this.menu.companyOwned()
+                ? "gui.neroeconomy.shop.role.manager" : "gui.neroeconomy.shop.role.owner"
+                : this.menu.mayStock() ? "gui.neroeconomy.shop.role.worker" : this.menu.sample()
                 ? "gui.neroeconomy.shop.role.sample" : "gui.neroeconomy.shop.role.buyer"), RIGHT + 1, 6, SUBTLE);
 
         label(g, Component.translatable("gui.neroeconomy.shop.section.buyer"), 11, 19, SUBTLE);
@@ -109,6 +128,10 @@ public final class PlayerShopScreen extends TexturedContainerScreen<PlayerShopMe
                 TITLE);
         label(g, Component.translatable("gui.neroeconomy.shop.stock", this.menu.stock()), 36, 44, SUBTLE);
 
-        label(g, Component.translatable("gui.neroeconomy.shop.section.owner"), 11, 81, SUBTLE);
+        String company = this.handOver == null ? "" : this.handOver.company();
+        // A company's name is public; a player who owns a shop is never named.
+        label(g, trim(company.isEmpty() ? Component.translatable("gui.neroeconomy.shop.section.owner")
+                : Component.literal(company), this.menu.mayTakeBack() || company.isEmpty() ? 88 : RIGHT - 11), 11, 81,
+                company.isEmpty() ? SUBTLE : TITLE);
     }
 }

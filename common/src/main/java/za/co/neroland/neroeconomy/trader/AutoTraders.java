@@ -15,6 +15,10 @@ import za.co.neroland.neroeconomy.NeroEconomyCommon;
 import za.co.neroland.neroeconomy.api.AccountId;
 import za.co.neroland.neroeconomy.block.AutoTraderBlock;
 import za.co.neroland.neroeconomy.block.AutoTraderBlockEntity;
+import za.co.neroland.neroeconomy.company.Company;
+import za.co.neroland.neroeconomy.company.CompanyPermission;
+import za.co.neroland.neroeconomy.company.CompanyResult;
+import za.co.neroland.neroeconomy.company.CompanyWork;
 import za.co.neroland.neroeconomy.economy.EconomyHealth;
 import za.co.neroland.neroeconomy.economy.EconomyStore;
 import za.co.neroland.neroeconomy.goods.GoodsSource;
@@ -23,8 +27,11 @@ import za.co.neroland.neroeconomy.rules.RuleOutcome;
 import za.co.neroland.neroeconomy.rules.RuleResult;
 import za.co.neroland.neroeconomy.rules.RuleSide;
 import za.co.neroland.neroeconomy.rules.TradeRule;
+import za.co.neroland.neroeconomy.shop.HandOver;
+import za.co.neroland.neroeconomy.shop.OwnerAccess;
 import za.co.neroland.neroeconomy.shop.ShopOwnershipState;
 import za.co.neroland.neroeconomy.shop.ShopSweep;
+import za.co.neroland.neroeconomy.trade.Accounts;
 import za.co.neroland.neroeconomy.trade.Trading;
 
 /**
@@ -110,11 +117,12 @@ public final class AutoTraders {
 
     // --- what the owner asks for -------------------------------------------------------------
 
-    /** The rule bound to an Auto-Trader, as its owner sees it; null when it has none. */
-    public static TradeRule rule(ServerLevel level, BlockPos pos, UUID owner) {
-        if (level == null || owner == null || EconomyHealth.frozen()) return null;
+    /** The rule bound to an Auto-Trader for the player or company that owns it; null when it has none. */
+    public static TradeRule rule(ServerLevel level, BlockPos pos) {
+        UUID owner = owner(level, pos);
+        if (owner == null) return null;
         return EconomyStore.get(level.getServer()).rules()
-                .boundTo(za.co.neroland.neroeconomy.trade.Accounts.of(owner), binding(location(level, pos)));
+                .boundTo(Accounts.of(owner), binding(location(level, pos)));
     }
 
     /**
@@ -126,16 +134,39 @@ public final class AutoTraders {
      * @return the outcome of creating the new rule; when that is refused the Auto-Trader has no
      *         rule, the old one having been returned in full
      */
-    public static RuleOutcome apply(ServerPlayer owner, AutoTraderBlockEntity trader, RuleSide side, boolean tag,
+    public static RuleOutcome apply(ServerPlayer player, AutoTraderBlockEntity trader, RuleSide side, boolean tag,
             String target, long limitPrice, int perDay, long total, UUID requestId) {
         if (EconomyHealth.frozen()) return refused(RuleResult.FROZEN);
-        if (owner == null || trader == null || requestId == null || !(trader.getLevel() instanceof ServerLevel level)
-                || !trader.isOwner(owner.getUUID())) return refused(RuleResult.INVALID);
+        if (player == null || trader == null || requestId == null || !(trader.getLevel() instanceof ServerLevel level)
+                || !trader.may(player.getUUID(), CompanyPermission.TRADE)) return refused(RuleResult.INVALID);
         EconomyStore store = EconomyStore.get(level.getServer());
-        if (!store.market().rememberRequest(owner.getUUID(), requestId)) return refused(RuleResult.STALE_REQUEST);
-        AccountId account = za.co.neroland.neroeconomy.trade.Accounts.of(owner.getUUID());
-        return TraderRules.apply(store, Trading.env(store), account, location(level, trader.getBlockPos()), side, tag,
-                target, limitPrice, perDay, total);
+        if (!store.market().rememberRequest(player.getUUID(), requestId)) return refused(RuleResult.STALE_REQUEST);
+        UUID owner = trader.ownerId();
+        RuleOutcome outcome = TraderRules.apply(store, Trading.env(store), Accounts.of(owner),
+                location(level, trader.getBlockPos()), side, tag, target, limitPrice, perDay, total);
+        // What a manager commits to buying counts against their limit for the day.
+        Company company = store.companies().get(owner);
+        if (outcome.ok() && side == RuleSide.BUY && company != null)
+            store.companies().spent(company, player.getUUID(), total, NeroEconomyCommon.CURRENCY_PROVIDER.now());
+        return outcome;
+    }
+
+    /** Whether {@code player} may commit {@code credits} of the owner's to a buy rule here, in place of the one it has. */
+    public static CompanyResult maySpend(ServerPlayer player, AutoTraderBlockEntity trader, long credits) {
+        if (credits <= 0L || EconomyHealth.frozen() || !(trader.getLevel() instanceof ServerLevel level))
+            return CompanyResult.OK;
+        TradeRule replaced = rule(level, trader.getBlockPos());
+        return OwnerAccess.maySpend(EconomyStore.get(level.getServer()), trader.ownerId(), player.getUUID(), credits,
+                replaced == null ? 0L : replaced.budget(), NeroEconomyCommon.CURRENCY_PROVIDER.now());
+    }
+
+    /** Hands the Auto-Trader to a company, or back to {@code player}. Its rule ends; what is in the slots stays. */
+    public static CompanyResult handOver(ServerPlayer player, AutoTraderBlockEntity trader, UUID to) {
+        if (EconomyHealth.frozen() || trader.isRemoved() || !(trader.getLevel() instanceof ServerLevel level))
+            return CompanyResult.FAILED;
+        EconomyStore store = EconomyStore.get(level.getServer());
+        return HandOver.trader(store, CompanyWork.enabled(), Trading.env(store), location(level, trader.getBlockPos()),
+                player.getUUID(), to);
     }
 
     /** Pauses or resumes the Auto-Trader's rule. */
@@ -156,8 +187,8 @@ public final class AutoTraders {
 
     private static TradeRule owned(ServerPlayer owner, AutoTraderBlockEntity trader) {
         if (owner == null || trader == null || !(trader.getLevel() instanceof ServerLevel level)
-                || !trader.isOwner(owner.getUUID())) return null;
-        return rule(level, trader.getBlockPos(), owner.getUUID());
+                || !trader.may(owner.getUUID(), CompanyPermission.TRADE)) return null;
+        return rule(level, trader.getBlockPos());
     }
 
     private static RuleOutcome refused(RuleResult result) { return new RuleOutcome(result, null, 0L, 0L, false); }

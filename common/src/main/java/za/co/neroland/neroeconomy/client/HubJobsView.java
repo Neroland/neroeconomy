@@ -18,6 +18,7 @@ import net.minecraft.world.item.Items;
 
 import za.co.neroland.neroeconomy.hub.HubAction;
 import za.co.neroland.neroeconomy.hub.HubPage;
+import za.co.neroland.neroeconomy.hub.HubPages;
 import za.co.neroland.neroeconomy.hub.JobForm;
 import za.co.neroland.neroeconomy.hub.JobsPages;
 
@@ -40,6 +41,8 @@ import za.co.neroland.neroeconomy.hub.JobsPages;
 final class HubJobsView extends HubTabView {
     private JobForm.Kind kind = JobForm.Kind.CONTRACT;
     private boolean elsewhere;
+    /** Whether a company's job is for its staff only. */
+    private boolean staffOnly;
     private int dimensionIndex;
     private int entityIndex = -1;
     private EditBox target;
@@ -146,9 +149,18 @@ final class HubJobsView extends HubTabView {
                         });
             }
         }
+        if (forCompany())
+            this.screen.button(Component.translatable(this.staffOnly ? "gui.neroeconomy.hub.jobs.staff_only"
+                    : "gui.neroeconomy.hub.jobs.everyone"), "gui.neroeconomy.hub.jobs.staff_only.tooltip", 122, 50, 126, 14,
+                    () -> {
+                        this.staffOnly = !this.staffOnly;
+                        disarm();
+                        this.screen.rebuild();
+                    });
         this.post = this.screen.button(Component.empty(), "gui.neroeconomy.hub.jobs.post_button.tooltip", 8, 194, 80, 14,
                 this::post);
     }
+
 
     private String targetKey() {
         return switch (this.kind) {
@@ -216,7 +228,8 @@ final class HubJobsView extends HubTabView {
         JobForm form = form();
         long amount = number(this.payout);
         if (form == null || amount <= 0L) return;
-        press("post|" + form.encode() + "|" + amount, () -> this.intents.send(HubAction.JOB_POST, null, amount, 0L,
+        press("post|" + form.encode() + "|" + amount, () -> this.intents.send(HubAction.JOB_POST, null, amount,
+                forCompany() && this.staffOnly ? 1L : 0L,
                 form.encode()));
     }
 
@@ -292,8 +305,9 @@ final class HubJobsView extends HubTabView {
                     picked ? TexturedContainerScreen.SELECTED : TexturedContainerScreen.TITLE);
             s.textRight(g, payout, 246, top + 2, TexturedContainerScreen.CREDIT);
             Component who = row.flag(JobsPages.FLAG_HOUSE) ? Component.translatable(row.arg(1))
-                    : Component.translatable(row.flag(JobsPages.FLAG_MINE) ? "gui.neroeconomy.hub.jobs.yours"
-                            : "gui.neroeconomy.hub.jobs.player");
+                    : Component.translatable(row.flag(JobsPages.FLAG_STAFF) ? "gui.neroeconomy.hub.jobs.for_staff"
+                            : row.flag(JobsPages.FLAG_MINE) ? forCompany() ? "gui.neroeconomy.hub.jobs.company"
+                            : "gui.neroeconomy.hub.jobs.yours" : "gui.neroeconomy.hub.jobs.player");
             Component second = row.arg(3).isEmpty()
                     ? Component.translatable("gui.neroeconomy.hub.jobs.row2", who, Component.translatable(row.arg(2)),
                             timeLeft(row.num(2)))

@@ -64,13 +64,19 @@ public final class ShopOwnershipState extends EconomySection {
     @Override public boolean isEmpty() { return owners.isEmpty(); }
 
     public UUID owner(ServerLevel level, BlockPos pos) { return owners.get(key(level, pos)); }
+    /** Who owns the shop stored under a {@code dimension|packedPosition} key: a player or a company; null for nobody. */
+    public UUID owner(String location) { return location == null ? null : owners.get(location); }
     /**
      * Records who placed the shop at this position. A row already there is replaced: it can only
      * belong to an earlier shop whose removal was never reported, and the new shop is the placer's.
      */
     public void claim(ServerLevel level, BlockPos pos, UUID player) {
-        if (player == null) return;
-        String location = key(level, pos);
+        claimKey(key(level, pos), player);
+    }
+
+    /** {@link #claim} for a location that is already a key. */
+    public void claimKey(String location, UUID player) {
+        if (player == null || location == null) return;
         // A replaced row is a different shop: its consent to be listed does not carry over.
         boolean unlisted = listed.remove(location);
         if (!player.equals(owners.put(location, player)) || unlisted) setDirty();

@@ -37,6 +37,7 @@ final class DemoScripts {
             case AUCTIONS -> auctions();
             case SHOP -> shop();
             case ADMIN -> admin();
+            case COMPANY -> company();
         };
     }
 
@@ -182,6 +183,22 @@ final class DemoScripts {
                 at(DemoTargets.Shop.PRICE, click(20, 48), type(DemoTargets.Shop.PRICE, "4")),
                 at(DemoTargets.Shop.CONFIRM, press(DemoTargets.Shop.SET_PRICE)),
                 at(DemoTargets.Shop.OPEN));
+    }
+
+    // --- company -----------------------------------------------------------------------------
+
+    /** Pick a company, pay in, act for it, set a wage, and read its books. */
+    private static DemoScript company() {
+        return script(HubTab.COMPANY, DemoPages.company(),
+                at(DemoTargets.Company.ABOUT),
+                at(DemoTargets.Company.LIST, click(20, 86)),
+                on(1, DemoTargets.Company.FIGURES),
+                at(DemoTargets.Company.PAY_IN_ROW, type(DemoTargets.Company.PAY_IN_AMOUNT, "500"),
+                        press(DemoTargets.Company.PAY_IN)),
+                at(DemoTargets.Company.ACT),
+                on(2, DemoTargets.Company.STAFF, click(40, 62), type(DemoTargets.Company.WAGE, "150")),
+                on(3, DemoTargets.Company.BOOKS),
+                at(DemoTargets.Company.DAYS));
     }
 
     // --- admin -------------------------------------------------------------------------------

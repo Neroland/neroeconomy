@@ -25,6 +25,13 @@ public final class HubPages {
     public static final String ADMIN = "admin";
     public static final String AT_BANK = "at_bank";
     public static final String STALL = "stall";
+    /** The player's role in the company the hub acts for, 1 to 3; absent when it acts for the player. */
+    public static final String ACTOR = "actor";
+    public static final String ACTOR_LOGO = "actor_logo";
+    /** What the player may still take out of that company's vault today; -1 for no limit. */
+    public static final String ACTOR_ITEMS = "actor_items";
+    /** Header text: the name of the company the hub acts for. */
+    public static final String ACTOR_NAME = "actor_name";
     public static final String HOUSE = "house";
     public static final String BALANCE = "balance";
     public static final String LOCKED = "locked";
@@ -109,7 +116,17 @@ public final class HubPages {
             /** The account an operator looked up on the Admin tab ({@code id} is its UUID; never sent). */
             ADMIN_TARGET,
             /** A read-only line of an Admin tab table. */
-            ADMIN_LINE
+            ADMIN_LINE,
+            /** A company the viewer works for or holds shares of ({@code item} its id). */
+            COMPANY,
+            /** A company that invited the viewer ({@code item} its id). */
+            COMPANY_INVITE,
+            /** A player online who could be invited ({@code item} their UUID; never sent). */
+            COMPANY_ONLINE,
+            /** Somebody the company on screen has invited ({@code item} their UUID; never sent). */
+            COMPANY_INVITED,
+            /** Somebody on the staff of the company on screen ({@code item} their UUID; never sent). */
+            COMPANY_STAFF
         }
     }
 

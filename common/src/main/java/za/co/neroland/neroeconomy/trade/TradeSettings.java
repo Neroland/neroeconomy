@@ -1,5 +1,8 @@
 package za.co.neroland.neroeconomy.trade;
 
+import za.co.neroland.neroeconomy.api.AccountId;
+import za.co.neroland.neroeconomy.api.CompanyAccountId;
+import za.co.neroland.neroeconomy.company.CompanyRules;
 import za.co.neroland.neroeconomy.config.EconomyConfig;
 import za.co.neroland.neroeconomy.vault.VaultStacks;
 
@@ -49,6 +52,19 @@ public record TradeSettings(double marketFeePercent, long listingFee, int maxSel
                 MAX_OFFERS_IN, EconomyConfig.MAX_RULES_PER_PLAYER.get(), EconomyConfig.RULE_DAILY_VALUE_CAP.get(),
                 RULE_EVALUATIONS_PER_TICK);
     }
+
+    /** The cap of one account's vault: a company's is always the same size, a player's is {@code vaultStacks}. */
+    public int vaultCap(AccountId owner) { return company(owner) ? CompanyRules.VAULT_STACKS : vaultCap; }
+
+    /** The cap a voluntary trade into one account's vault is checked against. */
+    public int vaultTradeCap(AccountId owner) { return company(owner) ? CompanyRules.VAULT_STACKS : vaultTradeCap; }
+
+    /** The stack count of one account's vault past which an operator is warned. */
+    public int vaultHardBound(AccountId owner) {
+        return company(owner) ? CompanyRules.VAULT_STACKS * VaultStacks.HARD_BOUND_FACTOR : vaultHardBound;
+    }
+
+    private static boolean company(AccountId owner) { return owner instanceof CompanyAccountId; }
 
     /** The same settings with other fees: what a test of the fee rules changes. */
     public TradeSettings withFees(double marketFee, long listing, double tradeTax) {

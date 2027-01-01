@@ -89,10 +89,11 @@ final class HubShopView extends HubTabView {
     void draw(GuiGraphicsExtractor g) {
         EconomyHubScreen s = this.screen;
         long idle = header(ShopPages.MAX_IDLE);
-        s.wrapped(g, idle > 0L ? Component.translatable("gui.neroeconomy.hub.shop.summary", header(ShopPages.COUNT), idle)
+        String summary = forCompany() ? "gui.neroeconomy.hub.shop.summary_company" : "gui.neroeconomy.hub.shop.summary";
+        s.wrapped(g, idle > 0L ? Component.translatable(summary, header(ShopPages.COUNT), idle)
                 : Component.translatable("gui.neroeconomy.hub.shop.summary_no_idle", header(ShopPages.COUNT)), 8, 21, 240,
                 TexturedContainerScreen.SUBTLE);
-        drawRows(g, "gui.neroeconomy.hub.shop.empty", (row, top) -> {
+        drawRows(g, forCompany() ? "gui.neroeconomy.hub.shop.empty_company" : "gui.neroeconomy.hub.shop.empty", (row, top) -> {
             s.icon(g, row.icon(), 10, top + 2);
             boolean picked = row.id().equals(this.selected);
             boolean empty = row.flag(ShopPages.FLAG_EMPTY);
@@ -109,7 +110,7 @@ final class HubShopView extends HubTabView {
                     Component.literal(row.arg(0)), row.num(5), Component.translatable(state)), 30, top + 11, 218,
                     idle > 0L && row.num(5) * 4L >= idle * 3L ? EconomyHubScreen.WARNING : TexturedContainerScreen.SUBTLE);
         });
-        drawPageText(g, 54, 171);
+        drawPageTextShort(g, 54, 171);
         HubPage.Row row = selectedRow();
         long value = number(this.price);
         Component line;

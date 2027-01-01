@@ -86,6 +86,15 @@ public final class GuiCompat {
         *///?}
     }
 
+    /** Shows or hides a widget; the field behind it is not public any more from 26.4 on. */
+    public static void show(AbstractWidget widget, boolean visible) {
+        //? if >=26.4 {
+        widget.setVisible(visible);
+        //?} else {
+        /*widget.visible = visible;
+        *///?}
+    }
+
     /** Draws a widget the screen manages itself (not through its renderables). */
     public static void widget(AbstractWidget widget, GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
         //? if >=26.4 {

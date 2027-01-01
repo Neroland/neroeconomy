@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import za.co.neroland.neroeconomy.book.BookSection;
+import za.co.neroland.neroeconomy.company.CompanyRole;
 
 /**
  * Checks one hub intent and hands it to the one server call that carries it out. Everything a
@@ -32,6 +33,14 @@ public final class HubRouter {
     /** The most simulation steps one forced run from the Admin tab may ask for, as the command allows. */
     public static final int MAX_ADMIN_STEPS = 100;
 
+    /** The highest packed company logo (see {@code CompanyLogo}). */
+    public static final long MAX_LOGO = 0x0F0F0FL;
+    /** The most items a day a company may let its workers take. */
+    public static final long MAX_ITEMS = 1_000_000L;
+    /** The roles an invitation or a role change may name. */
+    public static final long ROLE_WORKER = 1L;
+    public static final long ROLE_MANAGER = 2L;
+
     /** What happened to an intent. Only {@link #OK} reached a server call. */
     public enum Result {
         OK, NO_REQUEST, UNKNOWN_ACTION, WRONG_TAB, TAB_HIDDEN, FROZEN, GOODS_SOURCE, NO_ROW, BAD_NUMBER, BAD_TEXT,
@@ -39,7 +48,9 @@ public final class HubRouter {
         /** An Admin tab action from a player who is not a level-3 operator. */
         NOT_ADMIN,
         /** An admin action that changes the economy while {@code adminMutationsEnabled} is false. */
-        MUTATIONS_OFF
+        MUTATIONS_OFF,
+        /** The hub acts for a company, and the player's role there does not allow this. */
+        NOT_ALLOWED
     }
 
     /**
@@ -61,9 +72,10 @@ public final class HubRouter {
      * @param goodsAllowed  whether goods may leave this player's inventory (see {@code GoodsSource})
      * @param admin         whether the player is a level-3 operator
      * @param adminMutations whether {@code adminMutationsEnabled} is on
+     * @param acting        the player's role in the company the hub acts for; null when it acts for the player
      */
     public record Context(HubTab current, Map<UUID, HubPages.RowRef> rows, boolean frozen, boolean goodsAllowed,
-            boolean admin, boolean adminMutations) {
+            boolean admin, boolean adminMutations, CompanyRole acting) {
         public Context {
             rows = rows == null ? Map.of() : rows;
         }
@@ -71,7 +83,13 @@ public final class HubRouter {
         /** A context in which no admin action may change the economy. */
         public Context(HubTab current, Map<UUID, HubPages.RowRef> rows, boolean frozen, boolean goodsAllowed,
                 boolean admin) {
-            this(current, rows, frozen, goodsAllowed, admin, false);
+            this(current, rows, frozen, goodsAllowed, admin, false, null);
+        }
+
+        /** A hub that acts for the player. */
+        public Context(HubTab current, Map<UUID, HubPages.RowRef> rows, boolean frozen, boolean goodsAllowed,
+                boolean admin, boolean adminMutations) {
+            this(current, rows, frozen, goodsAllowed, admin, adminMutations, null);
         }
     }
 
@@ -129,7 +147,8 @@ public final class HubRouter {
         void jobRelease(HubPages.RowRef row);
         void jobFulfil(HubPages.RowRef row);
         void jobCancel(HubPages.RowRef row);
-        void jobPost(JobForm form, long payout);
+        /** @param staffOnly whether only the company's own staff may take it */
+        void jobPost(JobForm form, long payout, boolean staffOnly);
         void auctionsView(HubAction.AuctionsView view);
         void auctionBid(HubPages.RowRef row, long amount);
         void auctionCancel(HubPages.RowRef row);
@@ -152,6 +171,30 @@ public final class HubRouter {
         void adminGrant(HubPages.RowRef row, long amount);
         void adminTake(HubPages.RowRef row, long amount);
         void adminSet(HubPages.RowRef row, long amount);
+
+        // --- the Company tab -----------------------------------------------------------------
+        void companyView(HubAction.CompanyView view);
+        void companyPick(HubPages.RowRef row);
+        void companyAct(boolean forCompany);
+        void companyFound(UUID requestId, String name, int logo, long capital);
+        void companyAccept(HubPages.RowRef row, long capital);
+        void companyDecline(HubPages.RowRef row);
+        /** @param row an online player of the page, or null to use {@code name} */
+        void companyInvite(HubPages.RowRef row, String name, boolean manager, boolean founder);
+        void companyWithdraw(HubPages.RowRef row);
+        void companyRole(HubPages.RowRef row, boolean manager);
+        void companyHandOver(HubPages.RowRef row);
+        void companyWage(HubPages.RowRef row, long wage);
+        void companyRemove(HubPages.RowRef row);
+        void companyLimits(int items, long credits);
+        void companyRename(String name);
+        void companyLogo(int logo);
+        void companyPayIn(long credits);
+        void companyShare(long credits);
+        void companyCallVote(HubPages.RowRef row);
+        void companyVote(boolean yes);
+        void companyLeave();
+        void companyClose();
     }
 
     /** An auction's length and orbit switch, as {@code AUCTION_CREATE} carries them: {@code minutes:0|1}. */
@@ -196,6 +239,11 @@ public final class HubRouter {
             }
             if (row != null && !rowFits(action, row.kind())) return Result.NO_ROW;
         }
+
+        // A company's goods, credits and shops answer to the player's role there, whatever the client shows.
+        if (context.acting() != null && action.needs() != null && !action.needs().allows(context.acting()))
+            return Result.NOT_ALLOWED;
+        if (action == HubAction.COMPANY_INVITE && row == null && intent.text().isBlank()) return Result.BAD_TEXT;
 
         Result numbers = checkNumbers(intent, action);
         if (numbers != Result.OK) return numbers;
@@ -285,7 +333,7 @@ public final class HubRouter {
             case JOB_RELEASE -> services.jobRelease(row);
             case JOB_FULFIL -> services.jobFulfil(row);
             case JOB_CANCEL -> services.jobCancel(row);
-            case JOB_POST -> services.jobPost(job, a);
+            case JOB_POST -> services.jobPost(job, a, b == 1L);
             case AUCTION_VIEW -> services.auctionsView(HubAction.AuctionsView.byOrdinal(a));
             case AUCTION_BID -> services.auctionBid(row, a);
             case AUCTION_CANCEL -> services.auctionCancel(row);
@@ -307,6 +355,27 @@ public final class HubRouter {
             case ADMIN_GRANT -> services.adminGrant(row, a);
             case ADMIN_TAKE -> services.adminTake(row, a);
             case ADMIN_SET -> services.adminSet(row, a);
+            case COMPANY_VIEW -> services.companyView(HubAction.CompanyView.byOrdinal(a));
+            case COMPANY_PICK -> services.companyPick(row);
+            case COMPANY_ACT -> services.companyAct(a == 1L);
+            case COMPANY_FOUND -> services.companyFound(request, text, (int) b, a);
+            case COMPANY_ACCEPT -> services.companyAccept(row, a);
+            case COMPANY_DECLINE -> services.companyDecline(row);
+            case COMPANY_INVITE -> services.companyInvite(row, text, a == ROLE_MANAGER, b == 1L);
+            case COMPANY_WITHDRAW -> services.companyWithdraw(row);
+            case COMPANY_ROLE -> services.companyRole(row, a == ROLE_MANAGER);
+            case COMPANY_HAND_OVER -> services.companyHandOver(row);
+            case COMPANY_WAGE -> services.companyWage(row, a);
+            case COMPANY_REMOVE -> services.companyRemove(row);
+            case COMPANY_LIMITS -> services.companyLimits((int) a, b);
+            case COMPANY_RENAME -> services.companyRename(text);
+            case COMPANY_LOGO -> services.companyLogo((int) a);
+            case COMPANY_PAY_IN -> services.companyPayIn(a);
+            case COMPANY_SHARE -> services.companyShare(a);
+            case COMPANY_CALL_VOTE -> services.companyCallVote(row);
+            case COMPANY_VOTE -> services.companyVote(a == 1L);
+            case COMPANY_LEAVE -> services.companyLeave();
+            case COMPANY_CLOSE -> services.companyClose();
             default -> { return Result.UNKNOWN_ACTION; }
         }
         return Result.OK;
@@ -330,6 +399,12 @@ public final class HubRouter {
             case SHOP_PRICE, SHOP_OPEN, SHOP_MAP_LISTING -> kind == HubPages.RowRef.Kind.PLAYER_SHOP;
             case ADMIN_EXPORT, ADMIN_ERASE, ADMIN_GRANT, ADMIN_TAKE, ADMIN_SET ->
                     kind == HubPages.RowRef.Kind.ADMIN_TARGET;
+            case COMPANY_PICK -> kind == HubPages.RowRef.Kind.COMPANY;
+            case COMPANY_ACCEPT, COMPANY_DECLINE -> kind == HubPages.RowRef.Kind.COMPANY_INVITE;
+            case COMPANY_INVITE -> kind == HubPages.RowRef.Kind.COMPANY_ONLINE;
+            case COMPANY_WITHDRAW -> kind == HubPages.RowRef.Kind.COMPANY_INVITED;
+            case COMPANY_ROLE, COMPANY_HAND_OVER, COMPANY_WAGE, COMPANY_REMOVE, COMPANY_CALL_VOTE ->
+                    kind == HubPages.RowRef.Kind.COMPANY_STAFF;
             default -> false;
         };
     }
@@ -359,7 +434,8 @@ public final class HubRouter {
             case TRADE_VIEW -> between(a, 0L, HubAction.TradeView.values().length - 1L);
             case JOBS_VIEW -> between(a, 0L, HubAction.JobsView.values().length - 1L);
             case AUCTION_VIEW -> between(a, 0L, HubAction.AuctionsView.values().length - 1L);
-            case INVEST_QUOTE, INVEST_BUY, AUCTION_BID, JOB_POST -> credits(a);
+            case INVEST_QUOTE, INVEST_BUY, AUCTION_BID, COMPANY_PAY_IN, COMPANY_SHARE -> credits(a);
+            case JOB_POST -> credits(a) && flag(b);
             case INVEST_SELL_QUOTE -> between(a, 0L, MAX_UNITS);
             case INVEST_SELL -> between(a, 0L, MAX_UNITS) && between(b, -1L, MAX_CREDITS);
             case AUCTION_CREATE -> between(a, 1L, AuctionsPages.MOST_PER_LOT) && credits(b);
@@ -369,6 +445,14 @@ public final class HubRouter {
             case ADMIN_MARKET_FREEZE, SHOP_MAP_LISTING -> flag(a);
             case ADMIN_GRANT, ADMIN_TAKE -> credits(a);
             case ADMIN_SET -> between(a, 0L, MAX_CREDITS);
+            case COMPANY_VIEW -> between(a, 0L, HubAction.CompanyView.values().length - 1L);
+            case COMPANY_ACT, COMPANY_VOTE -> flag(a);
+            case COMPANY_FOUND -> credits(a) && between(b, 0L, MAX_LOGO);
+            case COMPANY_ACCEPT, COMPANY_WAGE -> between(a, 0L, MAX_CREDITS);
+            case COMPANY_INVITE -> between(a, ROLE_WORKER, ROLE_MANAGER) && flag(b);
+            case COMPANY_ROLE -> between(a, ROLE_WORKER, ROLE_MANAGER);
+            case COMPANY_LIMITS -> between(a, 0L, MAX_ITEMS) && between(b, 0L, MAX_CREDITS);
+            case COMPANY_LOGO -> between(a, 0L, MAX_LOGO);
             default -> true;
         };
         if (!ok) return Result.BAD_NUMBER;
@@ -376,6 +460,8 @@ public final class HubRouter {
             case WALLET_PAY -> !text.isEmpty() && text.length() <= MAX_RECIPIENT;
             case MARKET_SEARCH -> text.length() <= MAX_QUERY;
             case MARKET_BID_QUOTE, MARKET_BID -> !text.isEmpty() && text.indexOf(' ') < 0;
+            case COMPANY_FOUND, COMPANY_RENAME -> !text.isEmpty() && text.length() <= MAX_RECIPIENT;
+            case COMPANY_INVITE -> text.length() <= MAX_RECIPIENT && text.indexOf(' ') < 0;
             case TRADE_REQUEST, ADMIN_TARGET -> !text.isEmpty() && text.length() <= MAX_RECIPIENT && text.indexOf(' ') < 0;
             default -> true;
         };

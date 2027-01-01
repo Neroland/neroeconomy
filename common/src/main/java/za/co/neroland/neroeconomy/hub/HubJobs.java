@@ -22,6 +22,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 
 import za.co.neroland.neroeconomy.NeroEconomyCommon;
+import za.co.neroland.neroeconomy.company.CompanyPermission;
 import za.co.neroland.neroeconomy.config.EconomyConfig;
 import za.co.neroland.neroeconomy.economy.EconomyHealth;
 import za.co.neroland.neroeconomy.economy.EconomyStore;
@@ -37,7 +38,8 @@ import za.co.neroland.neroeconomy.obligation.ObligationSavedData;
 /**
  * The Jobs tab of one open hub on the server: the lists of contracts, deliveries and bounties, the
  * viewer's own jobs, and posting, claiming, releasing, handing in and withdrawing, each through
- * {@link ObligationSavedData}, which checks everything again. A bounty on a player is never shown
+ * {@link ObligationSavedData}, which checks everything again. Jobs are posted and withdrawn for whoever the
+ * hub acts for; taking one and handing it in is always the player's own work. A bounty on a player is never shown
  * by its stored target; who posted or took a job is never shown at all.
  */
 final class HubJobs {
@@ -45,10 +47,12 @@ final class HubJobs {
     static final String SERVER_BADGE = "gui.neroeconomy.hub.jobs.server_badge";
 
     private final ServerPlayer player;
+    private final HubActor actor;
     private HubAction.JobsView view = HubAction.JobsView.CONTRACTS;
 
-    HubJobs(ServerPlayer player) {
+    HubJobs(ServerPlayer player, HubActor actor) {
         this.player = player;
+        this.actor = actor;
     }
 
     private MinecraftServer server() { return player.level().getServer(); }
@@ -80,11 +84,11 @@ final class HubJobs {
     private List<EconomyJob> listed() {
         ObligationSavedData store = store();
         return switch (view) {
-            case CONTRACTS -> store.jobs(JobType.CONTRACT);
-            case DELIVERIES -> store.jobs(JobType.DELIVERY);
-            case BOUNTIES -> store.jobs(JobType.BOUNTY);
+            case CONTRACTS -> store.jobsFor(self(), JobType.CONTRACT);
+            case DELIVERIES -> store.jobsFor(self(), JobType.DELIVERY);
+            case BOUNTIES -> store.jobsFor(self(), JobType.BOUNTY);
             case MINE -> {
-                List<EconomyJob> mine = new ArrayList<>(store.jobsIssuedBy(self()));
+                List<EconomyJob> mine = new ArrayList<>(store.jobsIssuedBy(actor.id()));
                 for (EconomyJob job : store.jobs(null))
                     if (self().equals(job.claimantId()) && !mine.contains(job)) mine.add(job);
                 yield mine;
@@ -98,14 +102,14 @@ final class HubJobs {
         List<JobsPages.JobLine> lines = new ArrayList<>();
         for (EconomyJob job : listed()) lines.add(line(job, now));
         var at = player.blockPosition();
-        return JobsPages.build(new JobsPages.JobsView(view, lines, store().jobsIssuedBy(self()).size(),
+        return JobsPages.build(new JobsPages.JobsView(view, lines, store().jobsIssuedBy(actor.id()).size(),
                 EconomyConfig.MAX_JOBS_PER_PLAYER.get(), EconomyConfig.DEFAULT_LISTING_DURATION_HOURS.get(),
                 playerBountiesAllowed(), player.level().dimension().identifier().toString(), at.getX(), at.getY(),
                 at.getZ()), page);
     }
 
     private JobsPages.JobLine line(EconomyJob job, long now) {
-        String shown = JobTargets.visibleTo(job.target(), job.issuer(), self());
+        String shown = JobTargets.visibleTo(job.target(), job.issuer(), issuing() ? actor.id() : self());
         String label = JobTargets.playerLabelKey(shown);
         String target;
         String icon;
@@ -135,10 +139,14 @@ final class HubJobs {
         JobForm.Place place = JobForm.destination(job.destination());
         return new JobsPages.JobLine(job.id(), "command.neroeconomy.job_type." + job.type().name().toLowerCase(Locale.ROOT),
                 icon, target, item, houseKey, job.state().translationKey(), job.quantity(), job.payout(),
-                Math.max(0L, job.expiresAt() - now), job.issuer().equals(self()), self().equals(job.claimantId()),
+                Math.max(0L, job.expiresAt() - now), issuing() && job.issuer().equals(actor.id()),
+                self().equals(job.claimantId()), job.staffOnly(),
                 place == null ? "" : place.dimension(), place == null ? 0L : place.x(), place == null ? 0L : place.y(),
                 place == null ? 0L : place.z());
     }
+
+    /** Whether the player may post and withdraw jobs for whoever the hub acts for; a worker may not. */
+    private boolean issuing() { return actor.may(CompanyPermission.TRADE); }
 
     private static String spawnEgg(Identifier entity) {
         Identifier egg = Identifier.fromNamespaceAndPath(entity.getNamespace(), entity.getPath() + "_spawn_egg");
@@ -155,7 +163,7 @@ final class HubJobs {
     }
 
     long signature() {
-        return Objects.hash(view, store().jobs(null), player.blockPosition());
+        return Objects.hash(view, store().jobsFor(self(), null), player.blockPosition());
     }
 
     HubAction.JobsView view() { return view; }
@@ -181,11 +189,11 @@ final class HubJobs {
 
     void cancel(HubPages.RowRef row) {
         EconomyJob job = store().job(row.id());
-        if (job == null || !job.issuer().equals(self())) {
+        if (job == null || !job.issuer().equals(actor.id())) {
             say(CancelResult.NOT_FOUND.translationKey());
             return;
         }
-        CancelResult result = store().cancelJob(server(), row.id(), self());
+        CancelResult result = store().cancelJob(server(), row.id(), actor.id());
         say(result.translationKey());
     }
 
@@ -194,11 +202,13 @@ final class HubJobs {
      * the player is told what is wrong before any credit moves; the store checks all of it again
      * and escrows the payout.
      */
-    void post(JobForm form, long payout) {
+    void post(JobForm form, long payout, boolean staffOnly) {
         if (marketClosed()) return;
         ObligationSavedData store = store();
         int cap = EconomyConfig.MAX_JOBS_PER_PLAYER.get();
-        if (store.jobsIssuedBy(self()).size() >= cap) {
+        UUID issuer = actor.id();
+        boolean company = !issuer.equals(self());
+        if (store.jobsIssuedBy(issuer).size() >= cap) {
             say("command.neroeconomy.job.limit_reached", cap);
             return;
         }
@@ -251,18 +261,20 @@ final class HubJobs {
             }
         }
         // A payout is promised to another player, so unvested starting credits cannot fund it.
-        if (NeroEconomyCommon.CURRENCY_PROVIDER.lockBlocks(self(), payout)) {
+        if (company && !actor.maySpend(payout)) return;
+        if (!company && NeroEconomyCommon.CURRENCY_PROVIDER.lockBlocks(self(), payout)) {
             say("command.neroeconomy.funds_locked", NeroEconomyCommon.CURRENCY_PROVIDER.spendable(self()),
                     EconomyConfig.STARTING_BALANCE_VEST_MINUTES.get());
             return;
         }
         long expires = NeroEconomyCommon.CURRENCY_PROVIDER.now()
                 + EconomyConfig.DEFAULT_LISTING_DURATION_HOURS.get() * 3_600_000L;
-        EconomyJob job = store.postJob(player, type, target, form.quantity(), destination, payout, expires);
+        EconomyJob job = store.postJob(issuer, type, target, form.quantity(), destination, payout, expires, staffOnly);
         if (job == null) {
             say("command.neroeconomy.job.post_failed");
             return;
         }
+        actor.spent(payout);
         say("gui.neroeconomy.hub.jobs.posted", job.payout());
         view = HubAction.JobsView.MINE;
     }

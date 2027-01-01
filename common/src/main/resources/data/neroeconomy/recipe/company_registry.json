@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["GPG","NBN","III"],"key":{"G":"minecraft:gold_ingot","P":"minecraft:writable_book","N":"minecraft:paper","B":"neroeconomy:bank_terminal","I":"minecraft:iron_ingot"},"result":{"id":"neroeconomy:company_registry"}}

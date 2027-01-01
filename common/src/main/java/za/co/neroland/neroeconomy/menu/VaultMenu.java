@@ -1,5 +1,7 @@
 package za.co.neroland.neroeconomy.menu;
 
+import java.util.UUID;
+
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -50,22 +52,27 @@ public final class VaultMenu extends AbstractContainerMenu implements TerminalAn
     // Data slots: how many grid slots can be used, and how many stacks are not on screen.
     private static final int CAP_SLOT = 0;
     private static final int HIDDEN_SLOT = 1;
-    private static final int DATA_COUNT = 2;
+    /** Items the player may still take out today, or -1 when there is no limit. */
+    private static final int LEFT_SLOT = 2;
+    private static final int DATA_COUNT = 3;
 
     private final Container grid;
     /** The live view of the store; null on the client, which only mirrors what it is sent. */
     private final VaultView view;
     private final ContainerData data;
     private final BlockEntity terminal;
+    /** Whose vault this is, server side; the hub opens for the same account again. */
+    private UUID actor;
 
     /** Client side: a plain container the server's slot updates are written into. */
     public VaultMenu(int id, Inventory inventory) {
         this(id, inventory, (VaultView) null, null);
     }
 
-    /** Server side: {@code player}'s own vault, opened at {@code terminal}. */
-    public VaultMenu(int id, Inventory inventory, ServerPlayer player, BlockEntity terminal) {
-        this(id, inventory, new VaultView(EconomyStore.get(player.level().getServer()), player), terminal);
+    /** Server side: {@code owner}'s vault (the player's own, or their company's), opened at {@code terminal}. */
+    public VaultMenu(int id, Inventory inventory, ServerPlayer player, UUID owner, BlockEntity terminal) {
+        this(id, inventory, new VaultView(EconomyStore.get(player.level().getServer()), player, owner), terminal);
+        this.actor = owner;
     }
 
     @SuppressWarnings("this-escape")
@@ -101,7 +108,7 @@ public final class VaultMenu extends AbstractContainerMenu implements TerminalAn
     @Override public boolean clickMenuButton(Player player, int id) {
         if (id != BACK_BUTTON || !(player instanceof ServerPlayer opener) || terminal == null
                 || !IntentGuard.button(player, this, RateLimiter.Budget.QUERY)) return false;
-        HubOpener.open(opener, terminal, HubTab.VAULT);
+        HubOpener.open(opener, terminal, HubTab.VAULT, actor);
         return true;
     }
 
@@ -128,6 +135,29 @@ public final class VaultMenu extends AbstractContainerMenu implements TerminalAn
 
     /** Whether the vault holds more stacks than its cap, so that nothing can be put in. */
     public boolean overCap() { return stackCount() > cap(); }
+
+    /** Items the player may still take out today; a very large number when there is no limit. */
+    public int left() {
+        int left = data.get(LEFT_SLOT);
+        return left < 0 ? Integer.MAX_VALUE : left;
+    }
+
+    /** Whether this player may take only so many items a day out of this vault. */
+    public boolean limited() { return view != null ? view.left() != Long.MAX_VALUE : data.get(LEFT_SLOT) > 0 || zeroLeft(); }
+
+    /** Nothing may be taken out any more. The slot reads 0 until the server has said anything, too. */
+    private boolean zeroLeft() { return data.get(LEFT_SLOT) == 0 && data.get(CAP_SLOT) > 0; }
+
+    /** Whether the whole stack of a grid slot may be taken out now. */
+    private boolean mayTake(ItemStack held) {
+        if (view != null) return held.getCount() <= view.left();
+        return !limited() || held.getCount() <= left();
+    }
+
+    @Override public boolean canTakeItemForPickAll(ItemStack carried, Slot target) {
+        // Gathering with a double click takes from many slots at once, which a daily limit cannot follow.
+        return !(target instanceof VaultSlot && limited()) && super.canTakeItemForPickAll(carried, target);
+    }
 
     // --- the rules of putting in -------------------------------------------------------------
 
@@ -204,6 +234,8 @@ public final class VaultMenu extends AbstractContainerMenu implements TerminalAn
             return VaultMenu.this.mayPlace(getContainerSlot(), getItem(), stack);
         }
 
+        @Override public boolean mayPickup(Player player) { return mayTake(getItem()); }
+
         /** Slots past the cap are not drawn and cannot be hovered. */
         @Override public boolean isActive() { return getContainerSlot() < cap(); }
     }
@@ -215,6 +247,8 @@ public final class VaultMenu extends AbstractContainerMenu implements TerminalAn
             // A data slot travels as a short; a count past that is shown as the largest it can carry.
             if (index == CAP_SLOT) return view.active();
             if (index == HIDDEN_SLOT) return Math.min(Short.MAX_VALUE, view.hidden());
+            if (index == LEFT_SLOT) return view.left() == Long.MAX_VALUE ? -1
+                    : (int) Math.min(Short.MAX_VALUE, view.left());
             return 0;
         }
         @Override public void set(int index, int value) { }

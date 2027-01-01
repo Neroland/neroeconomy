@@ -150,4 +150,21 @@ public final class DemoTargets {
 
         private Shop() { }
     }
+
+    /** {@code HubCompanyView}. */
+    public static final class Company {
+        public static final DemoTarget ABOUT = area(8, 36, 240, 42);
+        public static final DemoTarget LIST = area(8, 82, 240, 96);
+        public static final DemoTarget FIGURES = area(8, 61, 240, 46);
+        public static final DemoTarget ACT = widget(8, 128, 126, 14);
+        public static final DemoTarget PAY_IN_AMOUNT = widget(8, 146, 72, 14);
+        public static final DemoTarget PAY_IN = widget(84, 146, 50, 14);
+        public static final DemoTarget PAY_IN_ROW = area(8, 145, 126, 16);
+        public static final DemoTarget STAFF = area(8, 38, 240, 120);
+        public static final DemoTarget WAGE = widget(8, 180, 62, 14);
+        public static final DemoTarget BOOKS = area(8, 38, 240, 42);
+        public static final DemoTarget DAYS = area(8, 96, 240, 78);
+
+        private Company() { }
+    }
 }

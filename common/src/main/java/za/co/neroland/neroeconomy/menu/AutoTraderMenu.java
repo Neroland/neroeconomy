@@ -9,16 +9,14 @@ import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-import za.co.neroland.nerolandcore.economy.CurrencyApi;
 import za.co.neroland.neroeconomy.NeroEconomyCommon;
-import za.co.neroland.neroeconomy.api.PlayerAccountId;
 import za.co.neroland.neroeconomy.block.AutoTraderBlockEntity;
+import za.co.neroland.neroeconomy.company.CompanyResult;
 import za.co.neroland.neroeconomy.config.EconomyConfig;
 import za.co.neroland.neroeconomy.economy.EconomyHealth;
 import za.co.neroland.neroeconomy.economy.EconomyStore;
@@ -32,11 +30,13 @@ import za.co.neroland.neroeconomy.rules.RuleOutcome;
 import za.co.neroland.neroeconomy.rules.RuleResult;
 import za.co.neroland.neroeconomy.rules.RuleSide;
 import za.co.neroland.neroeconomy.rules.TradeRule;
+import za.co.neroland.neroeconomy.trade.Accounts;
 import za.co.neroland.neroeconomy.trader.AutoTraders;
 
 /**
- * The owner's window of an Auto-Trader: its nine input slots, its nine output slots, the
- * player's inventory, and the rule editor. Only the owner ever has this menu open.
+ * The window of an Auto-Trader: its nine input slots, its nine output slots, the
+ * player's inventory, and the rule editor. Only its owner has it open, or staff of the company
+ * that owns it: a worker puts goods in, a manager or owner also empties it and sets the rule.
  *
  * <p>The slots are the block's own: ordinary container slots, moved by the game's own click
  * handling like a chest's. A stack goes into an input slot only if it may be traded and does not
@@ -44,7 +44,7 @@ import za.co.neroland.neroeconomy.trader.AutoTraders;
  * never travels through a slot or a data slot: the server sends it as a state payload when it
  * changes, and the editor's buttons send intents back.
  */
-public final class AutoTraderMenu extends AbstractContainerMenu {
+public final class AutoTraderMenu extends OwnedBlockMenu {
     public static final int INPUTS = AutoTraderBlockEntity.INPUTS;
     public static final int SLOTS = AutoTraderBlockEntity.SLOTS;
     /** Top-left of each three-by-three pane and of the inventory; the screen's panel is painted to match. */
@@ -54,8 +54,9 @@ public final class AutoTraderMenu extends AbstractContainerMenu {
     public static final int INVENTORY_X = 47;
     public static final int INVENTORY_Y = 153;
     public static final int HOTBAR_Y = 211;
-    /** The owner's balance, as four 16-bit data slots (see {@link Packed64}). */
-    private static final int DATA_COUNT = Packed64.SLOTS;
+    /** The owner's balance, as four 16-bit data slots (see {@link Packed64}), then what the viewer may do. */
+    private static final int ACCESS_SLOT = Packed64.SLOTS;
+    private static final int DATA_COUNT = ACCESS_SLOT + 1;
     /** The rule's state is looked at again this often, and sent only when it has changed. */
     private static final int STATE_TICKS = 10;
 
@@ -75,11 +76,11 @@ public final class AutoTraderMenu extends AbstractContainerMenu {
     /** Server side: the owner's window of {@code trader}. */
     @SuppressWarnings("this-escape")
     public AutoTraderMenu(int id, Inventory inventory, AutoTraderBlockEntity trader) {
-        super(ModMenuTypes.AUTO_TRADER.get(), id);
+        super(ModMenuTypes.AUTO_TRADER.get(), id, inventory.player);
         this.trader = trader;
         this.player = inventory.player;
         this.container = trader != null ? trader : new SimpleContainer(SLOTS);
-        this.data = trader != null && player instanceof ServerPlayer owner ? new BalanceData(owner)
+        this.data = trader != null && player instanceof ServerPlayer owner ? new OwnerData(owner)
                 : new SimpleContainerData(DATA_COUNT);
         checkContainerSize(container, SLOTS);
         checkContainerDataCount(data, DATA_COUNT);
@@ -103,14 +104,26 @@ public final class AutoTraderMenu extends AbstractContainerMenu {
         *///?}
     }
 
+    /** What the owner has: the viewer's own balance, or the company's. */
     public long balance() { return Packed64.read(data::get, 0); }
+
+    @Override protected int access() {
+        return trader != null && player instanceof ServerPlayer viewer ? accessOf(viewer) : data.get(ACCESS_SLOT);
+    }
+    @Override protected UUID ownerId() { return trader == null ? null : trader.ownerId(); }
+    @Override protected boolean onServer() { return trader != null; }
+    @Override protected CompanyResult handOver(ServerPlayer sender, UUID to) { return AutoTraders.handOver(sender, trader, to); }
+    @Override protected void handedOver(ServerPlayer sender) {
+        say(sender, "message.neroeconomy.auto_trader.handed_over");
+        pushState();
+    }
 
     // --- the slots ---------------------------------------------------------------------------
 
     /** Whether the player may put this stack into an input slot by hand. */
     private boolean accepts(int slot, ItemStack stack) {
         // Goods never enter the economy from a creative-mode or spectator inventory.
-        return container.canPlaceItem(slot, stack) && GoodsSource.allowed(player);
+        return mayStock() && container.canPlaceItem(slot, stack) && GoodsSource.allowed(player);
     }
 
     @Override public ItemStack quickMoveStack(Player user, int index) {
@@ -120,6 +133,7 @@ public final class AutoTraderMenu extends AbstractContainerMenu {
         ItemStack stack = slot.getItem();
         ItemStack before = stack.copy();
         if (index < SLOTS) {
+            if (!mayManage()) return ItemStack.EMPTY;
             // Out of the block: into the inventory from the hotbar end, as a chest does.
             if (!moveItemStackTo(stack, SLOTS, slots.size(), true)) return ItemStack.EMPTY;
         } else {
@@ -133,8 +147,8 @@ public final class AutoTraderMenu extends AbstractContainerMenu {
 
     @Override public boolean stillValid(Player user) {
         if (trader == null) return true;
-        // Only the owner, standing at the block; an Auto-Trader that loses its owner closes at once.
-        return user == player && IntentGuard.anchored(user, trader) && trader.isOwner(user.getUUID());
+        // Only its owner or the owning company's staff, standing at the block; whoever loses that loses the window.
+        return user == player && IntentGuard.anchored(user, trader) && mayStock();
     }
 
     // --- the rule ----------------------------------------------------------------------------
@@ -148,18 +162,20 @@ public final class AutoTraderMenu extends AbstractContainerMenu {
     private void pushState() {
         ticks = 0;
         if (!(player instanceof ServerPlayer owner) || !(trader.getLevel() instanceof ServerLevel level)) return;
-        AutoTraderStatePayload state = state(owner, level);
+        AutoTraderStatePayload state = state(level);
         if (state.equals(sent)) return;
         sent = state;
         NeroEconomyNetwork.sendToPlayer(owner, state);
     }
 
-    private AutoTraderStatePayload state(ServerPlayer owner, ServerLevel level) {
+    private AutoTraderStatePayload state(ServerLevel level) {
         long cap = EconomyConfig.RULE_DAILY_VALUE_CAP.get();
         if (EconomyHealth.frozen()) return AutoTraderStatePayload.none(containerId, 0L, cap);
-        long today = EconomyStore.get(level.getServer()).rules().valueToday(new PlayerAccountId(owner.getUUID()),
+        UUID ownerId = trader.ownerId();
+        if (ownerId == null) return AutoTraderStatePayload.none(containerId, 0L, cap);
+        long today = EconomyStore.get(level.getServer()).rules().valueToday(Accounts.of(ownerId),
                 NeroEconomyCommon.CURRENCY_PROVIDER.now());
-        TradeRule rule = AutoTraders.rule(level, trader.getBlockPos(), owner.getUUID());
+        TradeRule rule = AutoTraders.rule(level, trader.getBlockPos());
         if (rule == null) return AutoTraderStatePayload.none(containerId, today, cap);
         return new AutoTraderStatePayload(containerId, true, rule.buys(), rule.tag(), rule.target(), rule.limitPrice(),
                 rule.perDay(), rule.total(), rule.done(), rule.filledToday(), rule.status().ordinal(), rule.paused(),
@@ -180,7 +196,8 @@ public final class AutoTraderMenu extends AbstractContainerMenu {
             }
             case DELETE -> {
                 RuleOutcome outcome = AutoTraders.delete(sender, trader);
-                if (outcome.ok()) say(sender, outcome.refundedToClaim() ? "message.neroeconomy.auto_trader.deleted_claim"
+                if (outcome.ok()) say(sender, companyOwned() ? "message.neroeconomy.auto_trader.deleted_company"
+                        : outcome.refundedToClaim() ? "message.neroeconomy.auto_trader.deleted_claim"
                         : "message.neroeconomy.auto_trader.deleted", outcome.refunded());
                 else refuse(sender, outcome.result());
             }
@@ -192,7 +209,13 @@ public final class AutoTraderMenu extends AbstractContainerMenu {
         // A sell rule puts whatever reaches the input slots on the market. Somebody with an endless
         // supply of items may not set one up; buying is never refused, it adds nothing of value.
         if (!intent.buy() && GoodsSource.refused(sender)) return;
-        boolean hadRule = AutoTraders.rule(level, trader.getBlockPos(), sender.getUUID()) != null;
+        // A company's credits are spent within the sender's role and daily limit.
+        CompanyResult spend = AutoTraders.maySpend(sender, trader, intent.buy() ? intent.total() : 0L);
+        if (spend != CompanyResult.OK) {
+            say(sender, spend.key());
+            return;
+        }
+        boolean hadRule = AutoTraders.rule(level, trader.getBlockPos()) != null;
         // A tag is typed with or without its leading '#'; the rule stores it without.
         String target = intent.target() == null ? "" : intent.target().trim();
         if (intent.tag() && target.startsWith("#")) target = target.substring(1);
@@ -204,7 +227,7 @@ public final class AutoTraderMenu extends AbstractContainerMenu {
         if (!outcome.ok()) {
             refuse(sender, outcome.result());
             // The rule it had is gone only if it was returned in full before the new one was refused.
-            if (hadRule && AutoTraders.rule(level, trader.getBlockPos(), sender.getUUID()) == null)
+            if (hadRule && AutoTraders.rule(level, trader.getBlockPos()) == null)
                 say(sender, "message.neroeconomy.auto_trader.previous_returned");
             return;
         }
@@ -232,26 +255,32 @@ public final class AutoTraderMenu extends AbstractContainerMenu {
         /*InputSlot(Container container, int slot, int x, int y) { super(container, slot, x, y); }
         *///?}
         @Override public boolean mayPlace(ItemStack stack) { return accepts(getContainerSlot(), stack); }
+        @Override public boolean mayPickup(Player user) { return mayManage(); }
     }
 
     /** An output slot: what the rule bought. It can be emptied and never filled by hand. */
-    private static final class OutputSlot extends Slot {
+    private final class OutputSlot extends Slot {
         //? if >=26.4 {
         OutputSlot(Container container, int slot, int x, int y) { super(container, slot, x, y, Slot.Section.RESULT); }
         //?} else {
         /*OutputSlot(Container container, int slot, int x, int y) { super(container, slot, x, y); }
         *///?}
         @Override public boolean mayPlace(ItemStack stack) { return false; }
+        @Override public boolean mayPickup(Player user) { return mayManage(); }
     }
 
-    /** The owner's balance, looked up once per tick however many of its four slots are read. */
-    private static final class BalanceData implements ContainerData {
-        private final ServerPlayer player;
+    /** The owner's balance, looked up once per tick however many of its four slots are read, and the viewer's rights. */
+    private final class OwnerData implements ContainerData {
+        private final ServerPlayer viewer;
         private final TickCache<Long> balance = new TickCache<>();
-        BalanceData(ServerPlayer player) { this.player = player; }
+        OwnerData(ServerPlayer player) { this.viewer = player; }
         @Override public int get(int index) {
-            long value = balance.get(player.level().getServer().getTickCount(),
-                    () -> CurrencyApi.getBalance(player.getUUID(), NeroEconomyCommon.CREDITS));
+            if (index == ACCESS_SLOT) return accessOf(viewer);
+            long value = balance.get(viewer.level().getServer().getTickCount(), () -> {
+                UUID owner = trader.ownerId();
+                return owner == null || EconomyHealth.frozen() ? 0L : EconomyStore.get(viewer.level().getServer()).ledger()
+                        .getBalance(Accounts.of(owner), NeroEconomyCommon.CREDITS);
+            });
             return Packed64.get(value, index);
         }
         @Override public void set(int index, int value) { }

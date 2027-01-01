@@ -62,14 +62,14 @@ class HubF1bPagesTest {
             built.add(TradePages.build(new TradePages.TradeView(view, offers, offers, vault, false, 10, 16, 250L, 48), 0));
         List<JobsPages.JobLine> jobs = List.of(
                 new JobsPages.JobLine(new UUID(9L, 1L), "command.neroeconomy.job_type.contract", "minecraft:wheat",
-                        "minecraft:wheat", true, "", "command.neroeconomy.job_state.open", 64L, 100L, 60_000L, false, false,
+                        "minecraft:wheat", true, "", "command.neroeconomy.job_state.open", 64L, 100L, 60_000L, false, false, false,
                         "", 0L, 0L, 0L),
                 new JobsPages.JobLine(new UUID(9L, 2L), "command.neroeconomy.job_type.delivery", "minecraft:oak_log",
                         "#minecraft:logs", false, "house.neroeconomy.smiths", "command.neroeconomy.job_state.claimed", 32L,
-                        80L, 120_000L, false, true, "minecraft:overworld", 10L, 64L, -20L),
+                        80L, 120_000L, false, true, true, "minecraft:overworld", 10L, 64L, -20L),
                 new JobsPages.JobLine(new UUID(9L, 3L), "command.neroeconomy.job_type.bounty", "minecraft:player_head",
                         "gui.neroeconomy.target.player", false, "", "command.neroeconomy.job_state.open", 1L, 500L, 1L,
-                        true, false, "", 0L, 0L, 0L));
+                        true, false, false, "", 0L, 0L, 0L));
         for (HubAction.JobsView view : HubAction.JobsView.values())
             built.add(JobsPages.build(new JobsPages.JobsView(view, jobs, 1, 5, 72, false, "minecraft:overworld", 1L, 70L,
                     -3L), 0));

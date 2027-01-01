@@ -9,6 +9,7 @@ import za.co.neroland.nerolandcore.registry.RegistrationProvider.RegistryEntry;
 import za.co.neroland.neroeconomy.NeroEconomyCommon;
 import za.co.neroland.neroeconomy.block.AutoTraderBlockEntity;
 import za.co.neroland.neroeconomy.block.BankTerminalBlockEntity;
+import za.co.neroland.neroeconomy.block.CompanyRegistryBlockEntity;
 import za.co.neroland.neroeconomy.block.ExchangeTerminalBlockEntity;
 import za.co.neroland.neroeconomy.block.MerchantStallBlockEntity;
 import za.co.neroland.neroeconomy.block.PlayerShopBlockEntity;
@@ -41,6 +42,9 @@ public final class ModBlockEntities {
     public static final RegistryEntry<BlockEntityType<MerchantStallBlockEntity>> MERCHANT_STALL =
             TYPES.register("merchant_stall", key -> BlockEntityTypeCompat.create(MerchantStallBlockEntity::new,
                     ModBlocks.MERCHANT_STALL.get()));
+    public static final RegistryEntry<BlockEntityType<CompanyRegistryBlockEntity>> COMPANY_REGISTRY =
+            TYPES.register("company_registry", key -> BlockEntityTypeCompat.create(CompanyRegistryBlockEntity::new,
+                    ModBlocks.COMPANY_REGISTRY.get()));
 
     private ModBlockEntities() {
     }

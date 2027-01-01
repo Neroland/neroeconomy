@@ -45,7 +45,7 @@ import za.co.neroland.neroeconomy.network.NeroEconomyNetwork;
  * <p>Layout (panel-relative, panel 280x224 = a 24px tab column and a 256x224 body, both sheets made
  * by {@code tools/gen_gui.py}). Body coordinates below start at x 24:</p>
  * <pre>
- *   tab column  ten 20x20 tab buttons from (2, 6), 21px apart; the selected one is lit
+ *   tab column  eleven 20x20 tab buttons from (2, 2), 20px apart; the selected one is lit
  *   body 0..16  header: tab name at (8, 5); a Merchant Stall's House button at (110, 2, 112x12);
  *               the "?" button at (236, 2, 14x12)
  *   body 18..222 the tab's own page (see each view)
@@ -73,8 +73,8 @@ public final class EconomyHubScreen extends TexturedContainerScreen<EconomyHubMe
     static final int PANEL_W = TAB_W + BODY_W;
     static final int PANEL_H = 224;
     private static final int TAB_X = 2;
-    private static final int TAB_Y = 6;
-    private static final int TAB_STEP = 21;
+    private static final int TAB_Y = 2;
+    private static final int TAB_STEP = 20;
     private static final int TAB_SIZE = 20;
     static final int GOOD = 0xFF96EC78;
     static final int WARNING = 0xFFFFD166;
@@ -292,6 +292,7 @@ public final class EconomyHubScreen extends TexturedContainerScreen<EconomyHubMe
             case AUCTIONS -> new HubAuctionsView(this, intents, first);
             case SHOP -> new HubShopView(this, intents, first);
             case ADMIN -> new HubAdminView(this, intents, first);
+            case COMPANY -> new HubCompanyView(this, intents, first);
         };
     }
 
@@ -371,7 +372,9 @@ public final class EconomyHubScreen extends TexturedContainerScreen<EconomyHubMe
             boolean rebuild = this.waiting || update.tab() != this.page.tab()
                     || update.number(HubPages.ADMIN, 0L) != this.page.number(HubPages.ADMIN, 0L)
                     || update.number(HubPages.STALL, 0L) != this.page.number(HubPages.STALL, 0L)
-                    || !update.key(HubPages.HOUSE).equals(this.page.key(HubPages.HOUSE));
+                    || !update.key(HubPages.HOUSE).equals(this.page.key(HubPages.HOUSE))
+                    || update.number(HubPages.ACTOR, 0L) != this.page.number(HubPages.ACTOR, 0L)
+                    || !update.key(HubPages.ACTOR_NAME).equals(this.page.key(HubPages.ACTOR_NAME));
             boolean switched = update.tab() != this.page.tab();
             this.page = update;
             this.waiting = false;
@@ -431,7 +434,18 @@ public final class EconomyHubScreen extends TexturedContainerScreen<EconomyHubMe
             text(g, Component.translatable("gui.neroeconomy.hub.loading"), 8, 24, SUBTLE);
             return;
         }
+        drawActor(g);
         current().draw(g);
+    }
+
+    /** Beside the title of a tab that acts for somebody: the logo and name of the company it acts for. */
+    private void drawActor(GuiGraphicsExtractor g) {
+        if (!this.page.tab().acts() || this.page.number(HubPages.ACTOR, 0L) == 0L) return;
+        int left = 8 + this.font.width(Component.translatable(this.page.tab().key())) + 8;
+        // The House button of a Merchant Stall takes the right half of the title line.
+        int right = this.page.tab() == HubTab.MARKET && this.page.number(HubPages.STALL, 0L) == 1L ? 106 : 232;
+        CompanyLogoArt.draw(g, (int) this.page.number(HubPages.ACTOR_LOGO, 0L), bodyLeft() + left, bodyTop() + 5, 1);
+        text(g, Component.literal(this.page.key(HubPages.ACTOR_NAME)), left + 11, 5, right - left - 11, CREDIT);
     }
 
     @Override

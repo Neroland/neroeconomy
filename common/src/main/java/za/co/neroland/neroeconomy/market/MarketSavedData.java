@@ -1020,6 +1020,20 @@ public final class MarketSavedData extends EconomySection implements EscrowHolde
         if (changed) setDirty();
     }
 
+    /** The one shop at {@code location} changes hands: its listing goes on as it is, for the new owner. */
+    public synchronized void transferShopsAt(String location, UUID from, UUID to) {
+        if (location == null || from == null || to == null) return;
+        boolean changed = false;
+        for (MarketListing row : List.copyOf(listings.values())) {
+            if (row.source() != ListingSource.PLAYER_SHOP || row.demo() || !location.equals(row.location())
+                    || !row.seller().equals(from)) continue;
+            listings.put(row.listingId(), new MarketListing(row.listingId(), to, row.source(), row.stock(),
+                    row.baseUnitPrice(), row.expiresAt(), row.location(), row.demo(), row.lastActivityAt()));
+            changed = true;
+        }
+        if (changed) setDirty();
+    }
+
     /**
      * Releases every shop listing recorded at one {@code dimension|position} location. Used when the
      * shop block there has gone without its block entity being able to say so.

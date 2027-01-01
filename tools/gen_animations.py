@@ -31,6 +31,7 @@ PULSE = [
     ("auto_trader_front", 8, 3, 0.26, (0.06, 0.48)),
     ("exchange_terminal_front", 8, 3, 0.26, (0.06, 0.18)),
     ("merchant_stall_front", 8, 3, 0.20, (0.06, 0.18)),
+    ("company_registry_front", 8, 3, 0.20, (0.10, 0.18)),
 ]
 
 

@@ -166,6 +166,7 @@ public final class EconomyCommands {
                 *///?}
                         .then(Commands.argument("player", CommandArguments.word())
                                 .executes(EconomyCommands::erase)))
+                .then(CompanyCommands.tree())
                 .then(goodsJobTree("contract", JobType.CONTRACT))
                 .then(goodsJobTree("delivery", JobType.DELIVERY))
                 .then(bountyTree())
@@ -873,9 +874,9 @@ public final class EconomyCommands {
     }
 
     private static int listJobs(CommandContext<CommandSourceStack> context, JobType type) {
-        var jobs = ObligationSavedData.get(context.getSource().getServer()).jobs(type);
         ServerPlayer viewer = context.getSource().getPlayer();
         UUID viewerId = viewer == null ? null : viewer.getUUID();
+        var jobs = ObligationSavedData.get(context.getSource().getServer()).jobsFor(viewerId, type);
         context.getSource().sendSuccess(() -> Component.translatable("command.neroeconomy.job.list", jobs.size()), false);
         jobs.stream().limit(20).forEach(job -> context.getSource().sendSuccess(() -> Component.translatable(
                 "command.neroeconomy.job.row", job.id().toString(), targetLabel(job, viewerId), job.quantity(),

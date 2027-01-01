@@ -77,6 +77,8 @@ class HubPagesPrivacyTest {
     @Test void everyTabIsCoveredByThisTest() {
         java.util.Set<HubTab> covered = java.util.EnumSet.noneOf(HubTab.class);
         for (HubPages.Built built : everyTab()) covered.add(built.page().tab());
+        // The Company tab is the one that shows names, to a company's own people: HubCompanyTest reads its pages.
+        covered.add(HubTab.COMPANY);
         for (HubTab tab : HubTab.values())
             if (tab.built()) assertTrue(covered.contains(tab), tab + " has no page in the privacy test");
     }

@@ -570,6 +570,70 @@ def gen_stall_front():
     write_block("merchant_stall_front", cv)
 
 
+# --------------------------------------------------------------- company registry
+
+# Company Registry -- a wine-red desk with brass fittings, an open ledger on top and a brass crest behind it.
+REGI = [(84, 34, 48, 255), (76, 30, 43, 255), (93, 39, 54, 255), (68, 26, 38, 255)]
+REGI_L = (158, 84, 100, 255)
+REGI_D = (36, 12, 20, 255)
+PAGE = (232, 222, 196, 255)
+PAGE_D = (188, 174, 142, 255)
+WRITING = (92, 82, 92, 255)
+
+
+def gen_registry_side():
+    rng = random.Random(1801)
+    cv = canvas()
+    noise(cv, REGI, rng)
+    bevel(cv, REGI_L, REGI_D)
+    # A sunk panel with a brass moulding.
+    rect(cv, 4, 4, 11, 12, GOLD_D)
+    rect(cv, 5, 5, 10, 11, REGI_D)
+    rect(cv, 6, 6, 10, 11, REGI[1])
+    rivets(cv, GOLD_D)
+    write_block("company_registry", cv)
+
+
+def gen_registry_top():
+    rng = random.Random(1802)
+    cv = canvas()
+    noise(cv, REGI, rng)
+    bevel(cv, REGI_L, REGI_D)
+    # The open ledger: two written pages with a gold ribbon between them, and a stamp beside it.
+    rect(cv, 2, 4, 11, 11, REGI_D)
+    rect(cv, 3, 4, 11, 10, PAGE)
+    rect(cv, 7, 4, 7, 11, GOLD)
+    for y in (5, 7, 9):
+        rect(cv, 4, y, 5, y, WRITING)
+        rect(cv, 9, y, 10, y, WRITING)
+    rect(cv, 3, 10, 6, 10, PAGE_D)
+    rect(cv, 8, 10, 11, 10, PAGE_D)
+    rect(cv, 13, 6, 13, 8, GOLD_D)
+    cv[6][13] = GOLD_HI
+    write_block("company_registry_top", cv)
+
+
+def gen_registry_front():
+    rng = random.Random(1803)
+    cv = canvas()
+    noise(cv, REGI, rng)
+    bevel(cv, REGI_L, REGI_D)
+    # Rows 0 to 3 are the crest behind the desk: a gold seal between two bars.
+    rect(cv, 3, 0, 12, 3, GOLD_D)
+    rect(cv, 4, 1, 11, 2, REGI_D)
+    rect(cv, 7, 0, 8, 3, GOLD)
+    rect(cv, 6, 1, 9, 2, GOLD)
+    cv[1][7] = GOLD_HI
+    # Two file drawers, each with a paper label and a brass pull.
+    for y in (6, 10):
+        rect(cv, 3, y, 12, y + 3, REGI_D)
+        rect(cv, 4, y, 12, y + 2, REGI[2])
+        rect(cv, 6, y, 9, y + 1, PAGE)
+        rect(cv, 7, y, 8, y, WRITING)
+        rect(cv, 7, y + 2, 8, y + 2, GOLD)
+    write_block("company_registry_front", cv)
+
+
 BLOCK_GENERATORS = (
     gen_bank_side, gen_bank_top, gen_bank_front,
     gen_terminal_side, gen_terminal_top, gen_terminal_front,
@@ -578,6 +642,7 @@ BLOCK_GENERATORS = (
     gen_trader_side, gen_trader_top, gen_trader_front,
     gen_exchange_side, gen_exchange_top, gen_exchange_front,
     gen_stall_side, gen_stall_top, gen_stall_front,
+    gen_registry_side, gen_registry_top, gen_registry_front,
 )
 
 

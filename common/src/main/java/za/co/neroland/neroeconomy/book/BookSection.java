@@ -844,7 +844,7 @@ public final class BookSection extends EconomySection implements LotHolder, Escr
             if (!ask.owner().equals(actor)) return CancelResult.NOT_FOUND;
             if (ask.source() == OrderSource.RULE) return CancelResult.NOT_CANCELLABLE;
             if (Accounts.trader(actor) && !store.vault().canAccept(actor, List.of(ask.lot()),
-                    env.settings().vaultTradeCap(), env.limit())) return CancelResult.CLAIMS_FULL;
+                    env.settings().vaultTradeCap(actor), env.limit())) return CancelResult.CLAIMS_FULL;
             removeSell(ask);
             closeSell(env, store, ask);
             touch(ask.item());

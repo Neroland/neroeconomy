@@ -22,7 +22,9 @@ public enum HubTab {
     JOBS("minecraft:iron_pickaxe", true),
     AUCTIONS("minecraft:bell", true),
     SHOP("neroeconomy:player_shop", true),
-    ADMIN("minecraft:command_block", true);
+    ADMIN("minecraft:command_block", true),
+    /** Added last, because tabs travel by their number; the bar still shows it before {@link #ADMIN}. */
+    COMPANY("neroeconomy:company_registry", true);
 
     private final String icon;
     private final boolean built;
@@ -40,6 +42,11 @@ public enum HubTab {
 
     /** Whether only a level-3 operator sees the tab. */
     public boolean adminOnly() { return this == ADMIN; }
+
+    /** Whether the tab works for the player's company while they act for it; the others stay personal. */
+    public boolean acts() {
+        return this == VAULT || this == MARKET || this == ORDERS || this == JOBS || this == SHOP;
+    }
 
     /** Whether a viewer sees the tab at all. */
     public boolean visible(boolean admin) { return admin || !adminOnly(); }
@@ -73,7 +80,8 @@ public enum HubTab {
     /** The tabs a viewer sees, in bar order. */
     public static List<HubTab> visibleTabs(boolean admin) {
         List<HubTab> out = new ArrayList<>();
-        for (HubTab tab : values()) if (tab.visible(admin)) out.add(tab);
+        for (HubTab tab : values()) if (!tab.adminOnly()) out.add(tab);
+        if (admin) out.add(ADMIN);
         return out;
     }
 }

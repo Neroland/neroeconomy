@@ -33,6 +33,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 import za.co.neroland.nerolandcore.registry.BlockCodecs;
+import za.co.neroland.neroeconomy.company.CompanyPermission;
 import za.co.neroland.neroeconomy.economy.EconomyHealth;
 import za.co.neroland.neroeconomy.market.MarketSavedData;
 import za.co.neroland.neroeconomy.shop.ShopOwnershipState;
@@ -47,7 +48,7 @@ public final class PlayerShopBlock extends BaseEntityBlock {
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
     /**
-     * Who may break a shop: its owner, a permission-level-2 operator, or anyone at all when the shop
+     * Who may break a shop: its owner, a manager or owner of the company it belongs to, a permission-level-2 operator, or anyone at all when the shop
      * has no owner on record (its owner's data was erased, or it was placed by a command). Breaking
      * never loses stock: whatever is in escrow goes to the listed owner's vault.
      */
@@ -61,7 +62,7 @@ public final class PlayerShopBlock extends BaseEntityBlock {
         // While the economy is frozen the owner records cannot be read, so "no owner on record"
         // proves nothing: only an operator may break a shop until the store is back.
         if (!level.isClientSide() && EconomyHealth.frozen()) return operator;
-        return !shop.hasOwner() || shop.isOwner(player.getUUID()) || operator;
+        return !shop.hasOwner() || shop.may(player.getUUID(), CompanyPermission.SHOP) || operator;
     }
 
     /**
