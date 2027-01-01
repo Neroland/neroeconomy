@@ -20,6 +20,7 @@ in the repository lists what each version changed.
 - [Markets and terminals](Markets-and-Terminals.md)
 - [Player Shops](Player-Shops.md): including your shops on a map, and their marker cards
 - [Player companies](Player-Companies.md): found a business with friends, pay wages and share the profit
+- [Company shares](Company-Shares.md): sell shares of your company, or buy into somebody else's
 - [Auto-trading](Auto-Trading.md)
 - [Exchange and investing](Exchange-and-Investing.md)
 - [Contracts and delivery](Contracts-and-Delivery.md)

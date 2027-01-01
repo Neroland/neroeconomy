@@ -24,6 +24,8 @@ NeoForge on 1.20.2 through 1.20.6. The NeoForge builds for Minecraft 1.20.3 and 
   confirmed.
 - **Player companies.** A business run by several players, founded at a Company Registry: its own
   balance, vault, shops and books, roles with daily limits, wages, shares and staff-only jobs.
+- **Company shares.** A company that does well can sell new shares to other players, who trade them with each other
+  at prices with daily limits and vote on its big decisions.
 - **Auto-trade.** Standing buy and sell rules that work while you are offline, and the Auto-Trader
   block that hoppers and ducts can feed.
 - **The exchange.** Twelve fictional companies, an index fund, Savings Bonds, dividends, splits and

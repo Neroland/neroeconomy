@@ -41,8 +41,9 @@ For seven days after founding, the owner can invite other players as **founders*
 own when they accept, and joins as a worker or as a manager. The 1,000 shares of the company are then split by what each
 founder put in, and everybody who put something in holds at least one.
 
-The founding period ends early when the owner shares out profit for the first time. After it, the shares stay as they
-are. Anyone may still pay credits in on the Info page, but that is a gift: it brings no shares.
+The founding period ends early when the owner shares out profit for the first time, or when the company goes on the
+[share market](Company-Shares.md). After it, the shares stay as they are. Anyone may still pay credits in on the Info page, but
+that is a gift: it brings no shares.
 
 ## Roles
 
@@ -141,26 +142,9 @@ With a map mod, managers and the owner also see the company's shops in their own
 
 ## The share market
 
-A company that does well can sell new shares to other players. The **Shares** page of the Company tab shows how far it is:
-the company has to be open for 14 days, have sold for 10000 credits, and have 5 different customers who do not work there.
-
-![The Shares page before the company is ready](https://raw.githubusercontent.com/Neroland/neroeconomy/main/wiki/images/company_shares_not_listed.png)
-
-Then the owner picks how many new shares to sell, and for how much each. Before the second press the page says how big the
-owner's part will be afterwards and how much money comes in if all of them sell. Going on the share market cannot be undone.
-
-![The last check before the company goes on the share market](https://raw.githubusercontent.com/Neroland/neroeconomy/main/wiki/images/company_shares_confirm.png)
-
-From then on the Shares page shows the last price, what a share would get if the company closed today, how many shares are
-for sale and how many are wanted. The owner can also buy shares back with the company's own credits, and cancel its orders.
-
-![The Shares page with a vote running](https://raw.githubusercontent.com/Neroland/neroeconomy/main/wiki/images/company_shares.png)
-
-**Big decisions need a vote.** More new shares, a new owner and closing the company are decided by everybody with shares.
-A vote runs for three days, every share counts once, and yes needs more than half of the votes that were cast. Shareholders who
-do not work for the company vote on the [Invest tab](Exchange-and-Investing.md#player-companies).
-
-**Founders wait.** They can sell their own shares seven days after the company went on the share market.
+A company that has been open for 14 days and has sold enough to players from outside can sell new shares to everybody. Other
+players then buy and sell them on the Invest tab, and big decisions need a vote of everybody with shares.
+[Company shares](Company-Shares.md) explains all of it, for owners and for buyers.
 
 ## When the owner leaves or stays away
 
@@ -173,7 +157,7 @@ do not work for the company vote on the [Invest tab](Exchange-and-Investing.md#p
 
 ## Closing a company
 
-A company on the share market closes only after a vote of its shareholders.
+A company on the [share market](Company-Shares.md#votes) closes only after a vote of its shareholders.
 
 When a company closes:
 
@@ -196,10 +180,11 @@ All of them are in `config/neroeconomy.properties` and are decided by the server
 | `companiesPerOwner` | 1 | How many companies one player may own. |
 | `companiesPerWorker` | 3 | How many companies one player may work for, their own included. |
 | `companyMaxStaff` | 16 | The most people in a company, the owner included. |
-| `companyWageCap` | 1,000 | The highest daily wage. |
+| `companyWageCap` | 1,000 | The highest daily wage. For a company on the share market, also the most it pays one founder a day. |
 | `companyBlockedWords` | empty | Words a company name may not contain, with commas between them. |
 
-[Configuration and administration](Configuration-and-Administration.md) lists the bounds.
+The settings for the share market are on the page about [company shares](Company-Shares.md#settings-for-server-owners).
+[Configuration and administration](Configuration-and-Administration.md) lists the bounds of all of them.
 
 ## Commands for operators
 
@@ -216,5 +201,5 @@ On the server console the list shows ids only, so that names do not end up in th
 ## Privacy
 
 People in a company see each other's names, roles, wages and shares. Everybody else sees the company's name on its shops,
-and nothing about who is in it. The store keeps no note of who bought, sold or took what for the company. See
+and nothing about who is in it, also when the company is on the share market. The store keeps no note of who bought, sold or took what for the company. See
 [Privacy](Privacy-and-Erasure.md).

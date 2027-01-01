@@ -10,6 +10,7 @@ Everyone gets a credit account, and one screen, the Economy Hub, holds the rest:
 
 - 🏪 **Sell while you sleep.** Put a stack in a Player Shop and set your price. It keeps selling when you are offline, and the credits go straight to your balance.
 - 🏢 **Start a company with friends.** Found it at a Company Registry, hire staff, pay wages and split the profit. It has its own balance, vault, shops and books.
+- 💹 **Take your company public.** Once it sells well, offer shares to the whole server. Other players buy in, trade them with each other, get a part of the profit and vote on the big decisions.
 - 📈 **Play the stock market.** Invest in twelve fictional companies, an index fund or Savings Bonds. Not sure yet? Practice mode gives you play credits and costs nothing.
 - 🤝 **Trade without getting scammed.** Sneak and right-click a player with an empty hand to open a safe trade. If either side changes anything, both must confirm again.
 - 🛒 **A market that never closes.** Nine Merchant Houses trade alongside players, and prices keep moving even while the server is empty.

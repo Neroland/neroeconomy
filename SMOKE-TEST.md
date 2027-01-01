@@ -319,3 +319,33 @@ vanilla debug screen (F3, the tick-time graph) on a client joined to that server
    take several ticks if it spreads). Record the numbers in the test notes; if a target is missed, attach
    the spark report and the counts (accounts, orders, rules) it was taken at.
 5. Stop the server cleanly and confirm the save time did not grow beyond what the store size explains.
+
+## 20. Companies and their shares
+
+Use A (owner), B (staff) and C (a player from outside). For a fast loop set `companyListingDays=0`,
+`companyListingSales=100` and `companyListingCustomers=1`, and put them back afterwards.
+
+- **Found.** A crafts and places a Company Registry, founds a company with a name, a logo and 2,000 credits and invites B
+  as a founder. B accepts and puts in credits: the 1,000 shares split by what each put in.
+- **Not ready.** The Shares page shows days, sales and customers. A sale to B does not count; a sale to C does.
+- **List.** A offers 200 new shares at 20 credits. The line before the second press shows A's part afterwards and the
+  credits that come in. A worker and a manager have no such button. 1,001 new shares of 1,000 are refused.
+- **Buy.** C opens Invest, Player firms, and orders 50 shares at 22: they cost 20 each, the rest comes back, and the
+  credits are in the company's balance. `/eco admin supply` still balances.
+- **Orders.** C offers 10 shares at 23 and still has 50, with one vote each. An order outside today's limits, a sixth open
+  order and a purchase past a quarter of the shares are each refused with a plain message. Cancel gives back what was set aside.
+  The offers show no names.
+- **Founders.** A and B cannot sell for 7 days and are told so.
+- **Dividend.** A shares 1,200 credits out: each share gets the same, also those on offer, and also when C is offline.
+- **Votes.** A asks for more new shares, for B as the new owner and for closing, one at a time. C votes on the Invest tab, B on
+  the Shares page. A second vote while one runs is refused. With a tie or no votes nothing happens.
+- **Buy-back.** A buys shares back: the number of shares falls and everybody else's part grows. It is refused while new
+  shares are on offer and when only credits owed as wages are left.
+- **Spending limits.** The listed company cannot buy goods above one and a half times their market price, spends at most
+  `companyWageCap` a day on goods without one, and pays A and B no more than that a day each, job payouts included.
+- **Switch.** `companyListing=false`: no new order, trade or vote, an open order can be cancelled. Turn it on again and
+  everything goes on.
+- **Close.** After a yes, every share order is refunded, wages are paid and the rest is split by shares.
+- **Export and erase.** C's export holds C's shares and open orders and nobody else's. After erasing C, the orders are gone,
+  C's shares have ceased to exist and the company goes on.
+- Stop the server with orders and a vote open: both are there after the restart.

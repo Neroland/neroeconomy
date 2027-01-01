@@ -19,6 +19,8 @@
 - Five settings: `companyListing`, `companyListingDays`, `companyListingSales`, `companyListingCustomers` and
   `companyDailyPriceLimit`.
 - The data export and the erasure of a player cover shares on offer and open orders too.
+- A page about shares in the Trader's Handbook and on the signs in the demo world and the gallery, and a new wiki page,
+  Company Shares.
 
 ## [0.17.0] - 2027-01-01
 

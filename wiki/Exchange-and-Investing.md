@@ -163,24 +163,15 @@ the Reserve when you buy, so the bond cannot fail to pay:
 
 ## Player companies
 
-When a [company of players](Player-Companies.md#the-share-market) is on the share market, **Player firms** at the top of the
-Invest tab opens the list of them. These are real companies: the Reserve does not protect this money, and you can only
-sell a share when somebody wants to buy it. Practice mode does not work here.
+Players can own shares of each other's companies too. Press **Player firms** at the top of the Invest tab to see every
+[company of players](Player-Companies.md) that is on the share market.
 
 ![The list of player companies](https://raw.githubusercontent.com/Neroland/neroeconomy/main/wiki/images/invest_player_companies.png)
 
-Pick one and press **Open**. You see the best offers of both sides, as numbers and prices but never with names. Type how many
-shares you want and the price for one, then press **Buy** or **Sell** twice.
-
-![Buying shares of a player company](https://raw.githubusercontent.com/Neroland/neroeconomy/main/wiki/images/invest_company_trade.png)
-
-- Each day has a lowest and a highest price, and orders outside them are refused. An open order whose price no longer fits
-  is marked as waiting.
-- An order stays open for seven days. Credits for a buy order are set aside until it is filled, cancelled or over.
-- You can have five open orders in one company, and only founders may hold more than a quarter of its shares.
-- When the company asks its shareholders something, the vote is on this page.
-
-![A vote on the page of a company](https://raw.githubusercontent.com/Neroland/neroeconomy/main/wiki/images/invest_company_vote.png)
+These are real companies, and the rules on this page do not count for them. You buy from the company or from another player, not
+from the exchange, so you can sell a share only when somebody wants to buy it. The Reserve does not protect this money. The
+index fund, the exchange's daily budget and practice mode have nothing to do with it. [Company shares](Company-Shares.md)
+explains how to buy, sell and vote.
 
 ## Practice mode
 

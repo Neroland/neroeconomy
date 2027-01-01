@@ -2,6 +2,7 @@ package za.co.neroland.neroeconomy.gallery;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.UUID;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -17,6 +18,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.NameAndId;
 
 import za.co.neroland.neroeconomy.NeroEconomyCommon;
 import za.co.neroland.neroeconomy.api.CompanyAccountId;
@@ -29,6 +31,7 @@ import za.co.neroland.neroeconomy.company.CompanyWork;
 import za.co.neroland.neroeconomy.company.shares.ShareMarket;
 import za.co.neroland.neroeconomy.economy.EconomySavedData;
 import za.co.neroland.neroeconomy.economy.EconomyStore;
+import za.co.neroland.neroeconomy.economy.LedgerPlan;
 import za.co.neroland.neroeconomy.economy.TransactionType;
 import za.co.neroland.neroeconomy.registry.ModBlocks;
 
@@ -50,6 +53,12 @@ public final class CompanyScreensClientGameTest implements FabricClientGameTest 
     private static final UUID CAL = new UUID(0xE0L, 3L);
     private static final UUID DOT = new UUID(0xE0L, 4L);
     private static final UUID EVE = new UUID(0xE0L, 5L);
+    private static final UUID FAY = new UUID(0xE0L, 6L);
+    private static final UUID GUS = new UUID(0xE0L, 7L);
+    private static final UUID HAL = new UUID(0xE0L, 8L);
+    /** Income, wages and costs of the company's last days, the oldest first. */
+    private static final long[][] DAYS = {{1_240, 850, 90}, {1_930, 1_000, 260}, {1_480, 850, 310}, {2_610, 1_150, 840},
+        {3_120, 1_150, 280}, {2_540, 1_000, 190}, {2_890, 1_150, 120}, {1_160, 700, 60}};
 
     private Path out;
     private int index;
@@ -76,6 +85,10 @@ public final class CompanyScreensClientGameTest implements FabricClientGameTest 
             shot(context, "list");
             at(context, 50, 27); // Info
             shot(context, "overview");
+            at(context, 76, 27); // Staff
+            shot(context, "staff");
+            at(context, 112, 27); // Books
+            shot(context, "books");
             at(context, 150, 27); // Shares
             shot(context, "not_ready");
             game.getServer().runOnServer(server -> sales(server, mine, 5_000L, 2));
@@ -108,8 +121,8 @@ public final class CompanyScreensClientGameTest implements FabricClientGameTest 
             shot(context, "invite");
             at(context, 228, 27);
             shot(context, "manage");
-            at(context, 76, 27 + 0);
-            shot(context, "staff");
+            at(context, 76, 27);
+            shot(context, "staff_listed");
 
             hub(context, "invest");
             shot(context, "invest");
@@ -166,6 +179,8 @@ public final class CompanyScreensClientGameTest implements FabricClientGameTest 
         long then = now() - 16 * CompanyRules.DAY;
         must(companies.invite(id, me, BEA, CompanyRole.MANAGER, true, CompanyWork.rules(), then));
         must(companies.accept(id, BEA, 6_000L, CompanyWork.rules(), then));
+        staff(server, id, me, then);
+        books(server, id);
         sales(server, id, 6_200L, 3);
         // Two companies of other players that are on the market already.
         UUID owls = found(server, CAL, "Night Owl Farms", CompanyLogo.unpack(0x070409), 20_000L, 40);
@@ -178,6 +193,36 @@ public final class CompanyScreensClientGameTest implements FabricClientGameTest 
         must(market.placeBuy(owls, EVE, 60, 30L, now()));
         must(market.placeSell(owls, EVE, 20, 33L, now()));
         return id;
+    }
+
+    /** Names for the made-up players, three more people on the staff, and a wage for everybody. */
+    private static void staff(MinecraftServer server, UUID company, UUID me, long then) {
+        var companies = EconomyStore.get(server).companies();
+        Map<UUID, String> names = Map.of(BEA, "Joss", FAY, "Bramble", GUS, "Oona", HAL, "Tavi");
+        names.forEach((id, name) -> server.services().nameToIdCache().add(new NameAndId(id, name)));
+        for (UUID player : new UUID[] {FAY, GUS, HAL}) {
+            must(companies.invite(company, me, player, player == FAY ? CompanyRole.MANAGER : CompanyRole.WORKER, false,
+                    CompanyWork.rules(), then));
+            must(companies.accept(company, player, 0L, CompanyWork.rules(), then));
+        }
+        must(companies.setWage(company, me, me, 400L, CompanyWork.rules()));
+        must(companies.setWage(company, me, BEA, 300L, CompanyWork.rules()));
+        must(companies.setWage(company, me, FAY, 300L, CompanyWork.rules()));
+        must(companies.setWage(company, me, GUS, 150L, CompanyWork.rules()));
+        must(companies.setWage(company, me, HAL, 150L, CompanyWork.rules()));
+    }
+
+    /** Writes the company's books for the last days. No credits move. */
+    private static void books(MinecraftServer server, UUID company) {
+        var companies = EconomyStore.get(server).companies();
+        var account = new CompanyAccountId(company);
+        var other = new PlayerAccountId(EVE);
+        for (int i = 0; i < DAYS.length; i++) {
+            long then = now() - (DAYS.length - 1 - i) * CompanyRules.DAY;
+            companies.onLedger(LedgerPlan.of(other, account, DAYS[i][0], TransactionType.SHOP_PURCHASE), then);
+            companies.onLedger(LedgerPlan.of(account, other, DAYS[i][1], TransactionType.COMPANY_WAGE), then);
+            companies.onLedger(LedgerPlan.of(account, other, DAYS[i][2], TransactionType.SHOP_PURCHASE), then);
+        }
     }
 
     private static void list(MinecraftServer server, UUID id, UUID owner, int shares, long price, UUID buyer, int bought) {

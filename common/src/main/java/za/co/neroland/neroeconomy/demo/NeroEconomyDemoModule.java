@@ -172,7 +172,9 @@ public final class NeroEconomyDemoModule implements DemoModule {
     private static void registry(DemoBuildContext ctx) {
         fill(ctx, 14, 0, SOUTH_FRONT - 1, 15, 0, SOUTH_FRONT + 1, Blocks.SMOOTH_QUARTZ);
         ctx.set(ctx.at(14, 1, SOUTH_FRONT), facing(ModBlocks.COMPANY_REGISTRY.get(), Direction.NORTH));
-        sign(ctx, "registry", 14, 3, SOUTH_FRONT - 1);
+        ctx.guide(ctx.at(14, 4, SOUTH_FRONT - 1), List.of(Component.translatable("demo.neroeconomy.registry.title"),
+                Component.translatable("demo.neroeconomy.registry.try"),
+                Component.translatable("demo.neroeconomy.registry.shares")));
     }
 
     private static void hall(DemoBuildContext ctx) {

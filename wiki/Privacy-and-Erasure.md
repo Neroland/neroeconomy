@@ -33,6 +33,9 @@ keyed to your Minecraft UUID unless it says otherwise. The mod never stores play
 - **Companies you are in:** your role, daily wage, the time you were online today, what you took and spent today, what
   you paid in, your shares, wages you are owed, open invitations and your vote. The company itself is stored with its name,
   logo and books. Orders, jobs and shops of a company are kept under the company, never with the name of who set them up.
+- **Company shares:** your open orders for [shares of a company](Company-Shares.md), whether you held shares when it went on the
+  share market, and today's count of shares traded between the same two accounts. Before that, a company keeps the ids of its
+  customers, only until it has had enough of them.
 - **Companion-app spend:** what you spent and sent away through the app today.
 - **Block ownership:** the position of each Player Shop and Auto-Trader you own.
 - **Block coordinates.** Also the shop or board a listing was posted at, and the destination of a
@@ -56,6 +59,7 @@ worth or trade volume.
 - Your role and wage in a company are kept until you leave, and that day's counts until the day is over. Shares, what you
   paid in and wages you are owed stay until the company closes. Invitations last 7 days and a vote 3 days. A company's books
   keep 30 days, and older days only as one sum.
+- An order for company shares ends after 7 days.
 - Practice portfolios are dropped after 30 days without use. House counts and companion-app spend
   rows are dropped after their day.
 - Export files are deleted once they are 7 days old (sooner if `transactionRetentionDays` is lower),
@@ -85,7 +89,7 @@ You can see your own. An operator with permission level 2 can look up any player
 ## Who can see what in a company
 
 People in a company see each other's name, role, wage and shares. An invited player sees the company's name. Everybody else
-sees that name on the company's shops, and not who is in it. The names of people are looked up when the page is opened and
+sees that name on the company's shops, and on the share market if it is there, and not who is in it. The names of people are looked up when the page is opened and
 are not stored. A company's name is free text that others can read, so leave personal details out of it; an operator can
 block words and change a name.
 
@@ -96,7 +100,7 @@ An operator with permission level 3 runs `/eco export <player|uuid>`. It writes 
 account data and every retained transaction row that refers to you (not just the newest
 `historyLimitPerPlayer`), your shop listings and credits owed, your orders, offers and rules, your
 Vault, the jobs and auctions you take part in with your role, your holdings and practice portfolio,
-today's House counts and companion-app spend, your place in each company, and the positions of the
+today's House counts and companion-app spend, your place in each company, your open orders for company shares, and the positions of the
 blocks you own.
 
 Nobody else is identified: the other party of a transaction is written as `counterparty`, and the
@@ -118,6 +122,7 @@ NeroEconomy then:
 - removes you from every company: role, shares, wages you are owed, invitations and votes, without paying them out. A
   company you owned goes to the remaining person with the most shares; if there is nobody, it closes, its credits go to the
   Reserve and its goods are destroyed;
+- ends your orders for company shares;
 - removes your balance, account flags, Credit Chip counter and every transaction row that refers to
   you;
 - ends a direct trade you have open, returning the other player's goods to them;

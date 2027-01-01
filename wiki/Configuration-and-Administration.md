@@ -129,7 +129,7 @@ Every key the mod reads is listed below, with its default, its bounds and its me
 
 ### Companies
 
-See [Player companies](Player-Companies.md).
+See [Player companies](Player-Companies.md) and [Company shares](Company-Shares.md).
 
 | Key | Default | Bounds | Meaning |
 | --- | ---: | --- | --- |
@@ -139,8 +139,13 @@ See [Player companies](Player-Companies.md).
 | `companiesPerOwner` | 1 | 1 to 16 | Companies one player may own. |
 | `companiesPerWorker` | 3 | 1 to 32 | Companies one player may work for, their own included. |
 | `companyMaxStaff` | 16 | 1 to 64 | People in one company, the owner included. |
-| `companyWageCap` | 1,000 | 0 to 1,000,000,000 | Highest daily wage. |
+| `companyWageCap` | 1,000 | 0 to 1,000,000,000 | Highest daily wage. A company on the share market also pays each founder no more than this a day, and spends no more than this a day on goods without a market price. |
 | `companyBlockedWords` | "" | text | Words a company name may not contain, as a comma-separated list. |
+| `companyListing` | true | true or false | Let companies go on the share market. Off, there are no new listings, orders, trades or votes; open orders wait and can be cancelled. |
+| `companyListingDays` | 14 | 0 to 365 | Days a company has to be open before it can go on the share market. |
+| `companyListingSales` | 10,000 | 0 to 1,000,000,000 | Credits it has to have sold for, to players who neither work there nor hold its shares. |
+| `companyListingCustomers` | 5 | 0 to 100 | Different customers of that kind it has to have had. |
+| `companyDailyPriceLimit` | 20 | 1 to 100 | Percent a share can move in a day, up or down. |
 
 ### Companion app
 
@@ -241,7 +246,7 @@ NeroEconomy keeps **one** store in the overworld's `data` folder, `neroeconomy:e
 marker store (`neroeconomy:economy_marker`) that records that an economy exists. The store holds
 every section: the ledger, the market (shop listings, credit claims, request ids), obligations (jobs
 and auctions), shop owners, goods, the vault, the order book, offers, rules, direct-trade escrow,
-Auto-Trader owners, player companies, the exchange, the Merchant Houses, the admin counts, the gallery's sandbox, the
+Auto-Trader owners, player companies and their share market, the exchange, the Merchant Houses, the admin counts, the gallery's sandbox, the
 companion app's spend and the simulation. The whole economy is one saved-data file, so a save can
 never persist half an operation.
 

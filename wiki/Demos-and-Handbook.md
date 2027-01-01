@@ -40,7 +40,7 @@ sample data, with a box around what each step talks about and Back, Next and Clo
 ## The Trader's Handbook
 
 The **Trader's Handbook** is an in-game book that teaches the economy in plain words. It has
-chapters on credits, the market, buy orders, shops, companies, player trades, auto-trade, investing, the vault,
+chapters on credits, the market, buy orders, shops, companies and their shares, player trades, auto-trade, investing, the vault,
 Merchant Houses, jobs and auctions, fair play, and your data, each a few short pages, and each page
 has an **Open demo** button that runs the matching tab's walkthrough.
 

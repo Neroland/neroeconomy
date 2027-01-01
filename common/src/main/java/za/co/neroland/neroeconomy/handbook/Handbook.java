@@ -116,7 +116,7 @@ public final class Handbook {
             chapter("investing", HubTab.INVEST, HubTab.INVEST, HubTab.INVEST, HubTab.INVEST, HubTab.INVEST),
             chapter("houses", HOUSE_CYCLES, HubTab.MARKET, HubTab.MARKET, HubTab.MARKET),
             chapter("jobs", CONTRACT_TIMING, HubTab.JOBS, HubTab.JOBS, HubTab.AUCTIONS, HubTab.AUCTIONS),
-            chapter("companies", HubTab.COMPANY, HubTab.COMPANY, HubTab.COMPANY, HubTab.COMPANY),
+            chapter("companies", HubTab.COMPANY, HubTab.COMPANY, HubTab.COMPANY, HubTab.COMPANY, HubTab.INVEST),
             chapter("fair_play", HubTab.MARKET, HubTab.ORDERS, HubTab.MARKET),
             chapter("data", HubTab.WALLET, HubTab.WALLET, HubTab.WALLET, HubTab.WALLET));
 
