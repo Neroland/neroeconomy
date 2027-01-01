@@ -322,16 +322,16 @@ final class LinkReads {
         ObligationSavedData store = ObligationSavedData.get(server);
         long now = now();
         List<EconomyJob> listed = switch (view) {
-            case "contracts" -> store.jobs(JobType.CONTRACT);
-            case "deliveries" -> store.jobs(JobType.DELIVERY);
-            case "bounties" -> store.jobs(JobType.BOUNTY);
+            case "contracts" -> store.jobsFor(player, JobType.CONTRACT);
+            case "deliveries" -> store.jobsFor(player, JobType.DELIVERY);
+            case "bounties" -> store.jobsFor(player, JobType.BOUNTY);
             case "mine" -> {
                 List<EconomyJob> mine = new ArrayList<>(store.jobsIssuedBy(player));
                 for (EconomyJob job : store.jobs(null))
                     if (player.equals(job.claimantId()) && !mine.contains(job)) mine.add(job);
                 yield mine;
             }
-            default -> store.jobs(null);
+            default -> store.jobsFor(player, null);
         };
         List<LinkViews.JobRow> rows = new ArrayList<>();
         for (EconomyJob job : listed) {

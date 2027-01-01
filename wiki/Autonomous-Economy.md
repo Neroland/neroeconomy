@@ -74,7 +74,8 @@ the fee collected on the same sale.
 
 A **Merchant House** is a data-defined trader (see [Data packs](Data-Packs.md)). Each simulation
 step, a House refreshes its orders on the order book: it sells from a slowly restocked stock and
-buys within its working capital. A House appears in searches as a House, never as a player.
+buys within its working capital. A House appears in searches as a House, never as a player. Houses trade
+with players, not with [player companies](Player-Companies.md).
 
 - **Prices.** A commodity has a reference price. A House sells at the reference plus the spread and
   buys at the reference less the spread (10 % by default, `commoditySpreadPercent`). Its ask is

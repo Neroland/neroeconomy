@@ -161,6 +161,18 @@ the Reserve when you buy, so the bond cannot fail to pay:
   the day and your credits do not move.
 - Savings Bonds are available while `exchangeEnabled` is `false` only for cashing in and maturity.
 
+## Player companies
+
+Players can own shares of each other's companies too. Press **Player firms** at the top of the Invest tab to see every
+[company of players](Player-Companies.md) that is on the share market.
+
+![The list of player companies](https://raw.githubusercontent.com/Neroland/neroeconomy/main/wiki/images/invest_player_companies.png)
+
+These are real companies, and the rules on this page do not count for them. You buy from the company or from another player, not
+from the exchange, so you can sell a share only when somebody wants to buy it. The Reserve does not protect this money. The
+index fund, the exchange's daily budget and practice mode have nothing to do with it. [Company shares](Company-Shares.md)
+explains how to buy, sell and vote.
+
 ## Practice mode
 
 Practice mode lets you trade the very same companies, index fund and bonds, at the very same prices,

@@ -34,6 +34,9 @@ public final class JobsPages {
     public static final int FLAG_CLAIMED_BY_ME = HubPage.FLAG_C;
     public static final int FLAG_ITEM = HubPage.FLAG_D;
 
+    /** A company's job that only its staff sees. */
+    public static final int FLAG_STAFF = 16;
+
     private JobsPages() { }
 
     /**
@@ -48,7 +51,7 @@ public final class JobsPages {
      * @param dimension a delivery's destination dimension id; empty otherwise
      */
     public record JobLine(UUID id, String typeKey, String icon, String target, boolean item, String houseKey,
-            String stateKey, long quantity, long payout, long leftMillis, boolean mine, boolean claimedByMe,
+            String stateKey, long quantity, long payout, long leftMillis, boolean mine, boolean claimedByMe, boolean staffOnly,
             String dimension, long x, long y, long z) { }
 
     /**
@@ -76,7 +79,8 @@ public final class JobsPages {
             int from = page * JOB_ROWS;
             for (JobLine line : lines.subList(Math.min(lines.size(), from), Math.min(lines.size(), from + JOB_ROWS))) {
                 int flags = (line.houseKey().isEmpty() ? 0 : FLAG_HOUSE) | (line.mine() ? FLAG_MINE : 0)
-                        | (line.claimedByMe() ? FLAG_CLAIMED_BY_ME : 0) | (line.item() ? FLAG_ITEM : 0);
+                        | (line.claimedByMe() ? FLAG_CLAIMED_BY_ME : 0) | (line.item() ? FLAG_ITEM : 0)
+                        | (line.staffOnly() ? FLAG_STAFF : 0);
                 rows.add(new HubPage.Row(line.id(), line.icon(), line.typeKey(),
                         List.of(line.target(), line.houseKey(), line.stateKey(), line.dimension()),
                         new long[] { line.quantity(), line.payout(), line.leftMillis(), line.x(), line.y(), line.z() },

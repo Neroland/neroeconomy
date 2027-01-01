@@ -32,6 +32,9 @@ import za.co.neroland.neroeconomy.api.PlayerAccountId;
 import za.co.neroland.neroeconomy.api.SystemAccountId;
 import za.co.neroland.nerolandcore.progression.ProgressionGates;
 import za.co.neroland.neroeconomy.NeroEconomyCommon;
+import za.co.neroland.neroeconomy.api.CompanyAccountId;
+import za.co.neroland.neroeconomy.company.CompanyPermission;
+import za.co.neroland.neroeconomy.company.shares.ListedSpending;
 import za.co.neroland.neroeconomy.config.EconomyConfig;
 import za.co.neroland.neroeconomy.economy.EconomyHealth;
 import za.co.neroland.neroeconomy.economy.EconomySavedData;
@@ -174,20 +177,33 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
 
     public synchronized EconomyJob postJob(ServerPlayer issuer, JobType type, String target, int quantity,
             String destination, long payout, long expiresAt) {
+        return issuer == null ? null
+                : postJob(issuer.getUUID(), type, target, quantity, destination, payout, expiresAt, false);
+    }
+
+    /**
+     * {@link #postJob(ServerPlayer, JobType, String, int, String, long, long)} for any account: a player, or a
+     * company whose manager posts it. The caller has checked who may spend that account's credits.
+     *
+     * @param staffOnly only the company's own staff may see and take it; ignored for a player's job
+     */
+    public synchronized EconomyJob postJob(UUID issuer, JobType type, String target, int quantity,
+            String destination, long payout, long expiresAt, boolean staffOnly) {
         if (EconomyHealth.frozen() || marketClosed()) return null;
         if (issuer == null || type == null || target == null || target.isBlank() || quantity < 1
                 || destination == null || payout < 1L || expiresAt <= now()) return null;
         if (!targetUsable(type, target)) return null;
+        if (payable(issuer, type, target, quantity, payout, now()) != FulfillResult.SUCCESS) return null;
         // Player-target bounties are a server policy; the command adds the permission-level gate.
         if (JobTargets.isPlayer(target) && !EconomyConfig.PLAYER_BOUNTIES_ENABLED.get()) return null;
-        if (!MarketLimits.withinCap(openJobCount(issuer.getUUID()), 1, EconomyConfig.MAX_JOBS_PER_PLAYER.get()))
+        if (!MarketLimits.withinCap(openJobCount(issuer), 1, EconomyConfig.MAX_JOBS_PER_PLAYER.get()))
             return null;
         // The payout is promised to another player, so it cannot come out of an unvested starting balance.
         if (!NeroEconomyCommon.CURRENCY_PROVIDER.execute(
-                Settlement.escrow(issuer.getUUID(), payout, TransactionType.MARKET_ESCROW)).ok()) return null;
+                Settlement.escrow(issuer, payout, TransactionType.MARKET_ESCROW)).ok()) return null;
         UUID id = freshId();
-        EconomyJob job = new EconomyJob(id, type, issuer.getUUID(), "", target, quantity, destination,
-                payout, expiresAt, JobState.OPEN);
+        EconomyJob job = new EconomyJob(id, type, issuer, "", target, quantity, destination,
+                payout, expiresAt, JobState.OPEN).forStaff(staffOnly && CompanyAccountId.isCompany(issuer));
         jobs.put(id, job); invalidateSchedule(); setDirty(); return job;
     }
 
@@ -224,6 +240,46 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
         jobs.put(id, job); invalidateSchedule(); setDirty(); return job;
     }
 
+    /**
+     * Whether {@code issuer} could ever pay this reward: always, unless it is a listed company. That one pays one
+     * person no more than the highest wage a day, and for goods no more than for any other purchase.
+     *
+     * @return {@link FulfillResult#SUCCESS}, or the reason to show
+     */
+    public FulfillResult payable(UUID issuer, JobType type, String target, int quantity, long payout, long now) {
+        if (owner() == null || !CompanyAccountId.isCompany(issuer) || !owner().shareMarket().isListed(issuer))
+            return FulfillResult.SUCCESS;
+        ListedSpending spending = owner().shareMarket().spending();
+        if (type == JobType.BOUNTY)
+            return payout > spending.mostForJob(issuer, now) ? FulfillResult.DAILY_PAY : FulfillResult.SUCCESS;
+        if (!JobTargets.isTag(target))
+            return spending.everGoods(issuer, Map.of(target, quantity), payout, now) == ListedSpending.Verdict.OK
+                    ? FulfillResult.SUCCESS : FulfillResult.GOODS_PRICE;
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (!matches(new ItemStack(item), target)) continue;
+            Map<String, Integer> goods = Map.of(BuiltInRegistries.ITEM.getKey(item).toString(), quantity);
+            if (spending.everGoods(issuer, goods, payout, now) == ListedSpending.Verdict.OK) return FulfillResult.SUCCESS;
+        }
+        return FulfillResult.GOODS_PRICE;
+    }
+
+    /** {@link #payable} for a job that exists; yes for one that does not. */
+    public synchronized FulfillResult payable(UUID id) {
+        EconomyJob job = jobs.get(id);
+        return job == null ? FulfillResult.SUCCESS
+                : payable(job.issuer(), job.type(), job.target(), job.quantity(), job.payout(), now());
+    }
+
+    /** Whether a listed company may pay {@code payout} today for exactly these goods; always yes for anybody else. */
+    FulfillResult payableToday(UUID issuer, Map<String, Integer> goods, long payout, long now) {
+        if (owner() == null) return FulfillResult.SUCCESS;
+        return switch (owner().shareMarket().spending().checkGoods(issuer, goods, payout, now)) {
+            case OK -> FulfillResult.SUCCESS;
+            case PRICE_TOO_HIGH -> FulfillResult.GOODS_PRICE;
+            case DAILY_LIMIT -> FulfillResult.GOODS_LIMIT;
+        };
+    }
+
     public synchronized boolean claim(UUID id, UUID player) { return claim(id, player, now()); }
 
     /** {@link #claim(UUID, UUID)} at economy time {@code now}: the rule itself, without a server. */
@@ -235,6 +291,10 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
                 || job.expiresAt() <= now) return false;
         // A claim is exclusive, so the player a bounty is on must not be able to take it out of play.
         if (job.target().equals(JobTargets.player(player))) return false;
+        if (!openTo(job, player)) return false;
+        // Nobody takes a job whose reward the company could never pay.
+        if (payable(job.issuer(), job.type(), job.target(), job.quantity(), job.payout(), now) != FulfillResult.SUCCESS)
+            return false;
         jobs.put(id, job.claimedBy(player, now)); invalidateSchedule(); setDirty(); return true;
     }
 
@@ -263,6 +323,8 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
         if (player == null || job == null || job.state() != JobState.CLAIMED
                 || !player.getUUID().equals(job.claimantId()) || job.type() == JobType.BOUNTY)
             return FulfillResult.NOT_CLAIMED;
+        // Someone who left the company since they took its staff job no longer works on it.
+        if (!openTo(job, player.getUUID())) return FulfillResult.NOT_CLAIMED;
         // The goods come out of the worker's inventory, which a creative-mode one may never supply.
         if (!GoodsSource.allowed(player)) return FulfillResult.CREATIVE;
         if (job.type() == JobType.DELIVERY && !atDestination(player, job.destination()))
@@ -292,6 +354,11 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
             taken.merge(stack.getItem(), take, Integer::sum);
             remaining -= take;
         }
+        // For a listed company the delivery is a purchase, with the limits of every other one.
+        Map<String, Integer> bought = new LinkedHashMap<>();
+        taken.forEach((item, count) -> bought.put(BuiltInRegistries.ITEM.getKey(item).toString(), count));
+        FulfillResult payable = payableToday(job.issuer(), bought, job.payout(), now());
+        if (payable != FulfillResult.SUCCESS) return payable;
         List<ItemStack> goods = new ArrayList<>();
         taken.forEach((item, count) -> {
             int perStack = Math.max(1, new ItemStack(item).getMaxStackSize());
@@ -319,6 +386,7 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
         // The payout has been in the escrow account since the job was posted; it is now the worker's.
         if (!market.addCreditClaim(player.getUUID(), job.payout(), TransactionType.CONTRACT_PAYOUT))
             return FulfillResult.PAYOUT_BLOCKED;
+        store.shareMarket().spending().boughtGoods(job.issuer(), bought, job.payout(), now());
         remaining = job.quantity();
         for (ItemStack stack : slots) {
             if (remaining == 0) break;
@@ -367,12 +435,17 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
             if (!job.target().equals(entityId) && !job.target().equals(victimPlayer)) continue;
             UUID claimant = job.claimantId();
             if (claimant != null && !claimant.equals(killer)) continue;
+            if (!openTo(job, killer)) continue;
             // A bounty settles at its full quantity, not on the first kill.
             int progress = bountyProgress.computeIfAbsent(job.id(), ignored -> new LinkedHashMap<>())
                     .merge(killer, 1, Integer::sum);
             changed = true;
             if (progress < job.quantity()) continue;
+            // Somebody a listed company has paid enough for today is paid at a kill on a later day.
+            if (owner() != null && job.payout()
+                    > owner().shareMarket().spending().payLeft(job.issuer(), killer, now)) continue;
             if (!market.addCreditClaim(killer, job.payout(), TransactionType.BOUNTY_PAYOUT)) continue;
+            if (owner() != null) owner().shareMarket().spending().paid(job.issuer(), killer, job.payout(), now);
             bountyProgress.remove(job.id());
             jobs.put(job.id(), job.claimedBy(killer, job.claimedAt()).withState(JobState.FULFILLED));
             completed++;
@@ -682,6 +755,7 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
                 || amount < ObligationRules.minimumNextBid(auction.minimumBid(), auction.highestBid(), terms.minIncrementPercent()))
             return HouseBid.refused(HouseBid.Result.TOO_LOW);
         if (auction.interplanetary() && !orbitOpen) return HouseBid.refused(HouseBid.Result.ORBIT);
+        // Only people bid, never a company.
         if (!store.vault().canAccept(new PlayerAccountId(bidder), List.of(auction.lot()), env.settings().vaultTradeCap(),
                 env.limit())) return HouseBid.refused(HouseBid.Result.VAULT_FULL);
         UUID previous = auction.bidderId();
@@ -927,6 +1001,21 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
         return UUID.nameUUIDFromBytes(("neroeconomy:house/" + house).getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
+    /**
+     * The unsettled jobs of a kind (null for all) that {@code viewer} may see: a company's staff jobs are shown
+     * to that company's staff only. Every list a person reads comes from here.
+     */
+    public synchronized List<EconomyJob> jobsFor(UUID viewer, JobType type) {
+        return jobs(type).stream().filter(job -> openTo(job, viewer)).toList();
+    }
+
+    /** Whether {@code player} may see and work a job: everyone for an ordinary one, staff for a company's staff job. */
+    public boolean openTo(EconomyJob job, UUID player) {
+        if (job == null || !job.staffOnly()) return job != null;
+        EconomyStore store = owner();
+        return store != null && player != null && store.companies().may(job.issuer(), player, CompanyPermission.STAFF_JOB);
+    }
+
     /** The caller's own unsettled jobs, for {@code market mine}; never anyone else's. */
     public synchronized List<EconomyJob> jobsIssuedBy(UUID player) {
         return jobs.values().stream().filter(value -> !terminal(value.state()) && value.issuer().equals(player))
@@ -964,6 +1053,27 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
             return CancelResult.REFUND_BLOCKED;
         jobs.remove(id); bountyProgress.remove(id); invalidateSchedule(); setDirty();
         return CancelResult.CANCELLED;
+    }
+
+    /** A company is wound up: its unsettled jobs end, claimed or not, and their payouts go back to its account. */
+    public synchronized void closeJobsOf(UUID company) { closeJobs(company, false); }
+
+    /** Ends the open jobs a company can never pay since it was listed; the rewards go back to it. */
+    public synchronized void closeUnpayableJobsOf(UUID company) { closeJobs(company, true); }
+
+    private void closeJobs(UUID company, boolean unpayable) {
+        EconomyStore store = owner();
+        MarketSavedData market = store == null ? null : store.market();
+        boolean changed = false;
+        for (EconomyJob job : new ArrayList<>(jobs.values())) {
+            if (!job.issuer().equals(company)) continue;
+            if (unpayable && (terminal(job.state()) || payable(job.id()) == FulfillResult.SUCCESS)) continue;
+            if (!terminal(job.state()) && !releasePayout(market, job)) continue;
+            jobs.remove(job.id());
+            bountyProgress.remove(job.id());
+            changed = true;
+        }
+        if (changed) { invalidateSchedule(); setDirty(); }
     }
 
     /**
@@ -1024,7 +1134,7 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
                 else jobs.put(job.id(), new EconomyJob(job.id(), job.type(), job.issuer(),
                         claimant ? "" : job.claimant(), ERASED_TARGET, job.quantity(), job.destination(),
                         job.payout(), job.expiresAt(), claimant ? JobState.OPEN : job.state(),
-                        claimant ? 0L : job.claimedAt()));
+                        claimant ? 0L : job.claimedAt(), job.staffOnly()));
                 bountyProgress.remove(job.id());
             }
             else jobs.put(job.id(), job.reopened());
@@ -1209,7 +1319,7 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
     }
 
     private record JobRow(String id, String type, String issuer, String claimant, String target, int quantity,
-            String destination, long payout, long expires, String state, long claimedAt) {
+            String destination, long payout, long expires, String state, long claimedAt, boolean staff) {
         static final Codec<JobRow> CODEC = RecordCodecBuilder.create(instance -> instance.group(
                 Codec.STRING.fieldOf("id").forGetter(JobRow::id), Codec.STRING.fieldOf("type").forGetter(JobRow::type),
                 Codec.STRING.fieldOf("issuer").forGetter(JobRow::issuer), Codec.STRING.optionalFieldOf("claimant", "").forGetter(JobRow::claimant),
@@ -1217,7 +1327,8 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
                 Codec.STRING.optionalFieldOf("destination", "").forGetter(JobRow::destination), Codec.LONG.fieldOf("payout").forGetter(JobRow::payout),
                 Codec.LONG.fieldOf("expires").forGetter(JobRow::expires), Codec.STRING.fieldOf("state").forGetter(JobRow::state),
                 // Added later, so optional: an old claimed job starts its claim timeout on the next pass.
-                Codec.LONG.optionalFieldOf("claimed_at", 0L).forGetter(JobRow::claimedAt))
+                Codec.LONG.optionalFieldOf("claimed_at", 0L).forGetter(JobRow::claimedAt),
+                Codec.BOOL.optionalFieldOf("staff", false).forGetter(JobRow::staff))
                 .apply(instance, JobRow::new));
     }
     private record AuctionRow(String id, String seller, ItemStack lot, long minimum, long highest, String bidder,
@@ -1291,7 +1402,8 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
     private DealDayRow dealDayRow() { return new DealDayRow(dealDay, npcAuctionsToday, bountiesToday, dealSequence); }
     private List<JobRow> jobRows() { return jobs.values().stream().map(value -> new JobRow(value.id().toString(),
             value.type().name(), value.issuer().toString(), value.claimant(), value.target(), value.quantity(),
-            value.destination(), value.payout(), value.expiresAt(), value.state().name(), value.claimedAt())).toList(); }
+            value.destination(), value.payout(), value.expiresAt(), value.state().name(), value.claimedAt(),
+            value.staffOnly())).toList(); }
     private List<AuctionRow> auctionRows() { return auctions.values().stream().map(value -> new AuctionRow(
             value.id().toString(), value.seller().toString(), value.lot().copy(), value.minimumBid(), value.highestBid(),
             value.highestBidder(), value.endsAt(), value.interplanetary(), value.state().name())).toList(); }
@@ -1319,7 +1431,7 @@ public final class ObligationSavedData extends EconomySection implements EscrowH
         for (JobRow row : jobs) try {
             EconomyJob value = new EconomyJob(UUID.fromString(row.id()), JobType.valueOf(row.type()),
                     UUID.fromString(row.issuer()), row.claimant(), row.target(), row.quantity(), row.destination(),
-                    row.payout(), row.expires(), JobState.valueOf(row.state()), row.claimedAt());
+                    row.payout(), row.expires(), JobState.valueOf(row.state()), row.claimedAt(), row.staff());
             data.jobs.put(value.id(), value);
         } catch (IllegalArgumentException ignored) { }
         for (AuctionRow row : auctions) try {

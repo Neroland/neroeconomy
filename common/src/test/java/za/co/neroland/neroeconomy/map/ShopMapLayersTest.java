@@ -25,7 +25,12 @@ import net.minecraft.world.level.Level;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
 
+import za.co.neroland.neroeconomy.company.CompanyLogo;
+import za.co.neroland.neroeconomy.company.CompanyRole;
+import za.co.neroland.neroeconomy.company.CompanyRules;
+import za.co.neroland.neroeconomy.company.CompanySection;
 import za.co.neroland.neroeconomy.shop.ShopOwnershipState;
+import za.co.neroland.neroeconomy.trade.TradeWorld;
 import za.co.neroland.nerolandcore.map.MapBounds;
 import za.co.neroland.nerolandcore.map.MapLayerConformance;
 import za.co.neroland.nerolandcore.map.MapLayerRegistry;
@@ -99,6 +104,34 @@ class ShopMapLayersTest {
                 .expectEntitledSees(ShopMapLayers.MY_SHOPS, 2)
                 .expectEmpty(ShopMapLayers.LISTED_SHOPS)
                 .verify();
+    }
+
+    /** Only whoever may change a company's shops sees them, and no longer than that. */
+    @Test
+    void aCompanysShopsAreShownToItsOwnerAndManagers() {
+        TradeWorld world = new TradeWorld();
+        try {
+            UUID owner = world.player(1, 10_000L);
+            UUID worker = world.player(2, 10_000L);
+            CompanySection companies = world.store.companies();
+            CompanyRules rules = CompanyRules.defaults();
+            long now = 1_800_000_000_000L;
+            UUID id = companies.found(owner, "Iron Works", CompanyLogo.DEFAULT, 2_000L, rules, new UUID(5L, 5L), now)
+                    .company().id();
+            companies.invite(id, owner, worker, CompanyRole.WORKER, false, rules, now);
+            companies.accept(id, worker, 0L, rules, now);
+            String own = key(HOME, new BlockPos(1, 64, 1));
+            String shared = key(HOME, new BlockPos(2, 64, 2));
+            ShopMapLayers.ShopIndex index = index(Map.of(own, owner, shared, id));
+            assertEquals(List.of(own, shared), ShopMapLayers.withCompanies(index, owner, companies.worksFor(owner)));
+            assertEquals(List.of(), ShopMapLayers.withCompanies(index, worker, companies.worksFor(worker)));
+            companies.setRole(id, owner, worker, CompanyRole.MANAGER);
+            assertEquals(List.of(shared), ShopMapLayers.withCompanies(index, worker, companies.worksFor(worker)));
+            companies.remove(id, owner, worker);
+            assertEquals(List.of(), ShopMapLayers.withCompanies(index, worker, companies.worksFor(worker)));
+        } finally {
+            world.close();
+        }
     }
 
     /** The listed set: one of the owner's shops, the third player's, a far one and one on the other world. */

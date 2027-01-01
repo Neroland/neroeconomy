@@ -30,6 +30,8 @@ public final class ModItems {
             key -> new BlockItem(ModBlocks.EXCHANGE_TERMINAL.get(), new Item.Properties().setId(key)));
     public static final RegistryEntry<BlockItem> MERCHANT_STALL = ITEMS.register("merchant_stall",
             key -> new BlockItem(ModBlocks.MERCHANT_STALL.get(), new Item.Properties().setId(key)));
+    public static final RegistryEntry<BlockItem> COMPANY_REGISTRY = ITEMS.register("company_registry",
+            key -> new BlockItem(ModBlocks.COMPANY_REGISTRY.get(), new Item.Properties().setId(key)));
     public static final RegistryEntry<CreditChipItem> CREDIT_CHIP = ITEMS.register("credit_chip",
             key -> new CreditChipItem(new Item.Properties().setId(key).stacksTo(16)));
     public static final RegistryEntry<TradersHandbookItem> TRADERS_HANDBOOK = ITEMS.register("traders_handbook",
@@ -48,6 +50,6 @@ public final class ModItems {
      */
     public static List<RegistryEntry<? extends ItemLike>> creativeContents() {
         return List.of(BANK_TERMINAL, PLAYER_SHOP, TRADING_TERMINAL, MARKET_BOARD, AUTO_TRADER, EXCHANGE_TERMINAL,
-                MERCHANT_STALL, CREDIT_CHIP, TRADERS_HANDBOOK);
+                MERCHANT_STALL, COMPANY_REGISTRY, CREDIT_CHIP, TRADERS_HANDBOOK);
     }
 }

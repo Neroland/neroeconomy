@@ -66,8 +66,17 @@ class HubQuotesTest {
     }
 
     @Test void everyQuoteKeyIsListedOnceAndLooksLikeAHubKey() {
-        assertEquals(12, HubQuotes.KEYS.size());
+        assertEquals(14, HubQuotes.KEYS.size());
         assertEquals(HubQuotes.KEYS.size(), new java.util.HashSet<>(HubQuotes.KEYS).size());
-        for (String key : HubQuotes.KEYS) assertTrue(key.startsWith("gui.neroeconomy.hub.quote."), key);
+        for (String key : HubQuotes.KEYS) assertTrue(key.startsWith("gui.neroeconomy.hub.quote.")
+                || key.equals(HubQuotes.COMPANY_HAND), key);
+    }
+
+    @Test void sellingFromTheHandNamesTheRealReason() {
+        assertEquals(HubQuotes.COMPANY_HAND, HubQuotes.sellHeld(true, 4, 25, 10, true, 3, 10.0).key());
+        assertEquals(HubQuotes.COMPANY_HAND, HubQuotes.sellHeld(true, 4, 25, 0, false, 3, 10.0).key());
+        assertEquals(HubQuotes.NOT_HOLDING, HubQuotes.sellHeld(false, 4, 25, 0, false, 3, 10.0).key());
+        assertEquals(HubQuotes.UNTRADEABLE, HubQuotes.sellHeld(false, 4, 25, 10, false, 3, 10.0).key());
+        assertEquals(HubQuotes.sell(4, 25, 10, true, 3, 10.0), HubQuotes.sellHeld(false, 4, 25, 10, true, 3, 10.0));
     }
 }

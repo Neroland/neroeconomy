@@ -14,6 +14,7 @@ searching and buying work at them. The rules of orders, direct trade and offers 
 | Exchange Terminal | Invest | Shares, the index fund and Savings Bonds. See [Exchange and investing](Exchange-and-Investing.md). |
 | Merchant Stall | Market, filtered to its House | Buy from and sell to one Merchant House. See [Autonomous economy](Autonomous-Economy.md). |
 | Auto-Trader | Its rule | Run a standing rule from a block. See [Auto-trading](Auto-Trading.md). |
+| Company Registry | Company | Found a company, and run the one you are in. See [Player companies](Player-Companies.md). |
 | Player Shop | The shop's own screen | Sell one stack at a fixed price. See [Player Shops](Player-Shops.md). |
 
 All of them are craftable. `/eco hub [tab]` opens the hub at a tab from anywhere, so you need not stand at a

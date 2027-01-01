@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "icon": "minecraft:emerald",
+  "tier": "silver",
+  "trigger": {
+    "type": "nero_event",
+    "event": "gate",
+    "gate": "neroeconomy:company_profit"
+  },
+  "hidden": false,
+  "title": "trophy.neroeconomy.in_the_black.title",
+  "description": "trophy.neroeconomy.in_the_black.description",
+  "requires_mod": "neroeconomy",
+  "category": "neroeconomy",
+  "order": 130
+}

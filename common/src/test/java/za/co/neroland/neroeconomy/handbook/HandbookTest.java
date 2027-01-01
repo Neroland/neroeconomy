@@ -42,7 +42,7 @@ class HandbookTest {
     @Test void theChaptersAreTheOnesTheDesignAsksForInReadingOrder() {
         List<String> ids = Handbook.CHAPTERS_IN_ORDER.stream().map(Handbook.Chapter::id).toList();
         assertEquals(List.of("credits", "vault", "market", "orders", "shops", "trading", "auto_trade", "investing",
-                "houses", "jobs", "fair_play", "data"), ids);
+                "houses", "jobs", "companies", "fair_play", "data"), ids);
         assertEquals(ids.size(), new HashSet<>(ids).size(), "a chapter id twice");
         for (Handbook.Chapter chapter : Handbook.CHAPTERS_IN_ORDER) {
             assertTrue(chapter.pages() >= Handbook.MIN_PAGES && chapter.pages() <= Handbook.MAX_PAGES,

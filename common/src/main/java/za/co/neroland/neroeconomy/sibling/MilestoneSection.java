@@ -40,7 +40,8 @@ public final class MilestoneSection extends EconomySection {
     /** The milestones; the ordinal is the saved bit, so constants are only ever appended. */
     public enum Milestone {
         FIRST_SALE, FIRST_PURCHASE, FIRST_INVESTMENT, FIRST_BOND, TRADER_100, FIRST_OFFER_ACCEPTED, FIRST_AUCTION_WIN,
-        FIRST_DELIVERY, FIRST_DIVIDEND, EARNED_100K, HANDBOOK_READ;
+        FIRST_DELIVERY, FIRST_DIVIDEND, EARNED_100K, HANDBOOK_READ, COMPANY_FOUNDED,
+        COMPANY_WAGE, COMPANY_PROFIT, COMPANY_LISTED, COMPANY_SHARES;
 
         /** The gate path and data-file name, such as {@code first_sale}. */
         public String id() { return name().toLowerCase(Locale.ROOT); }
@@ -59,7 +60,7 @@ public final class MilestoneSection extends EconomySection {
 
     /** Records {@code milestone} for {@code player}. @return true when it is new (its gate now waits to open) */
     public synchronized boolean earn(UUID player, Milestone milestone) {
-        if (player == null || milestone == null) return false;
+        if (player == null || milestone == null || za.co.neroland.neroeconomy.api.CompanyAccountId.isCompany(player)) return false;
         Row row = rows.get(player);
         if (row == null && rows.size() >= MAX_PLAYERS) return false;
         if (row == null) row = new Row(0L, 0L, 0L, 0L);
@@ -72,7 +73,7 @@ public final class MilestoneSection extends EconomySection {
 
     /** One settled sale: {@code first_sale}, and {@code trader_100} at the hundredth. @return whether anything new was earned */
     public synchronized boolean countSale(UUID player) {
-        if (player == null) return false;
+        if (player == null || za.co.neroland.neroeconomy.api.CompanyAccountId.isCompany(player)) return false;
         boolean any = earn(player, Milestone.FIRST_SALE);
         Row row = rows.get(player);
         if (row == null || row.sales() >= TRADER_SALES) return any;
@@ -88,7 +89,7 @@ public final class MilestoneSection extends EconomySection {
      * at {@link #EARNED_CREDITS}. Counting stops there. @return whether the milestone was newly earned
      */
     public synchronized boolean countEarned(UUID player, long credits) {
-        if (player == null || credits <= 0L) return false;
+        if (player == null || credits <= 0L || za.co.neroland.neroeconomy.api.CompanyAccountId.isCompany(player)) return false;
         Row row = rows.get(player);
         if (row != null && row.credits() >= EARNED_CREDITS) return false;
         if (row == null) {

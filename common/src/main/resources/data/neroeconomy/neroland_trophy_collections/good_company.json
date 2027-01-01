@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "icon": "neroeconomy:company_registry",
+  "title": "collection.neroeconomy.good_company.title",
+  "description": "collection.neroeconomy.good_company.description",
+  "trim": "laurel_copper",
+  "members": [
+    "neroeconomy:founding_papers",
+    "neroeconomy:first_payday",
+    "neroeconomy:in_the_black",
+    "neroeconomy:going_public",
+    "neroeconomy:piece_of_the_pie"
+  ],
+  "trophy": "neroeconomy:captain_of_industry",
+  "requires_mod": "neroeconomy"
+}

@@ -199,7 +199,7 @@ final class HubAuctionsView extends HubTabView {
                             Component.translatable("gui.neroeconomy.hub.auctions.orbit_badge"), 246, top + 11,
                             TexturedContainerScreen.SUBTLE);
                 });
-        drawPageText(g, 54, 177);
+        drawPageTextShort(g, 54, 177);
         HubPage.Row row = selectedRow();
         long value = number(this.amount);
         Component line;

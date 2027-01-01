@@ -30,6 +30,16 @@ the delivery-job seam. Names in this package are only ever added, never renamed 
   written with a leading `#`. The multiplier is clamped to the server's limits and the shock
   expires on its own. Shocks are held in memory and are dropped when the server stops.
 
+### Company accounts
+
+Since 0.17.0 an account can belong to a [player company](Player-Companies.md). Its
+`AccountId` is a `CompanyAccountId`, with the kind `company` and the company's own UUID as its value.
+
+- `CompanyAccountId.isCompany(uuid)` tells a company's id from a player's without asking the store. Use it wherever your
+  mod keeps an owner or a seller as a bare UUID.
+- Do not treat such an id as a player's. A company gets no alerts, companion-app events or milestones, and there is no
+  call that tells who works for it.
+
 ### Delivery jobs
 
 - `DeliveryJobApi.post(issuer, itemOrTag, quantity, destination, payout, expiresAt)` posts a
@@ -202,20 +212,22 @@ records the state. Shock channels fire the moment a shock starts or ends.
 Every crossing is published with `neroeconomy` as its source mod, so a listener on Core 1.15.0's sourced bus
 (`ThresholdEvents.onSourcedCrossing`) can tell NeroEconomy's channels from another mod's.
 
-Eleven per-player milestones are Core progression gates, scope `player`: `neroeconomy:first_sale`,
+Sixteen per-player milestones are Core progression gates, scope `player`: `neroeconomy:first_sale`,
 `first_purchase`, `first_investment`, `first_bond`, `first_offer_accepted`, `trader_100` (a hundred settled
 sales), `first_auction_win` (an auction settled in the player's favour), `first_delivery` (a contract or
 delivery job fulfilled, a Merchant House's included), `first_dividend` (a dividend paid on a holding),
 `earned_100k` (100,000 credits earned from the economy itself: sales to a Merchant House, House and system job
 payouts, and dividends; transfers, sales to other players, operator grants and the starting balance do not count,
-so it cannot be gifted) and `handbook_read` (the Trader's Handbook was opened). A
+so it cannot be gifted) and `handbook_read` (the Trader's Handbook was opened), and five about [companies](Player-Companies.md): `company_founded`,
+`company_wage` (a company paid the player a wage), `company_profit` (the player got a share of a company's profit),
+`company_listed` (the owner put it on the share market) and `company_shares` (the player bought shares in one). A
 gate opens within a second of the milestone, whether the player is online or not. A quest pack can use them
 with no code through a gate objective. They are records: nothing in NeroEconomy checks them for access.
 
 #### The quest chapter and its hooks
 
 NeroEconomy ships a quest pack for the NeroQuests quest book: the chapter **Trader's Ledger**
-(`neroeconomy:traders_ledger`), fifteen quests that follow the milestones above, the `economy` objectives
+(`neroeconomy:traders_ledger`), twenty quests that follow the milestones above, the `economy` objectives
 (goods sold, credits earned) and the Merchant Stall craft, plus three server-wide world-log entries on the
 `reserve`, `market_shock` and `sector_index` channels. It is data inside the NeroEconomy jar: with NeroQuests
 installed the chapter appears in the book, without it nothing happens, and neither mod depends on the other.
@@ -232,6 +244,12 @@ gate events, applies the effect and closes the gate again:
 A hook that opens while the player is away, or while the economy is frozen, is delivered at their next
 join. A server's own data pack may use the same two hooks from quests in the `neroeconomy` namespace only, as
 the quest mod's pack rules require. Hook gates gate nothing and are never checked for access.
+
+#### Trophies
+
+With [NeroTrophies](https://www.curseforge.com/minecraft/mc-mods/nerotrophies) installed there are six trophies about
+companies: Founding Papers, First Payday, In the Black, Going Public and Piece of the Pie, one for each milestone, and Captain
+of Industry for finishing that collection, Good Company. They are data inside the NeroEconomy jar, like the quests.
 
 #### Asking for a market shock
 
@@ -292,6 +310,22 @@ The repository's `docs` folder also holds a set of short integration notes, one 
 describe what each mod can do with NeroEconomy using only data, a Core channel or a call into the
 public `api` package. They are the place to look before adding a bridge class.
 
+## Paying a company
+
+Since 0.17.0 a mod that pays a player can pay one of that player's companies instead, through Neroland Core's
+`za.co.neroland.nerolandcore.economy.Businesses` and without a dependency on NeroEconomy:
+
+| Call | What it gives |
+| --- | --- |
+| `Businesses.of(player)` | The companies a player works for, the ones they own first: an account and a name each. |
+| `Businesses.next(owner, current)` | The next one to offer when the owner presses a button, and then nobody again. |
+| `Businesses.payee(owner, account)` | Whom to pay: the company while the owner works there, or else the owner. |
+
+Store the company's account beside the owner and pay `payee(owner, account)` with `CurrencyApi.transfer`. Everything that
+arrives counts as income in the company's books. Let only the owner choose, and show the company's name only to them: a name
+is text a player typed, so keep it out of logs and maps. With `companiesEnabled=false`, or without NeroEconomy, the list is
+empty and the owner is paid.
+
 ## Companion-app module
 
 The Core Link module is `neroeconomy`, **schema version 2**. Everything is scoped to the requesting
@@ -300,7 +334,7 @@ copy of any economy state beyond the daily remote-spend row described in [Privac
 
 | Kind | Names |
 | --- | --- |
-| Sections | `balance`, `transactions`, `market`, `summary`, `orders`, `vault`, `stocks`, `portfolio`, `offers`, `jobs`, `auctions` |
+| Sections | `balance`, `transactions`, `market`, `summary`, `orders`, `vault`, `stocks`, `portfolio`, `offers`, `jobs`, `auctions`, `companies` |
 | Actions | `trade`, `order_place`, `order_cancel`, `rule_set`, `rule_delete`, `rules_pause`, `stock_buy`, `stock_sell`, `bond_buy`, `pay`, `offer_send`, `offer_accept`, `offer_decline`, `offer_cancel`, `claim_collect`, `vault_deposit`, `vault_withdraw` |
 | Live topics | `balance`, `orders`, `offers`, `portfolio`, `alerts` |
 
@@ -325,6 +359,12 @@ The full wire format, with a sample of every section and action, is in the NeroL
   shop's id or an unknown id narrows to no rows; anything that is not a listing id is ignored. The
   rest of the section is unchanged, and the schema version stays 2. A map mod's "My shops" marker
   card asks for exactly this.
+
+- **`companies`** (0.17.0) holds the companies the player works for or holds shares of. Each has a `handle` that is new at
+  every server start, its `logo` (symbol and two dye colours as numbers), the player's `role` (`owner`, `manager`, `worker` or
+  `investor`) and their `shares` out of `allShares`. Staff also get `balance`, `staff`, their own `wage` and `owed`, and up to
+  14 days of `books`. A listed company has a `market` with prices and the player's own open `orders`. A company's name is
+  never sent, so the app shows the logo. `enabled` is false while companies are switched off.
 
 Schema 1 originally shipped keys that the companion app does not read. Each object now carries both
 the original keys and the keys the app reads. All times are wall-clock milliseconds since the Unix

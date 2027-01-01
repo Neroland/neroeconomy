@@ -136,6 +136,8 @@ public final class ServerCurrencyProvider implements CurrencyProvider {
         // The Reserve top-up, the day roll-over and everything later stages add run as simulation
         // steps: counted in economy time, a few per tick, never tied to game ticks or the day cycle.
         Simulation.tick(currentServer, now);
+        // Company staff who are online have worked another minute; wages owed are paid.
+        za.co.neroland.neroeconomy.company.CompanyWork.tick(currentServer);
         // Auto-trade rules waiting for their turn are looked at, a bounded number per tick.
         za.co.neroland.neroeconomy.trade.Trading.tick(currentServer);
         // Commodities a Merchant House traded since it last quoted them are quoted again, a few per tick.

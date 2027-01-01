@@ -52,12 +52,13 @@ public final class VaultScreen extends TexturedContainerScreen<VaultMenu> {
     @Override
     protected void init() {
         super.init();
+        // Beside the inventory label: the title and the counter fill the top line of a company's vault.
         // Back to the Economy Hub, on its Vault tab: the server opens it, at the same terminal.
         addRenderableWidget(Button.builder(Component.translatable("gui.neroeconomy.hub.back"), ignored -> {
             if (this.minecraft != null && this.minecraft.gameMode != null) {
                 this.minecraft.gameMode.handleInventoryButtonClick(this.menu.containerId, VaultMenu.BACK_BUTTON);
             }
-        }).bounds(this.leftPos + 44, this.topPos + 2, 36, 12)
+        }).bounds(this.leftPos + RIGHT - 36, this.topPos + this.inventoryLabelY - 1, 36, 10)
                 .tooltip(Tooltip.create(Component.translatable("gui.neroeconomy.hub.back.tooltip"))).build());
     }
 
@@ -71,6 +72,7 @@ public final class VaultScreen extends TexturedContainerScreen<VaultMenu> {
         if (hidden > 0) return Component.translatable("gui.neroeconomy.vault.hidden", hidden);
         if (this.menu.overCap()) return Component.translatable("gui.neroeconomy.vault.over_cap");
         if (this.menu.stackCount() == 0) return Component.translatable("gui.neroeconomy.vault.empty");
+        if (this.menu.limited()) return Component.translatable("gui.neroeconomy.vault.limited", this.menu.left());
         return Component.translatable("gui.neroeconomy.vault.hint");
     }
 
@@ -114,7 +116,8 @@ public final class VaultScreen extends TexturedContainerScreen<VaultMenu> {
         if (dx >= STATUS_X && dx < STATUS_X + STATUS_W && dy >= STATUS_Y - 1 && dy < STATUS_Y + LINE_H) {
             if (this.menu.hidden() > 0) return Component.translatable("gui.neroeconomy.vault.hidden.tooltip");
             if (this.menu.overCap()) return Component.translatable("gui.neroeconomy.vault.over_cap.tooltip");
-            return Component.translatable("gui.neroeconomy.vault.status.tooltip");
+            return Component.translatable(this.menu.limited() ? "gui.neroeconomy.vault.limited.tooltip"
+                    : "gui.neroeconomy.vault.status.tooltip");
         }
         int col = Math.floorDiv(dx - (VaultMenu.GRID_X - 1), 18);
         int row = Math.floorDiv(dy - (VaultMenu.GRID_Y - 1), 18);

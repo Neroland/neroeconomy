@@ -2,7 +2,7 @@
 
 ## Bounties
 
-A bounty pays for kills. Posting is done by command for now.
+A bounty pays for kills. Post one in the **Jobs** tab of the Economy Hub, or by command.
 
 ```text
 /eco bounty post entity <entity type id> <payout> [quantity]
@@ -29,6 +29,7 @@ For example, `/eco bounty post entity minecraft:zombie 50 10` pays 50 credits fo
   `systemBountiesPerDay`), funded from the Reserve within `systemJobDailyPayoutCap`. An expired one
   returns its payout to the Reserve.
 - The issuer can cancel an unclaimed bounty with `/eco market cancel <id>`.
+- A [company](Player-Companies.md) can post bounties too, for everybody or only for its own staff.
 
 ### Bounties on players
 
@@ -44,6 +45,8 @@ and permission level 2.
 - If the target's data is erased, the bounty is closed and its payout is refunded to the issuer.
 
 ## Auctions
+
+Auctions are between people: a [company](Player-Companies.md) can neither sell nor bid in one.
 
 An auction sells a lot to the highest bidder when its time runs out. Creating one is done by
 command for now; bidding can be done by command or from the auctions tab of a Trading Terminal or

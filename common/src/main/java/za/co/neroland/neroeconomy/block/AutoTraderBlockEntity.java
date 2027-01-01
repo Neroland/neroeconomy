@@ -26,11 +26,15 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 import org.jetbrains.annotations.Nullable;
 
+import za.co.neroland.neroeconomy.company.CompanyPermission;
+import za.co.neroland.neroeconomy.company.CompanyWork;
+import za.co.neroland.neroeconomy.economy.EconomyStore;
 import za.co.neroland.neroeconomy.goods.Lot;
 import za.co.neroland.neroeconomy.market.MarketSavedData;
 import za.co.neroland.neroeconomy.menu.AutoTraderMenu;
 import za.co.neroland.neroeconomy.network.IntentGuard;
 import za.co.neroland.neroeconomy.registry.ModBlockEntities;
+import za.co.neroland.neroeconomy.shop.OwnerAccess;
 import za.co.neroland.neroeconomy.trader.AutoTraders;
 import za.co.neroland.neroeconomy.trader.TraderInventory;
 
@@ -95,9 +99,14 @@ public final class AutoTraderBlockEntity extends BlockEntity implements WorldlyC
 
     public boolean hasOwner() { return owner() != null; }
 
-    public boolean isOwner(UUID player) {
+    /** The player or company it belongs to, or null. Never shown or sent: a company is shown by its name. */
+    public UUID ownerId() { return owner(); }
+
+    /** Whether this player may do {@code what} here right now: as the owner, or by their role in the company that is. */
+    public boolean may(UUID player, CompanyPermission what) {
         UUID current = owner();
-        return current != null && current.equals(player);
+        return current != null && level instanceof ServerLevel serverLevel
+                && OwnerAccess.may(EconomyStore.get(serverLevel.getServer()), CompanyWork.enabled(), current, player, what);
     }
 
     // --- the rule's view of the slots --------------------------------------------------------

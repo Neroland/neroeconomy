@@ -91,7 +91,8 @@ final class LifecycleOperations {
         @Override public long run(FuzzWorld world) {
             UUID player = world.player();
             EconomySavedData ledger = world.ledger();
-            long destroyed = 0L;
+            // As in the game, their companies go first: one that ends gives back what it had standing.
+            long destroyed = CompanyOperations.erased(world, player);
             for (Lot lot : world.vault().forgetPlayer(player)) {
                 world.destroyedInStore(lot.key(), lot.count());
                 destroyed += lot.count();

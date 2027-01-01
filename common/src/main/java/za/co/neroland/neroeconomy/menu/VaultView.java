@@ -3,6 +3,7 @@ package za.co.neroland.neroeconomy.menu;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import net.minecraft.core.NonNullList;
 import net.minecraft.server.level.ServerPlayer;
@@ -13,7 +14,10 @@ import net.minecraft.world.item.ItemStack;
 
 import za.co.neroland.neroeconomy.NeroEconomyCommon;
 import za.co.neroland.neroeconomy.api.AccountId;
-import za.co.neroland.neroeconomy.api.PlayerAccountId;
+import za.co.neroland.neroeconomy.api.CompanyAccountId;
+import za.co.neroland.neroeconomy.company.Company;
+import za.co.neroland.neroeconomy.company.CompanyPermission;
+import za.co.neroland.neroeconomy.company.CompanyWork;
 import za.co.neroland.neroeconomy.economy.EconomyHealth;
 import za.co.neroland.neroeconomy.economy.EconomyStore;
 import za.co.neroland.neroeconomy.goods.GoodsSection;
@@ -51,6 +55,10 @@ final class VaultView implements Container {
     private final EconomyStore store;
     private final ServerPlayer player;
     private final AccountId account;
+    private final UUID owner;
+    private final boolean company;
+    /** What this player has taken out of a company's vault through this window, kind by kind. */
+    private final Map<Lot.Key, Long> taken = new HashMap<>();
     private final NonNullList<ItemStack> slots = NonNullList.withSize(VaultMenu.SLOTS, ItemStack.EMPTY);
     /** What each slot held, as a lot, when the slots and the store last agreed. */
     private final Lot[] agreed = new Lot[VaultMenu.SLOTS];
@@ -59,10 +67,13 @@ final class VaultView implements Container {
     private int active;
     private boolean touched;
 
-    VaultView(EconomyStore store, ServerPlayer player) {
+    /** {@code owner} is the player, or a company the caller has asked for. */
+    VaultView(EconomyStore store, ServerPlayer player, UUID owner) {
         this.store = store;
         this.player = player;
-        this.account = new PlayerAccountId(player.getUUID());
+        this.account = za.co.neroland.neroeconomy.trade.Accounts.of(owner);
+        this.owner = owner;
+        this.company = CompanyAccountId.isCompany(owner);
         load();
     }
 
@@ -83,6 +94,52 @@ final class VaultView implements Container {
                 && MarketSavedData.tradeable(stack, player.registryAccess());
     }
 
+    // --- a company's vault --------------------------------------------------------------------
+
+    /** Whether the player may still use this vault: always their own, a company's while they work there. */
+    private boolean mayUse() {
+        return !company || CompanyWork.enabled() && store.companies().may(owner, player.getUUID(), CompanyPermission.VIEW);
+    }
+
+    /** How many items may still be taken out today; {@link Long#MAX_VALUE} when there is no limit. */
+    long left() {
+        if (!company) return Long.MAX_VALUE;
+        Company one = store.companies().get(owner);
+        return one == null ? 0L : store.companies().itemsLeft(one, player.getUUID(), now());
+    }
+
+    private static long now() { return NeroEconomyCommon.CURRENCY_PROVIDER.now(); }
+
+    /**
+     * Counts what a click took out against the player's daily limit, each kind of goods by itself, so that a
+     * swap of one thing for another counts in full. Goods put back are given back to the limit, up to what this
+     * window saw the player take.
+     */
+    private void settleLimit(Lot[] now) {
+        Company one = store.companies().get(owner);
+        if (one == null) return;
+        for (Map.Entry<Lot.Key, Long> entry : changes(now).entrySet()) {
+            long amount = entry.getValue();
+            if (amount < 0L) {
+                store.companies().tookItems(one, player.getUUID(), (int) Math.min(Integer.MAX_VALUE, -amount), now());
+                taken.merge(entry.getKey(), -amount, Long::sum);
+            } else if (amount > 0L) {
+                long back = Math.min(amount, taken.getOrDefault(entry.getKey(), 0L));
+                if (back <= 0L) continue;
+                store.companies().putBackItems(one, player.getUUID(), (int) Math.min(Integer.MAX_VALUE, back), now());
+                taken.merge(entry.getKey(), -back, Long::sum);
+            }
+        }
+    }
+
+    /** What the slots gained and lost since they last agreed with the store, kind by kind. */
+    private Map<Lot.Key, Long> changes(Lot[] now) {
+        Map<Lot.Key, Long> change = new HashMap<>();
+        for (Lot lot : now) if (lot != null) change.merge(lot.key(), (long) lot.count(), Long::sum);
+        for (Lot lot : agreed) if (lot != null) change.merge(lot.key(), (long) -lot.count(), Long::sum);
+        return change;
+    }
+
     // --- keeping the slots and the store the same --------------------------------------------
 
     /**
@@ -91,13 +148,13 @@ final class VaultView implements Container {
      */
     void refresh() {
         if (touched) commit();
-        if (store.vault().revision(account) != revision || Math.min(VaultMenu.SLOTS, VaultStacks.cap()) != active)
+        if (store.vault().revision(account) != revision || Math.min(VaultMenu.SLOTS, VaultStacks.cap(owner)) != active)
             load();
     }
 
     private void load() {
         GoodsSection goods = store.goods();
-        active = Math.min(VaultMenu.SLOTS, VaultStacks.cap());
+        active = Math.min(VaultMenu.SLOTS, VaultStacks.cap(owner));
         window = VaultWindow.open(store.vault().stacks(account), active, goods::showable);
         for (int slot = 0; slot < VaultMenu.SLOTS; slot++) {
             Lot lot = window.slot(slot);
@@ -119,6 +176,7 @@ final class VaultView implements Container {
         VaultSection vault = store.vault();
         Lot[] now = new Lot[VaultMenu.SLOTS];
         for (int slot = 0; slot < VaultMenu.SLOTS; slot++) now[slot] = lotIn(slot, goods);
+        if (company) settleLimit(now);
         if (vault.revision(account) != revision) {
             // The vault changed underneath the slots without a refresh in between, which no click
             // can cause. The slots are not written over it: only what they gained or lost is applied.
@@ -169,9 +227,7 @@ final class VaultView implements Container {
 
     /** Applies what the slots gained and lost since they last agreed with the store, kind by kind. */
     private void applyDifference(Lot[] now, VaultSection vault, GoodsSection goods) {
-        Map<Lot.Key, Long> change = new HashMap<>();
-        for (Lot lot : now) if (lot != null) change.merge(lot.key(), (long) lot.count(), Long::sum);
-        for (Lot lot : agreed) if (lot != null) change.merge(lot.key(), (long) -lot.count(), Long::sum);
+        Map<Lot.Key, Long> change = changes(now);
         long missing = 0L;
         for (Map.Entry<Lot.Key, Long> entry : change.entrySet()) {
             Lot.Key key = entry.getKey();
@@ -179,7 +235,7 @@ final class VaultView implements Container {
             if (amount < 0L) missing += -amount - vault.withdraw(account, key.item(), key.payload(), -amount);
             for (long left = amount; left > 0L; left -= Integer.MAX_VALUE)
                 vault.deliver(account, List.of(new Lot(key.item(), (int) Math.min(left, Integer.MAX_VALUE),
-                        key.payload())), VaultStacks.cap(), VaultStacks.hardBound(), goods.limits());
+                        key.payload())), VaultStacks.cap(owner), VaultStacks.hardBound(owner), goods.limits());
         }
         if (missing > 0L) NeroEconomyCommon.LOGGER.warn("[NeroEconomy] A vault screen and the vault behind it "
                 + "disagreed and could not be reconciled exactly; {} items were taken out that the vault no "
@@ -219,7 +275,7 @@ final class VaultView implements Container {
 
     @Override public void setChanged() { touched = true; }
 
-    @Override public boolean stillValid(Player user) { return user == player && !EconomyHealth.frozen(); }
+    @Override public boolean stillValid(Player user) { return user == player && !EconomyHealth.frozen() && mayUse(); }
 
     @Override public boolean canPlaceItem(int slot, ItemStack stack) { return slot < active && accepts(stack); }
 

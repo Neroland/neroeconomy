@@ -1,9 +1,71 @@
 # Changelog
 
-## [Unreleased]
+## [0.17.0] - 2027-01-01
+
+### Added
+
+- **Companies.** Found a business with friends at the new Company Registry block. A company has its own name, logo,
+  balance, vault, shops, orders and books.
+  - Workers, managers and an owner, each with their own rights, and daily limits the owner sets.
+  - A daily wage for everybody on the staff who was online for 30 minutes that day. If the company is short of money, it
+    owes the wage and pays it first as soon as it can.
+  - 1,000 shares, split by what each founder put in. The owner shares out profit, and every share gets the same part.
+  - Jobs that only the staff can see and take.
+  - Player Shops and Auto-Traders can be handed over to a company and taken back.
+  - A vote on a new owner when the old one stays away for 30 days.
+- **Companies on the stock market.** The owner can list a company that is 14 days old, has sold goods for 10,000 credits
+  and has served 5 different customers. It starts with new shares at a price the owner picks, and what they bring in goes
+  into the company.
+  - Anybody can order shares of a listed company or offer their own. The best price goes first, then the older order.
+    An order ends after 7 days.
+  - Prices move by at most 20 percent a day, and two players cannot push a price up by trading with each other.
+  - Founders keep their shares for the first 7 days, and nobody but a founder can buy more than a quarter of a company.
+  - A company can buy its own shares back, for at most what a share is worth. Those shares cease to exist.
+  - Buying orders and buying rules from before the listing end, and so do jobs whose reward the company may not pay any more.
+  - Shareholders who do not work for the company see its prices and their own shares, not its balance, wages or books.
+- **Votes for shareholders.** New shares, a new owner and closing a listed company all need more than half of the votes
+  cast. Every share is one vote, and a vote runs for 3 days.
+- Limits that protect shareholders: a listed company pays at most one and a half times the market price for goods, spends
+  only so much a day on goods without a market price, and pays one person no more than the highest wage a day. Goods handed
+  in for a job count as bought.
+- Five settings: `companyListing`, `companyListingDays`, `companyListingSales`, `companyListingCustomers` and
+  `companyDailyPriceLimit`.
+- A page about shares in the Trader's Handbook and on the signs in the demo world and the gallery, and a new wiki page,
+  Company Shares.
+- **Other mods can pay a company.** A restaurant counter in NeroAgriculture, a ferry in NeroShips and a ride in
+  NeroCoasters can send what they earn to a company their owner works for, instead of to the owner. The money lands in the
+  company's balance and its books like any other sale.
+- **Companies in the companion app.** The NeroLink app can show the companies you work for, with their balance, books and
+  your wage, and the shares you hold with their prices and your open orders. You see only your own companies, and a
+  company's name never leaves the game.
+- **Five quests** in the Trader's Ledger: found a company, be paid a wage, get a share of the profit, list a company and buy
+  shares in one.
+- **Six trophies** in a new collection for NeroTrophies, Good Company, with Captain of Industry for whoever has the other five.
+- Five milestones quest packs can use: `company_founded`, `company_wage`, `company_profit`, `company_listed` and
+  `company_shares`.
+- A Company tab in the Economy Hub with its own walkthrough, and a chapter about companies in the Trader's Handbook.
+- Eight settings for companies, such as the founding fee, the highest wage and blocked words in names, and
+  `/eco company list`, `rename` and `close` for operators.
+- The data export and the erasure of a player cover companies, shares on offer and open orders too.
+- For other mods: `CompanyAccountId` in the API tells a company's account from a player's. Other mods can pay a company, but
+  never charge it or send its money on.
+- The Company Registry stands in the demo world and in the gallery.
+
+### Changed
+
+- Requires Neroland Core 1.42.0.
+- Newer loader versions: NeoForge 21.1.269 (Minecraft 1.21.1) and 26.4.1.9-beta (26.4.1), and Forge 52.1.24 (1.21.1),
+  61.2.7 (1.21.11), 64.1.9 (26.1.2), 65.1.11 (26.2), 66.1.14 (26.3) and 68.0.4 (26.4.1).
+- On a map, managers and owners also see the shops of their company.
+- Crashes that another mod starts are no longer reported to us.
+- For contributors: neroland-gradle 0.6.3.
 
 ### Fixed
 
+- Texts that were cut off on the Vault, Auctions and Shop pages now fit, and so do those on the Admin page.
+- The tab hints in the hub no longer say that Auctions, Invest, Jobs and Trade are still to come.
+- A purchase refused because of a Merchant House's daily limit now says so.
+- Trying to sell with an empty hand now says so, instead of that the item cannot be traded.
 - For contributors: `tools/launch.py`, which the Run, Debug and Server tasks use, also starts on Python 3.8.
 
 ## [0.16.0] - 2026-12-28

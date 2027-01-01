@@ -16,6 +16,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import za.co.neroland.neroeconomy.menu.AutoTraderMenu;
 import za.co.neroland.neroeconomy.menu.DirectTradeMenu;
 import za.co.neroland.neroeconomy.menu.EconomyHubMenu;
+import za.co.neroland.neroeconomy.menu.OwnedBlockMenu;
 import za.co.neroland.neroeconomy.menu.PlayerShopMenu;
 import za.co.neroland.neroeconomy.network.RateLimiter.Budget;
 import za.co.neroland.neroeconomy.platform.Services;
@@ -57,6 +58,10 @@ public final class NeroEconomyNetwork {
         clientbound(AutoTraderStatePayload.TYPE, AutoTraderStatePayload.STREAM_CODEC, ClientAutoTrader::accept);
         intent(AutoTraderPayload.TYPE, AutoTraderPayload.STREAM_CODEC, value -> Budget.VALUE,
                 AutoTraderMenu.class, AutoTraderPayload::containerId, AutoTraderMenu::handle);
+        // Whose the open shop or Auto-Trader is, and handing it over to a company or back.
+        clientbound(OwnerStatePayload.TYPE, OwnerStatePayload.STREAM_CODEC, ClientOwnerState::accept);
+        intent(HandOverPayload.TYPE, HandOverPayload.STREAM_CODEC, value -> Budget.VALUE,
+                OwnedBlockMenu.class, HandOverPayload::containerId, OwnedBlockMenu::handOver);
         // The Economy Hub: one page payload out, one intent payload in, for every tab.
         clientbound(HubPagePayload.TYPE, HubPagePayload.STREAM_CODEC, ClientHubPage::accept);
         intent(HubIntentPayload.TYPE, HubIntentPayload.STREAM_CODEC,

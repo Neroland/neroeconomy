@@ -44,6 +44,10 @@ class StoreBoundsAuditTest {
             "GoodsSection", "prototypes only while a lot refers to them; purge: sweep once a minute",
             "AdminSection", "a fixed set of counters",
             "EconomyStore", "the container of the sections above");
+    /** As {@link #PER_ACCOUNT}; a {@code Map.of} holds ten and no more. */
+    private static final Map<String, String> PER_OWNER = Map.of(
+            "CompanySection", "companiesPerOwner per owner; staff, invitations and days of books capped each; purge: closing, 90 days without the owner, erasure",
+            "ShareMarket", "one row per company, 5 open orders per account and company; purge: 7 days per order, day roll, closing, erasure");
 
     @Test void everySectionOfTheStoreIsBoundedAndSaysHow() throws IOException {
         Path java = SourceTree.main().resolve("java");
@@ -60,12 +64,13 @@ class StoreBoundsAuditTest {
             String name = section.getKey();
             if (HARD.containsKey(name)) {
                 if (!section.getValue().contains("static final int MAX_")) problems.add(name + " lost its MAX_ bound");
-            } else if (!PER_ACCOUNT.containsKey(name)) {
+            } else if (!PER_ACCOUNT.containsKey(name) && !PER_OWNER.containsKey(name)) {
                 problems.add(name + " is a store section with no bound recorded here");
             }
         }
         for (String name : HARD.keySet()) if (!found.containsKey(name)) problems.add(name + " is no longer a section");
         for (String name : PER_ACCOUNT.keySet()) if (!found.containsKey(name)) problems.add(name + " is no longer a section");
+        for (String name : PER_OWNER.keySet()) if (!found.containsKey(name)) problems.add(name + " is no longer a section");
         assertEquals(List.of(), problems);
     }
 }

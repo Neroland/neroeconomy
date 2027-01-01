@@ -46,7 +46,7 @@ class QuestPackTest {
         JsonObject lang = JsonParser.parseString(Files.readString(
                 root.resolve("assets/" + NAMESPACE + "/lang/en_us.json"), StandardCharsets.UTF_8)).getAsJsonObject();
         assertEquals(List.of(NAMESPACE + ":traders_ledger"), new ArrayList<>(chapters.keySet()));
-        assertEquals(15, quests.size(), "quests in the pack");
+        assertEquals(20, quests.size(), "quests in the pack");
         List<String> problems = new ArrayList<>();
         Set<String> serverOk = new HashSet<>();
         Set<String> placed = new HashSet<>();

@@ -77,6 +77,31 @@
       "quest": "neroeconomy:traders_ledger/colony_rally",
       "x": 6,
       "y": 5
+    },
+    {
+      "quest": "neroeconomy:traders_ledger/founding_papers",
+      "x": 8,
+      "y": -3
+    },
+    {
+      "quest": "neroeconomy:traders_ledger/first_payday",
+      "x": 10,
+      "y": -4
+    },
+    {
+      "quest": "neroeconomy:traders_ledger/in_the_black",
+      "x": 10,
+      "y": -2
+    },
+    {
+      "quest": "neroeconomy:traders_ledger/going_public",
+      "x": 12,
+      "y": -2
+    },
+    {
+      "quest": "neroeconomy:traders_ledger/piece_of_the_pie",
+      "x": 8,
+      "y": 3
     }
   ]
 }

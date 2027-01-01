@@ -72,7 +72,28 @@ public enum TransactionType {
     /** A player paying into another mod's account (a faction treasury, say). */
     FOREIGN_DEPOSIT,
     /** Another mod's account paying a player. */
-    FOREIGN_WITHDRAWAL;
+    FOREIGN_WITHDRAWAL,
+    /** The fee for founding a company, from the founder to the Reserve. */
+    COMPANY_FEE,
+    /** A founder's capital, or a gift from the staff, paid into a company's account. */
+    COMPANY_CAPITAL,
+    /** A company's wage or job pay going to one of its staff. */
+    COMPANY_WAGE,
+    /** One shareholder's part of a profit share, or of what a closing company pays out. */
+    COMPANY_PROFIT_SHARE,
+    /** Credits set aside for an order of shares in a player company. */
+    COMPANY_SHARE_ESCROW,
+    /** What such an order did not need, paid back. */
+    COMPANY_SHARE_REFUND,
+    /** Shares in a player company, sold by one player to another. */
+    COMPANY_SHARE_TRADE,
+    /** New shares of a player company, sold by the company. */
+    COMPANY_SHARE_ISSUE,
+    /** Shares a player company bought back from a holder. */
+    COMPANY_SHARE_BUYBACK;
+
+    /** Whether this moves credits between a company and its shareholders: no income and no cost in its books. */
+    public boolean companyShares() { return ordinal() >= COMPANY_SHARE_ESCROW.ordinal() && ordinal() <= COMPANY_SHARE_BUYBACK.ordinal(); }
 
     /** Whether this reason may create credits. */
     public boolean mints() {

@@ -1,5 +1,7 @@
 package za.co.neroland.neroeconomy.menu;
 
+import java.util.UUID;
+
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
@@ -8,6 +10,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
+import za.co.neroland.neroeconomy.company.CompanyResult;
 import za.co.neroland.neroeconomy.config.EconomyConfig;
 import za.co.neroland.neroeconomy.economy.EconomyHealth;
 import za.co.neroland.neroeconomy.goods.GoodsSource;
@@ -43,10 +46,15 @@ public final class EconomyHubMenu extends AbstractContainerMenu implements Termi
 
     /** Server side: opened at {@code terminal}, on {@code tab}. */
     public EconomyHubMenu(int id, Inventory inventory, BlockEntity terminal, HubTab tab) {
+        this(id, inventory, terminal, tab, null);
+    }
+
+    /** Server side: {@code actor} is the company the player was acting for, or null. */
+    public EconomyHubMenu(int id, Inventory inventory, BlockEntity terminal, HubTab tab, UUID actor) {
         super(ModMenuTypes.ECONOMY_HUB.get(), id);
         this.terminal = terminal;
         this.serverPlayer = inventory.player instanceof ServerPlayer value ? value : null;
-        this.session = serverPlayer == null ? null : new HubSession(serverPlayer, terminal, tab);
+        this.session = serverPlayer == null ? null : new HubSession(serverPlayer, terminal, tab, actor);
     }
 
     @Override public BlockEntity terminalAnchor() { return terminal; }
@@ -69,11 +77,13 @@ public final class EconomyHubMenu extends AbstractContainerMenu implements Termi
     public void handle(ServerPlayer player, HubIntentPayload payload) {
         if (session == null || player != serverPlayer) return;
         HubRouter.Context context = new HubRouter.Context(session.tab(), session.rows(), EconomyHealth.frozen(),
-                GoodsSource.allowed(player), session.admin(), EconomyConfig.ADMIN_MUTATIONS_ENABLED.get());
+                GoodsSource.allowed(player), session.admin(), EconomyConfig.ADMIN_MUTATIONS_ENABLED.get(), session.acting());
         HubRouter.Result result = HubRouter.route(payload.intent(), context, session);
         if (result == HubRouter.Result.GOODS_SOURCE) player.sendSystemMessage(Component.translatable(GoodsSource.REFUSED_KEY));
         else if (result == HubRouter.Result.MUTATIONS_OFF)
             player.sendSystemMessage(Component.translatable("gui.neroeconomy.hub.admin.mutations_off"));
+        else if (result == HubRouter.Result.NOT_ALLOWED)
+            player.sendSystemMessage(Component.translatable(CompanyResult.NOT_ALLOWED.key()));
         else if (result == HubRouter.Result.FROZEN) player.sendSystemMessage(Component.translatable(EconomyHealth.FROZEN_KEY));
         // Whatever happened, the player sees the page as it is now; a refused intent changes nothing on it.
         coalescer.force();

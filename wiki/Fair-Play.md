@@ -45,6 +45,13 @@ unprofitable. NeroEconomy never stores or compares IP addresses.
   account.
 - **Exchange limits.** A holding period, per-stock and total position limits, a price floor and
   daily limits with a halt always apply, and a round trip always loses the spread and both fees.
+- **Companies.** Locked starting credits cannot be put into a [company](Player-Companies.md), founding costs a fee, and a
+  player can own and join only a few. A wage needs 30 minutes online that day and has a cap. Leaving and joining again
+  starts neither a wage day nor a daily limit anew, and a staff-only job cannot be finished by somebody who left.
+- **Company shares.** A share moves by at most 20 % a day, and two accounts that trade with each other can move it only with
+  their first 20 shares of a day. Founders wait 7 days before they sell, nobody else can buy more than a quarter of the shares,
+  and the company has limits on what it pays for goods and to one person. See
+  [Company shares](Company-Shares.md#fair-play).
 - **Rate limits.** Requests are limited per player; direct-trade requests have a cooldown; offers
   are capped per sender (16 open), at four waiting with the same recipient and 64 in one inbox, and
   can be muted.

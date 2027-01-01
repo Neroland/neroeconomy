@@ -216,6 +216,37 @@ class FitAuditTest {
         assertTrue(over.isEmpty(), "handbook text too long: " + over);
     }
 
+    /** Lines about shares and staff that wrap above something else: each has room for two lines, big numbers included. */
+    @Test void linesAboveOtherThingsTakeTwoLines() {
+        Map<String, Integer> slots = new HashMap<>();
+        for (String key : List.of("share_buy_confirm", "share_sell_confirm", "share_outside", "share_limits",
+                "share_closed", "share_too_many", "share_too_dear")) slots.put("gui.neroeconomy.hub.invest." + key, 240);
+        for (String key : List.of("confirm_hand_over", "confirm_hand_over_vote", "confirm_remove", "confirm_vote",
+                "wage_hint")) slots.put("gui.neroeconomy.hub.company." + key, 138);
+        List<String> over = new ArrayList<>();
+        for (Map.Entry<String, Integer> slot : slots.entrySet()) {
+            String shown = PLACEHOLDER.matcher(lang.get(slot.getKey()).getAsString()).replaceAll("100000");
+            int lines = wrappedLines(shown, slot.getValue());
+            if (lines > 2) over.add(slot.getKey() + " takes " + lines + " lines");
+        }
+        assertTrue(over.isEmpty(), "text runs into what is below: " + over);
+    }
+
+    /** What companies pay and get, in the Wallet's list between the time and an amount of five figures. */
+    @Test void companyPaymentsFitTheWalletList() {
+        int slot = 246 - 10 - 2 * 5 - width("2027-01-01 00:00") - width("+10000");
+        List<String> over = new ArrayList<>();
+        for (String key : lang.keySet())
+            if (key.startsWith("command.neroeconomy.transaction_type.company_")) fit(over, key, slot);
+        assertTrue(over.isEmpty(), "cut off in the Wallet: " + over);
+    }
+
+    /** The Company list shows the short page number beside the credits of a founder's invitation. */
+    @Test void thePageNumberEndsBeforeTheFoundersCredits() {
+        String shown = PLACEHOLDER.matcher(lang.get("gui.neroeconomy.hub.page_short").getAsString()).replaceAll("99");
+        assertTrue(54 + width(shown) < 108, shown + " runs under the credits field");
+    }
+
     private static void fit(List<String> over, String key, int slot) {
         int width = width(lang.get(key).getAsString());
         if (width > slot) over.add(key + " is " + width + " of " + slot);

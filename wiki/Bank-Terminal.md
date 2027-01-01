@@ -25,7 +25,8 @@ from the same screen. The same Collect button exists on the Trading Terminal and
 ## The Vault
 
 The Vault button opens a chest-style screen over your private store of goods, beside your inventory.
-Deposit and withdraw by clicking, shift-clicking or dragging. See [Vault](Vault.md).
+Deposit and withdraw by clicking, shift-clicking or dragging. While you act for a
+[company](Player-Companies.md), it opens the company's vault. See [Vault](Vault.md).
 
 ## Credit Chips
 

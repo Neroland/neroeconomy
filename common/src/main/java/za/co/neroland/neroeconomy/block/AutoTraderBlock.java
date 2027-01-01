@@ -36,6 +36,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 import za.co.neroland.nerolandcore.registry.BlockCodecs;
+import za.co.neroland.neroeconomy.company.CompanyPermission;
 import za.co.neroland.neroeconomy.economy.EconomyHealth;
 import za.co.neroland.neroeconomy.registry.ModBlockEntities;
 import za.co.neroland.neroeconomy.trader.AutoTraders;
@@ -70,7 +71,7 @@ public final class AutoTraderBlock extends BaseEntityBlock {
         // While the economy is frozen the owner records cannot be read, so "no owner on record"
         // proves nothing: only an operator may break one until the store is back.
         if (!level.isClientSide() && EconomyHealth.frozen()) return operator;
-        return !trader.hasOwner() || trader.isOwner(player.getUUID()) || operator;
+        return !trader.hasOwner() || trader.may(player.getUUID(), CompanyPermission.SHOP) || operator;
     }
 
     protected MapCodec<AutoTraderBlock> codec() { return CODEC; }
@@ -128,7 +129,7 @@ public final class AutoTraderBlock extends BaseEntityBlock {
                 && level.getBlockEntity(pos) instanceof AutoTraderBlockEntity trader) {
             // Only the owner opens it. Nobody else is told who that is. While the economy is frozen
             // the owner records cannot be read, so nobody is told it has no owner either.
-            if (trader.isOwner(serverPlayer.getUUID())) serverPlayer.openMenu(trader);
+            if (trader.may(serverPlayer.getUUID(), CompanyPermission.STOCK)) serverPlayer.openMenu(trader);
             else serverPlayer.sendSystemMessage(Component.translatable(EconomyHealth.frozen() ? EconomyHealth.FROZEN_KEY
                     : trader.hasOwner() ? "message.neroeconomy.auto_trader.not_owner"
                     : "message.neroeconomy.auto_trader.no_owner"));

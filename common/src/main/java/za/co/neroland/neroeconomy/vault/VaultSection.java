@@ -64,7 +64,7 @@ public final class VaultSection extends EconomySection implements LotHolder {
         EconomyStore.afterErasure(server, player);
     }
 
-    private static AccountId account(UUID player) { return player == null ? null : new PlayerAccountId(player); }
+    private static AccountId account(UUID player) { return za.co.neroland.neroeconomy.trade.Accounts.of(player); }
 
     // --- reads -------------------------------------------------------------------------------
 
@@ -208,15 +208,5 @@ public final class VaultSection extends EconomySection implements LotHolder {
     }
 
     /** {@code player:<uuid>} or {@code system:<name>}; null for anything else. */
-    private static AccountId parseAccount(String key) {
-        if (key == null) return null;
-        int separator = key.indexOf(':');
-        if (separator < 1) return null;
-        String kind = key.substring(0, separator);
-        String value = key.substring(separator + 1);
-        if (SystemAccountId.KIND.equals(kind)) return SystemAccountId.parse(value);
-        if (!"player".equals(kind)) return null;
-        try { return new PlayerAccountId(UUID.fromString(value)); }
-        catch (IllegalArgumentException malformed) { return null; }
-    }
+    private static AccountId parseAccount(String key) { return za.co.neroland.neroeconomy.trade.Accounts.parse(key); }
 }

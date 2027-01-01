@@ -1,13 +1,14 @@
 package za.co.neroland.neroeconomy.menu;
 
+import java.util.UUID;
 import java.util.function.BooleanSupplier;
+import java.util.function.IntSupplier;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.SimpleContainerData;
@@ -17,6 +18,7 @@ import net.minecraft.world.item.ItemStack;
 import za.co.neroland.nerolandcore.economy.CurrencyApi;
 import za.co.neroland.neroeconomy.NeroEconomyCommon;
 import za.co.neroland.neroeconomy.block.PlayerShopBlockEntity;
+import za.co.neroland.neroeconomy.company.CompanyResult;
 import za.co.neroland.neroeconomy.goods.GoodsSource;
 import za.co.neroland.neroeconomy.market.PurchaseOutcome;
 import za.co.neroland.neroeconomy.network.IntentGuard;
@@ -29,10 +31,11 @@ import za.co.neroland.neroeconomy.registry.ModMenuTypes;
  * block entity stores exactly one offer, and vanilla destroys the carried stack for any slot a
  * container advertises but does not store.
  */
-public final class PlayerShopMenu extends AbstractContainerMenu {
+public final class PlayerShopMenu extends OwnedBlockMenu {
     // Data slots. Price and balance are 64-bit and take four 16-bit slots each (see Packed64).
-    private static final int OWNER_SLOT = 0;
-    private static final int PRICE_SLOT = OWNER_SLOT + 1;
+    /** What the viewer may do, as OwnerAccess bits. */
+    private static final int ACCESS_SLOT = 0;
+    private static final int PRICE_SLOT = ACCESS_SLOT + 1;
     private static final int BALANCE_SLOT = PRICE_SLOT + Packed64.SLOTS;
     private static final int STOCK_SLOT = BALANCE_SLOT + Packed64.SLOTS;
     private static final int SAMPLE_SLOT = STOCK_SLOT + 1;
@@ -40,6 +43,7 @@ public final class PlayerShopMenu extends AbstractContainerMenu {
     private final Container shop;
     private final ContainerData data;
     private final PlayerShopBlockEntity blockEntity;
+    private final Player player;
 
     public PlayerShopMenu(int id, Inventory inventory) {
         this(id, inventory, new SimpleContainer(1), inventory.player);
@@ -47,20 +51,21 @@ public final class PlayerShopMenu extends AbstractContainerMenu {
 
     @SuppressWarnings("this-escape")
     public PlayerShopMenu(int id, Inventory inventory, Container shop, Player player) {
-        super(ModMenuTypes.PLAYER_SHOP.get(), id);
+        super(ModMenuTypes.PLAYER_SHOP.get(), id, player);
+        this.player = player;
         this.shop = shop;
         this.blockEntity = shop instanceof PlayerShopBlockEntity be ? be : null;
         this.data = blockEntity != null && player instanceof ServerPlayer serverPlayer
-                ? new ShopData(blockEntity, serverPlayer) : new SimpleContainerData(DATA_COUNT);
+                ? new ShopData(blockEntity, serverPlayer, () -> shopAccess(blockEntity, serverPlayer)) : new SimpleContainerData(DATA_COUNT);
         checkContainerDataCount(data, DATA_COUNT);
         addDataSlots(data);
         // Slot coordinates mirror the sockets painted into textures/gui/player_shop.png: the offer slot
         // sits inside the buyer well, the inventory rows below the taller control stack.
-        // The slot asks the synced owner flag on both sides: the client has no block entity to ask,
-        // so a flag worked out locally there would always say "not the owner".
+        // The slot asks what the viewer may do: the server works it out at every click, the client has no
+        // block entity to ask and reads the synced bits.
         // Stock never comes out of a creative-mode or spectator inventory; taking it back is allowed.
-        addSlot(new ShopSlot(shop, PlayerShopBlockEntity.OFFER_SLOT, 12, 32, this::owner,
-                () -> GoodsSource.allowed(player)));
+        addSlot(new ShopSlot(shop, PlayerShopBlockEntity.OFFER_SLOT, 12, 32, this::mayManage,
+                () -> mayStock() && GoodsSource.allowed(player)));
         for (int row = 0; row < 3; row++) for (int col = 0; col < 9; col++)
             //? if >=26.4 {
             addSlot(new Slot(inventory, col + row * 9 + 9, 8 + col * 18, 132 + row * 18, Slot.Section.INVENTORY));
@@ -74,7 +79,15 @@ public final class PlayerShopMenu extends AbstractContainerMenu {
         *///?}
     }
 
-    public boolean owner() { return data.get(OWNER_SLOT) != 0; }
+    @Override protected int access() {
+        return blockEntity != null && player instanceof ServerPlayer viewer ? shopAccess(blockEntity, viewer)
+                : data.get(ACCESS_SLOT);
+    }
+    /** Nobody stocks or manages a demo shop, so its viewers may do nothing with it. */
+    private int shopAccess(PlayerShopBlockEntity shop, ServerPlayer viewer) { return shop.isDemo() ? 0 : accessOf(viewer); }
+    @Override protected UUID ownerId() { return blockEntity == null || blockEntity.isDemo() ? null : blockEntity.ownerId(); }
+    @Override protected boolean onServer() { return blockEntity != null; }
+    @Override protected CompanyResult handOver(ServerPlayer sender, UUID to) { return blockEntity.handOver(sender.getUUID(), to); }
     /** The price a buyer is charged right now, already re-quoted through the pricing engine. */
     public long price() { return Packed64.read(data::get, PRICE_SLOT); }
     public long balance() { return Packed64.read(data::get, BALANCE_SLOT); }
@@ -125,36 +138,38 @@ public final class PlayerShopMenu extends AbstractContainerMenu {
     }
 
     private static final class ShopSlot extends Slot {
-        private final BooleanSupplier owner;
-        private final BooleanSupplier maySupply;
-        ShopSlot(Container container, int slot, int x, int y, BooleanSupplier owner, BooleanSupplier maySupply) {
+        private final BooleanSupplier mayTake;
+        private final BooleanSupplier mayPut;
+        ShopSlot(Container container, int slot, int x, int y, BooleanSupplier mayTake, BooleanSupplier mayPut) {
             //? if >=26.4 {
             super(container, slot, x, y, Slot.Section.CONTAINER);
             //?} else {
             /*super(container, slot, x, y);
             *///?}
-            this.owner = owner;
-            this.maySupply = maySupply;
+            this.mayTake = mayTake;
+            this.mayPut = mayPut;
         }
         /** The container has the last word: server side it refuses a stack the market would not escrow. */
         @Override public boolean mayPlace(ItemStack stack) {
-            return owner.getAsBoolean() && maySupply.getAsBoolean()
-                    && container.canPlaceItem(getContainerSlot(), stack);
+            return mayPut.getAsBoolean() && container.canPlaceItem(getContainerSlot(), stack);
         }
-        @Override public boolean mayPickup(Player player) { return owner.getAsBoolean(); }
+        @Override public boolean mayPickup(Player player) { return mayTake.getAsBoolean(); }
     }
 
     /** What one viewer is shown of the shop, worked out together once per tick. */
-    private record Snapshot(boolean owner, long price, long balance, int stock) { }
+    private record Snapshot(int access, long price, long balance, int stock) { }
 
     private static final class ShopData implements ContainerData {
         private final PlayerShopBlockEntity shop;
         private final ServerPlayer player;
         private final TickCache<Snapshot> snapshot = new TickCache<>();
 
-        ShopData(PlayerShopBlockEntity shop, ServerPlayer player) {
+        private final IntSupplier access;
+
+        ShopData(PlayerShopBlockEntity shop, ServerPlayer player, IntSupplier access) {
             this.shop = shop;
             this.player = player;
+            this.access = access;
         }
 
         @Override public int get(int index) {
@@ -163,9 +178,9 @@ public final class PlayerShopMenu extends AbstractContainerMenu {
             // are read per sync, so the quote, the balance and the stock are each worked out once per
             // tick and every slot reads that snapshot.
             Snapshot now = snapshot.get(player.level().getServer().getTickCount(), () -> new Snapshot(
-                    shop.canManage(player.getUUID()), shop.quotedUnitPrice(player.getUUID()),
+                    access.getAsInt(), shop.quotedUnitPrice(player.getUUID()),
                     CurrencyApi.getBalance(player.getUUID(), NeroEconomyCommon.CREDITS), shop.stockCount()));
-            if (index == OWNER_SLOT) return now.owner() ? 1 : 0;
+            if (index == ACCESS_SLOT) return now.access();
             if (index == STOCK_SLOT) return now.stock();
             if (index == SAMPLE_SLOT) return shop.isDemo() ? 1 : 0;
             if (index >= PRICE_SLOT && index < BALANCE_SLOT) return Packed64.get(now.price(), index - PRICE_SLOT);

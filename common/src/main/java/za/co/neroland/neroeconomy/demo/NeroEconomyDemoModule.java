@@ -90,6 +90,7 @@ public final class NeroEconomyDemoModule implements DemoModule {
         shops(ctx);
         houses(ctx);
         bank(ctx);
+        registry(ctx);
         hall(ctx);
         // The Houses open their stalls now instead of at the first simulation step, minutes later.
         Simulation.stepNow(ctx.server(), OPENING_STEPS);
@@ -165,6 +166,15 @@ public final class NeroEconomyDemoModule implements DemoModule {
         frame(ctx, 6, 2, SOUTH_FRONT - 1, Direction.NORTH, ModItems.CREDIT_CHIP.get());
         frame(ctx, 10, 2, SOUTH_FRONT - 1, Direction.NORTH, ModItems.TRADERS_HANDBOOK.get());
         sign(ctx, "bank", 8, 7, SOUTH_FRONT);
+    }
+
+    // The Company Registry stands in the gap between the bank and the hall. No company is founded here.
+    private static void registry(DemoBuildContext ctx) {
+        fill(ctx, 14, 0, SOUTH_FRONT - 1, 15, 0, SOUTH_FRONT + 1, Blocks.SMOOTH_QUARTZ);
+        ctx.set(ctx.at(14, 1, SOUTH_FRONT), facing(ModBlocks.COMPANY_REGISTRY.get(), Direction.NORTH));
+        ctx.guide(ctx.at(14, 4, SOUTH_FRONT - 1), List.of(Component.translatable("demo.neroeconomy.registry.title"),
+                Component.translatable("demo.neroeconomy.registry.try"),
+                Component.translatable("demo.neroeconomy.registry.shares")));
     }
 
     private static void hall(DemoBuildContext ctx) {

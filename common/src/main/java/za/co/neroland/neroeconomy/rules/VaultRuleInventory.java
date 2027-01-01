@@ -44,7 +44,7 @@ public final class VaultRuleInventory implements RuleInventory {
     /** Free stacks under the trade cap, plus the space left in stacks of the same goods. */
     @Override public long room(String item) {
         List<Lot> stacks = store.vault().stacks(owner);
-        int cap = env.settings().vaultTradeCap();
+        int cap = env.settings().vaultTradeCap(owner);
         if (stacks.size() > cap) return 0L;
         int perStack = Math.max(1, env.limit().limit(item, Lot.PRISTINE));
         long room = (long) (cap - stacks.size()) * perStack;

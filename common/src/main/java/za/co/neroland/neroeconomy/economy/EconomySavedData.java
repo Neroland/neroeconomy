@@ -196,7 +196,7 @@ public final class EconomySavedData extends EconomySection implements CurrencyPr
 
     @Override public synchronized long getBalance(UUID player, Currency currency) {
         if (player == null) return 0L;
-        return getBalance(new PlayerAccountId(player), currency);
+        return getBalance(za.co.neroland.neroeconomy.trade.Accounts.of(player), currency);
     }
 
     /**
@@ -211,6 +211,16 @@ public final class EconomySavedData extends EconomySection implements CurrencyPr
         if (balance != null) return balance;
         if (!(id instanceof PlayerAccountId) || initialized.contains(id) || tombstoned(id)) return 0L;
         return Math.min(EconomyConfig.STARTING_BALANCE.get(), balanceOf(SystemAccountId.RESERVE));
+    }
+
+    /** What a company has in its account. */
+    public synchronized long balance(za.co.neroland.neroeconomy.api.CompanyAccountId account) {
+        return account == null ? 0L : balanceOf(account);
+    }
+
+    /** Drops the empty row a closed company leaves behind; an account that still holds credits is kept. */
+    public synchronized void dropCompany(za.co.neroland.neroeconomy.api.CompanyAccountId account) {
+        if (balanceOf(account) == 0L && balances.remove(account) != null) setDirty();
     }
 
     /** A system account's balance. */
@@ -248,19 +258,39 @@ public final class EconomySavedData extends EconomySection implements CurrencyPr
      * against {@code siblingDailyBudget}. False when the budget or the Reserve cannot cover it.
      */
     @Override public synchronized boolean deposit(UUID player, Currency currency, long amount) {
-        return player != null && creditsOnly(currency) && payFromReserve(BudgetKind.SIBLING,
+        return isPlayer(player) && creditsOnly(currency) && payFromReserve(BudgetKind.SIBLING,
                 new PlayerAccountId(player), amount, TransactionType.SIBLING_PAYOUT).ok();
     }
 
     /** A withdrawal with no reason of its own: paid to the Reserve as {@code SIBLING_CHARGE}. */
     @Override public synchronized boolean withdraw(UUID player, Currency currency, long amount) {
-        return player != null && creditsOnly(currency) && apply(LedgerPlan.of(new PlayerAccountId(player),
+        return isPlayer(player) && creditsOnly(currency) && apply(LedgerPlan.of(new PlayerAccountId(player),
                 SystemAccountId.RESERVE, amount, TransactionType.SIBLING_CHARGE)).ok();
     }
 
-    /** A payment from one player to another; unvested starting credits cannot be sent. */
+    /**
+     * A payment from a player to another player or to a company; unvested starting credits cannot be sent.
+     * Other mods come in here with bare ids. They may pay a company, but never spend its money.
+     */
     @Override public synchronized boolean transfer(UUID from, UUID to, Currency currency, long amount) {
-        return transfer(from, to, currency, amount, TransactionType.PLAYER_PAYMENT);
+        if (!isPlayer(from) || to == null || !creditsOnly(currency)) return false;
+        AccountId payee = za.co.neroland.neroeconomy.trade.Accounts.of(to);
+        PlayerAccountId payer = new PlayerAccountId(from);
+        if (!takesMoney(payee) || !transfer(payer, payee, currency, amount, TransactionType.PLAYER_PAYMENT)) return false;
+        EconomyStore store = owner();
+        if (store != null) store.shareMarket().sold(payee, payer, amount);
+        return true;
+    }
+
+    private static boolean isPlayer(UUID id) {
+        return id != null && !za.co.neroland.neroeconomy.api.CompanyAccountId.isCompany(id);
+    }
+
+    /** A company that has closed has no account any more: what was paid into it would be lost. */
+    public synchronized boolean takesMoney(AccountId payee) {
+        EconomyStore store = owner();
+        return !(payee instanceof za.co.neroland.neroeconomy.api.CompanyAccountId company)
+                || store != null && store.companies().get(company.id()) != null;
     }
 
     // --- mint and burn -----------------------------------------------------------------------
@@ -448,6 +478,9 @@ public final class EconomySavedData extends EconomySection implements CurrencyPr
         for (LedgerPlan.Leg leg : legs)
             if (leg.amount() > 0L && !leg.from().equals(leg.to()))
                 append(leg.type(), leg.amount(), leg.from(), leg.to(), now);
+        // A company's books follow its account, whatever moved the credits.
+        EconomyStore store = owner();
+        if (store != null) store.companies().onLedger(plan, now);
         setDirty();
         return LedgerResult.APPLIED;
     }
@@ -614,7 +647,7 @@ public final class EconomySavedData extends EconomySection implements CurrencyPr
         long circulation = 0L;
         long houses = 0L;
         for (Map.Entry<AccountId, Long> entry : balances.entrySet()) {
-            if (entry.getKey() instanceof PlayerAccountId) circulation = saturatingAdd(circulation, entry.getValue());
+            if (za.co.neroland.neroeconomy.trade.Accounts.trader(entry.getKey())) circulation = saturatingAdd(circulation, entry.getValue());
             else if (entry.getKey() instanceof SystemAccountId system && system.isHouse())
                 houses = saturatingAdd(houses, entry.getValue());
         }
@@ -937,6 +970,7 @@ public final class EconomySavedData extends EconomySection implements CurrencyPr
     private static AccountId canonical(AccountId account) {
         if (account == null) return null;
         if (account instanceof PlayerAccountId || account instanceof SystemAccountId
+                || account instanceof za.co.neroland.neroeconomy.api.CompanyAccountId
                 || account instanceof za.co.neroland.neroeconomy.api.ForeignAccountId) return account;
         // Another implementation is read as a player or system account only: another mod's account
         // must be a ForeignAccountId, which only its claimed caller moves (NeroFactions' own
@@ -1198,6 +1232,8 @@ public final class EconomySavedData extends EconomySection implements CurrencyPr
     private static AccountId parseAccount(String kind, String value) {
         if (kind == null || value == null) return null;
         if (SystemAccountId.KIND.equals(kind)) return SystemAccountId.parse(value);
+        if (za.co.neroland.neroeconomy.api.CompanyAccountId.KIND.equals(kind))
+            return za.co.neroland.neroeconomy.trade.Accounts.parse(kind + ':' + value);
         // Another mod's account is kept whether or not that mod is loaded now, so its credits are never lost.
         if (!"player".equals(kind)) return za.co.neroland.neroeconomy.api.ForeignAccountId.parse(kind, value);
         try { return new PlayerAccountId(UUID.fromString(value)); }

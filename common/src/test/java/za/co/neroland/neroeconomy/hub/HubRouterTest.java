@@ -93,7 +93,9 @@ class HubRouterTest {
         @Override public void jobRelease(RowRef row) { calls.add("jobRelease"); }
         @Override public void jobFulfil(RowRef row) { calls.add("jobFulfil"); }
         @Override public void jobCancel(RowRef row) { calls.add("jobCancel"); }
-        @Override public void jobPost(JobForm form, long payout) { calls.add("jobPost " + form.encode() + " " + payout); }
+        @Override public void jobPost(JobForm form, long payout, boolean staffOnly) {
+            calls.add("jobPost " + form.encode() + " " + payout + (staffOnly ? " staff" : ""));
+        }
         @Override public void auctionsView(HubAction.AuctionsView view) { calls.add("auctionsView " + view); }
         @Override public void auctionBid(RowRef row, long amount) { calls.add("auctionBid " + amount); }
         @Override public void auctionCancel(RowRef row) { calls.add("auctionCancel"); }
@@ -114,6 +116,40 @@ class HubRouterTest {
         @Override public void adminGrant(RowRef row, long amount) { calls.add("adminGrant " + amount); }
         @Override public void adminTake(RowRef row, long amount) { calls.add("adminTake " + amount); }
         @Override public void adminSet(RowRef row, long amount) { calls.add("adminSet " + amount); }
+        @Override public void companyView(HubAction.CompanyView view) { calls.add("companyView " + view); }
+        @Override public void companyPick(RowRef row) { calls.add("companyPick " + row.kind()); }
+        @Override public void companyAct(boolean forCompany) { calls.add("companyAct " + forCompany); }
+        @Override public void companyFound(UUID requestId, String name, int logo, long capital) {
+            calls.add("companyFound " + name + " " + logo + " " + capital);
+        }
+        @Override public void companyAccept(RowRef row, long capital) { calls.add("companyAccept " + row.kind() + " " + capital); }
+        @Override public void companyDecline(RowRef row) { calls.add("companyDecline " + row.kind()); }
+        @Override public void companyInvite(RowRef row, String name, boolean manager, boolean founder) {
+            calls.add("companyInvite " + (row == null ? name : row.kind()) + " " + manager + " " + founder);
+        }
+        @Override public void companyWithdraw(RowRef row) { calls.add("companyWithdraw " + row.kind()); }
+        @Override public void companyRole(RowRef row, boolean manager) { calls.add("companyRole " + row.kind() + " " + manager); }
+        @Override public void companyHandOver(RowRef row) { calls.add("companyHandOver " + row.kind()); }
+        @Override public void companyWage(RowRef row, long wage) { calls.add("companyWage " + row.kind() + " " + wage); }
+        @Override public void companyRemove(RowRef row) { calls.add("companyRemove " + row.kind()); }
+        @Override public void companyLimits(int items, long credits) { calls.add("companyLimits " + items + " " + credits); }
+        @Override public void companyRename(String name) { calls.add("companyRename " + name); }
+        @Override public void companyLogo(int logo) { calls.add("companyLogo " + logo); }
+        @Override public void companyPayIn(long credits) { calls.add("companyPayIn " + credits); }
+        @Override public void companyShare(long credits) { calls.add("companyShare " + credits); }
+        @Override public void companyCallVote(RowRef row) { calls.add("companyCallVote " + row.kind()); }
+        @Override public void companyVote(long vote, boolean yes) { calls.add("companyVote " + vote + " " + yes); }
+        @Override public void companyLeave() { calls.add("companyLeave"); }
+        @Override public void companyClose() { calls.add("companyClose"); }
+        @Override public void companyList(int shares, long price) { calls.add("companyList " + shares + " " + price); }
+        @Override public void companyIssueVote(int shares, long price) { calls.add("companyIssueVote " + shares + " " + price); }
+        @Override public void companyBuyBack(int shares, long price) { calls.add("companyBuyBack " + shares + " " + price); }
+        @Override public void companyOrderCancel(RowRef row) { calls.add("companyOrderCancel " + row.item()); }
+        @Override public void investSharePick(RowRef row) { calls.add("investSharePick " + row.kind()); }
+        @Override public void investShareBuy(int shares, long price) { calls.add("investShareBuy " + shares + " " + price); }
+        @Override public void investShareSell(int shares, long price) { calls.add("investShareSell " + shares + " " + price); }
+        @Override public void investShareCancel(RowRef row) { calls.add("investShareCancel " + row.item()); }
+        @Override public void investShareVote(long vote, boolean yes) { calls.add("investShareVote " + vote + " " + yes); }
     }
 
     private static HubRouter.Context on(HubTab tab) { return new HubRouter.Context(tab, ROWS, false, true, false); }
@@ -167,8 +203,8 @@ class HubRouterTest {
 
     @Test void everyActionIsCoveredByTheRoutingTest() {
         // A new action must get a line in eachActionReachesItsOwnCall, or in HubRouterF1bTest for the F1b tabs,
-        // or in HubRouterAdminTest for the Admin tab.
-        assertEquals(62, HubAction.values().length);
+        // in HubRouterAdminTest for the Admin tab, in HubCompanyTest for the Company tab, or in SharePagesTest for shares.
+        assertEquals(92, HubAction.values().length);
     }
 
     @Test void anIntentWithoutARequestIdOrActionIsRefused() {

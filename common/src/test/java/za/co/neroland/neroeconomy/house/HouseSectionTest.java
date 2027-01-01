@@ -1,5 +1,6 @@
 package za.co.neroland.neroeconomy.house;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.Test;
 
 import za.co.neroland.neroeconomy.api.AccountId;
 import za.co.neroland.neroeconomy.api.CommodityClass;
+import za.co.neroland.neroeconomy.api.CompanyAccountId;
 import za.co.neroland.neroeconomy.api.SystemAccountId;
 import za.co.neroland.neroeconomy.book.BookResult;
 import za.co.neroland.neroeconomy.book.BuyOrder;
@@ -145,6 +147,9 @@ class HouseSectionTest {
         long[] left = houses.section().remainingToday(buyer, HouseWorld.WHEAT, world().now());
         assertEquals(0L, left[0]);
         assertEquals(64L, left[1]);
+        // A company may trade nothing with the Houses, and is not told otherwise.
+        assertArrayEquals(new long[] {0L, 0L},
+                houses.section().remainingToday(CompanyAccountId.idFrom(new UUID(1L, 2L)), HouseWorld.WHEAT, world().now()));
         // A new economy-day: the cap starts again, and the resting order fills from the next quote.
         world().wall += TradeWorld.DAY;
         houses.step();

@@ -6,6 +6,7 @@
       "required": false
     },
     "neroeconomy:bank_terminal",
+    "neroeconomy:company_registry",
     "neroeconomy:exchange_terminal",
     "neroeconomy:market_board",
     "neroeconomy:merchant_stall",

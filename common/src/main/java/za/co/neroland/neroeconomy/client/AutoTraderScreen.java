@@ -42,7 +42,7 @@ import za.co.neroland.neroeconomy.rules.RuleStatus;
  *             item or tag id (134, 34, 114x14), what it names at (134, 51)
  *             price each (196, 62) | per day (196, 78) | budget or quantity (196, 94), 52x14 each
  *             Apply (134, 110, 36x14) | Pause (172, 110, 38x14) | Delete (212, 110, 36x14)
- *   128..149  confirm well: two lines at (11, 130) and (11, 140)
+ *   128..149  confirm well: two lines at (11, 130) and (11, 140), or the hand-over buttons
  *   153/171/189 inventory rows from x 47, 211 hotbar
  * </pre>
  */
@@ -77,6 +77,7 @@ public final class AutoTraderScreen extends TexturedContainerScreen<AutoTraderMe
     private Button applyButton;
     private Button pauseButton;
     private Button deleteButton;
+    private HandOverControls handOver;
     /** What the editor is set to. It starts as a sell rule for an item, and takes the server's rule once. */
     private boolean buy;
     private boolean tag;
@@ -124,6 +125,10 @@ public final class AutoTraderScreen extends TexturedContainerScreen<AutoTraderMe
                 ignored -> send(AutoTraderPayload.Action.DELETE))
                 .bounds(this.leftPos + 212, this.topPos + 110, 36, FIELD_H)
                 .tooltip(Tooltip.create(Component.translatable("gui.neroeconomy.auto_trader.delete.tooltip"))).build());
+        this.handOver = new HandOverControls(this.menu, this::addRenderableWidget,
+                new int[] { this.leftPos + 74, this.topPos + 2, 64, 13 },
+                new int[] { this.leftPos + PROGRESS_X, this.topPos + 131, 148, 16 },
+                new int[] { this.leftPos + 163, this.topPos + 131, 82, 16 }, this.handOver);
         labelToggles();
     }
 
@@ -225,8 +230,15 @@ public final class AutoTraderScreen extends TexturedContainerScreen<AutoTraderMe
             if (!this.stateSeen && arrived.hasRule()) showInEditor(arrived);
             this.stateSeen = true;
         }
-        boolean hasRule = this.state.hasRule();
-        boolean valid = ruleValid();
+        if (this.handOver != null) this.handOver.tick();
+        // Staff who may not set rules still see them.
+        boolean rules = this.menu.mayRule();
+        for (EditBox box : new EditBox[] { this.target, this.price, this.perDay, this.total })
+            if (box != null) box.setEditable(rules);
+        if (this.sideButton != null) this.sideButton.active = rules;
+        if (this.kindButton != null) this.kindButton.active = rules;
+        boolean hasRule = this.state.hasRule() && rules;
+        boolean valid = ruleValid() && rules;
         boolean armed = valid && ruleText().equals(this.armedFor);
         // Any change to what was typed takes the first press back.
         if (!armed) this.armedFor = "";
@@ -259,6 +271,7 @@ public final class AutoTraderScreen extends TexturedContainerScreen<AutoTraderMe
     public void removed() {
         super.removed();
         ClientAutoTrader.clear();
+        HandOverControls.closed();
     }
 
     // --- drawing -----------------------------------------------------------------------------
@@ -310,10 +323,19 @@ public final class AutoTraderScreen extends TexturedContainerScreen<AutoTraderMe
         label(g, trim(Component.translatable(this.buy ? "gui.neroeconomy.auto_trader.budget"
                 : "gui.neroeconomy.auto_trader.total"), FIELD_X - EDITOR_X - 3), EDITOR_X, 97, SUBTLE);
 
+        if (this.handOver != null && this.handOver.shown()) return;
         // The confirm step: once Apply has been pressed, exactly what the second press will escrow.
         boolean armed = ruleValid() && ruleText().equals(this.armedFor);
         String lines = armed ? (this.buy ? "gui.neroeconomy.auto_trader.confirm.buy" : "gui.neroeconomy.auto_trader.confirm.sell")
                 : "gui.neroeconomy.auto_trader.hint";
+        String company = this.handOver == null ? "" : this.handOver.company();
+        if (!armed && !company.isEmpty()) {
+            label(g, trim(Component.translatable("gui.neroeconomy.auto_trader.company.1", company), CONFIRM_W),
+                    PROGRESS_X, CONFIRM_Y, TITLE);
+            label(g, trim(Component.translatable("gui.neroeconomy.auto_trader.company.2"), CONFIRM_W),
+                    PROGRESS_X, CONFIRM_Y + LINE_H, SUBTLE);
+            return;
+        }
         label(g, trim(Component.translatable(lines + ".1", number(this.total), number(this.perDay)), CONFIRM_W),
                 PROGRESS_X, CONFIRM_Y, armed ? WARNING : SUBTLE);
         label(g, trim(Component.translatable(lines + ".2", number(this.total), number(this.perDay)), CONFIRM_W),

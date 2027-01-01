@@ -1,0 +1,25 @@
+{
+  "title": "quest.neroeconomy.traders_ledger.piece_of_the_pie.title",
+  "description": "quest.neroeconomy.traders_ledger.piece_of_the_pie.desc",
+  "icon": "minecraft:pumpkin_pie",
+  "prerequisites": [
+    "neroeconomy:traders_ledger/shareholder"
+  ],
+  "objectives": [
+    {
+      "type": "neroquests:gate_open",
+      "gate": "neroeconomy:company_shares"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "neroquests:xp",
+      "amount": 200
+    },
+    {
+      "type": "neroquests:currency",
+      "amount": 100
+    }
+  ],
+  "scope": "player"
+}

@@ -406,6 +406,43 @@ public final class EconomyConfig {
             "remoteModifiedGoodsValue", 500L, 1L, 1_000_000_000L, true,
             "Credits one unit of modified goods (renamed, enchanted, or holding contents such as a filled "
                     + "shulker box) counts as against remoteDailyGoodsLimit, or its item's reference price if higher.");
+    public static final ConfigValue<Boolean> COMPANIES_ENABLED = SCHEMA.bool(
+            "companiesEnabled", true, true,
+            "Whether players may found and run companies. Switched off, companies are paused: no wages, votes or "
+                    + "company actions, and nothing they have is lost.");
+    public static final ConfigValue<Long> COMPANY_FOUNDING_FEE = SCHEMA.longRange(
+            "companyFoundingFee", 1_000L, 0L, 1_000_000_000L, true,
+            "Credits a founder pays to register a company. The fee goes to the Reserve.");
+    public static final ConfigValue<Long> COMPANY_MIN_CAPITAL = SCHEMA.longRange(
+            "companyMinCapital", 2_000L, 1L, 1_000_000_000L, true,
+            "Least credits a founder must put into a new company's account.");
+    public static final ConfigValue<Integer> COMPANIES_PER_OWNER = SCHEMA.intRange(
+            "companiesPerOwner", 1, 1, 16, true, "Companies one player may own at a time.");
+    public static final ConfigValue<Integer> COMPANIES_PER_WORKER = SCHEMA.intRange(
+            "companiesPerWorker", 3, 1, 32, true, "Companies one player may work for at a time, their own included.");
+    public static final ConfigValue<Integer> COMPANY_MAX_STAFF = SCHEMA.intRange(
+            "companyMaxStaff", 16, 1, 64, true, "People one company may have, its owner included.");
+    public static final ConfigValue<Long> COMPANY_WAGE_CAP = SCHEMA.longRange(
+            "companyWageCap", 1_000L, 0L, 1_000_000_000L, true,
+            "Highest wage a company may promise one person for a day of work.");
+    public static final ConfigValue<String> COMPANY_BLOCKED_WORDS = SCHEMA.string(
+            "companyBlockedWords", "", true,
+            "Words a company name may not contain, as a comma-separated list. Capitals make no difference.");
+    public static final ConfigValue<Boolean> COMPANY_LISTING = SCHEMA.bool(
+            "companyListing", true, true,
+            "Whether companies may be listed and their shares traded between players. Switched off, listed companies "
+                    + "stay listed but nothing is bought, sold or voted on; open orders can still be cancelled.");
+    public static final ConfigValue<Integer> COMPANY_LISTING_DAYS = SCHEMA.intRange(
+            "companyListingDays", 14, 0, 365, true, "Days a company must exist before it may be listed.");
+    public static final ConfigValue<Long> COMPANY_LISTING_SALES = SCHEMA.longRange(
+            "companyListingSales", 10_000L, 0L, 1_000_000_000L, true,
+            "Credits a company must have sold for, to players who neither work for it nor hold its shares, before it may be listed.");
+    public static final ConfigValue<Integer> COMPANY_LISTING_CUSTOMERS = SCHEMA.intRange(
+            "companyListingCustomers", 5, 0, 100, true,
+            "Different players a company must have sold to before it may be listed.");
+    public static final ConfigValue<Integer> COMPANY_DAILY_PRICE_LIMIT = SCHEMA.intRange(
+            "companyDailyPriceLimit", 20, 1, 100, true,
+            "How far, in percent, the price of a company's shares may move in one day; always at least one credit.");
     public static final ConfigValue<Boolean> GIVE_HANDBOOK_ON_FIRST_JOIN = SCHEMA.bool(
             "giveHandbookOnFirstJoin", true, true,
             "Give each player one Trader's Handbook the first time they join (never in spectator mode, "

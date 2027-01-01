@@ -20,6 +20,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import za.co.neroland.neroeconomy.api.AccountId;
+import za.co.neroland.neroeconomy.api.CompanyAccountId;
 import za.co.neroland.neroeconomy.api.PlayerAccountId;
 import za.co.neroland.neroeconomy.api.SystemAccountId;
 import za.co.neroland.neroeconomy.book.BookSection;
@@ -296,11 +297,11 @@ public final class HouseSection extends EconomySection implements LotHolder, Hou
     /**
      * What {@code player} may still trade of {@code key} with the Houses today: {@code [buy, sell]}
      * units, the smaller of their own cap and what is left of the commodity's. {@code [0, 0]} for
-     * a commodity the Houses have no state for.
+     * a commodity the Houses have no state for, and for a company: they trade with players only.
      */
     public synchronized long[] remainingToday(UUID player, String key, long now) {
         State state = key == null ? null : states.get(key);
-        if (player == null || state == null) return new long[] {0L, 0L};
+        if (player == null || state == null || CompanyAccountId.isCompany(player)) return new long[] {0L, 0L};
         long today = EconomySavedData.economyDay(now);
         long[] mine = day == today ? row(player, key, false) : null;
         long sold = day == today ? state.sold : 0L;

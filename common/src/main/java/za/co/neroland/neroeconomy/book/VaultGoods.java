@@ -3,6 +3,7 @@ package za.co.neroland.neroeconomy.book;
 import java.util.List;
 
 import za.co.neroland.neroeconomy.api.AccountId;
+import za.co.neroland.neroeconomy.api.CompanyAccountId;
 import za.co.neroland.neroeconomy.economy.EconomyStore;
 import za.co.neroland.neroeconomy.goods.Lot;
 import za.co.neroland.neroeconomy.trade.TradeEnv;
@@ -32,7 +33,7 @@ public final class VaultGoods {
     public static GoodsReceiver receiver(EconomyStore store, TradeEnv env, AccountId account) {
         return new GoodsReceiver() {
             @Override public boolean canTake(Lot lot) {
-                return lot != null && store.vault().canAccept(account, List.of(lot), env.settings().vaultTradeCap(),
+                return lot != null && store.vault().canAccept(account, List.of(lot), env.settings().vaultTradeCap(account),
                         env.limit());
             }
             @Override public boolean give(Lot lot) {
@@ -45,9 +46,9 @@ public final class VaultGoods {
     /** A system delivery to a vault: always booked, whatever the cap. */
     public static void deliver(EconomyStore store, TradeEnv env, AccountId account, Lot lot) {
         if (lot == null) return;
-        var delivery = store.vault().deliver(account, List.of(lot), env.settings().vaultCap(),
-                env.settings().vaultHardBound(), env.limit());
+        var delivery = store.vault().deliver(account, List.of(lot), env.settings().vaultCap(account),
+                env.settings().vaultHardBound(account), env.limit());
         // Booked anyway; the owner is told the vault is past its cap, at most once per alert window.
-        if (delivery.overCap()) env.alerts().raise(account, za.co.neroland.neroeconomy.link.EconomyAlerts.Kind.VAULT_FULL);
+        if (delivery.overCap() && !(account instanceof CompanyAccountId)) env.alerts().raise(account, za.co.neroland.neroeconomy.link.EconomyAlerts.Kind.VAULT_FULL);
     }
 }

@@ -1,5 +1,7 @@
 package za.co.neroland.neroeconomy.hub;
 
+import za.co.neroland.neroeconomy.company.CompanyPermission;
+
 /**
  * Everything a hub intent can ask for. The constants are sent by ordinal, so they are only ever
  * appended. Each action says which tab it belongs to, whether it moves value (the tighter packet
@@ -147,7 +149,69 @@ public enum HubAction {
 
     // --- appended for the map listing: an owner's consent, not a value move ------------------
     /** List ({@code a} = 1) or unlist ({@code a} = 0) one of the viewer's Player Shops on other players' maps. */
-    SHOP_MAP_LISTING(HubTab.SHOP, false, Target.ROW, Request.HUB, false);
+    SHOP_MAP_LISTING(HubTab.SHOP, false, Target.ROW, Request.HUB, false),
+
+    // --- Company. What a player may do is asked again of the company itself by every call. ----
+    /** {@code a}: the {@link CompanyView} to show. */
+    COMPANY_VIEW(HubTab.COMPANY, false, Target.NONE, Request.NONE, false),
+    /** Shows the company of a row. */
+    COMPANY_PICK(HubTab.COMPANY, false, Target.ROW, Request.NONE, false),
+    /** {@code a} 1: the hub acts for the company on screen; 0: for the player. */
+    COMPANY_ACT(HubTab.COMPANY, false, Target.NONE, Request.HUB, false),
+    /** Founds a company at a Company Registry: {@code a} the starting money, {@code b} the logo, text the name. */
+    COMPANY_FOUND(HubTab.COMPANY, true, Target.NONE, Request.HUB, false),
+    /** Accepts the invitation of a row: {@code a} what an invited founder pays in, 0 for staff. */
+    COMPANY_ACCEPT(HubTab.COMPANY, true, Target.ROW, Request.HUB, false),
+    COMPANY_DECLINE(HubTab.COMPANY, false, Target.ROW, Request.HUB, false),
+    /** Invites a picked online player, or one named in the text: {@code a} the role, {@code b} 1 as a founder. */
+    COMPANY_INVITE(HubTab.COMPANY, false, Target.OPTIONAL_ROW, Request.HUB, false),
+    COMPANY_WITHDRAW(HubTab.COMPANY, false, Target.ROW, Request.HUB, false),
+    /** {@code a}: the role, 1 worker or 2 manager. */
+    COMPANY_ROLE(HubTab.COMPANY, false, Target.ROW, Request.HUB, false),
+    /** Invites a member of staff to take the company over. */
+    COMPANY_HAND_OVER(HubTab.COMPANY, false, Target.ROW, Request.HUB, false),
+    /** {@code a}: the wage a day, 0 for none. */
+    COMPANY_WAGE(HubTab.COMPANY, false, Target.ROW, Request.HUB, false),
+    COMPANY_REMOVE(HubTab.COMPANY, false, Target.ROW, Request.HUB, false),
+    /** {@code a}: items a day for workers, {@code b}: credits a day for managers. */
+    COMPANY_LIMITS(HubTab.COMPANY, false, Target.NONE, Request.HUB, false),
+    COMPANY_RENAME(HubTab.COMPANY, false, Target.NONE, Request.HUB, false),
+    COMPANY_LOGO(HubTab.COMPANY, false, Target.NONE, Request.HUB, false),
+    COMPANY_PAY_IN(HubTab.COMPANY, true, Target.NONE, Request.HUB, false),
+    COMPANY_SHARE(HubTab.COMPANY, true, Target.NONE, Request.HUB, false),
+    /** Calls a vote that makes the member of staff of a row the new owner. */
+    COMPANY_CALL_VOTE(HubTab.COMPANY, false, Target.ROW, Request.HUB, false),
+    /** {@code a}: 1 yes, 0 no; {@code b}: which vote, as the page named it. */
+    COMPANY_VOTE(HubTab.COMPANY, false, Target.NONE, Request.HUB, false),
+    COMPANY_LEAVE(HubTab.COMPANY, false, Target.NONE, Request.HUB, false),
+    COMPANY_CLOSE(HubTab.COMPANY, true, Target.NONE, Request.HUB, false),
+
+    // Companies on the stock market. {@code a} is a number of shares and {@code b} a price a share.
+    COMPANY_LIST(HubTab.COMPANY, true, Target.NONE, Request.HUB, false),
+    COMPANY_ISSUE_VOTE(HubTab.COMPANY, false, Target.NONE, Request.HUB, false),
+    COMPANY_BUY_BACK(HubTab.COMPANY, true, Target.NONE, Request.HUB, false),
+    COMPANY_ORDER_CANCEL(HubTab.COMPANY, true, Target.ROW, Request.HUB, false),
+    INVEST_SHARE_PICK(HubTab.INVEST, false, Target.ROW, Request.NONE, false),
+    INVEST_SHARE_BUY(HubTab.INVEST, true, Target.NONE, Request.HUB, false),
+    INVEST_SHARE_SELL(HubTab.INVEST, true, Target.NONE, Request.HUB, false),
+    INVEST_SHARE_CANCEL(HubTab.INVEST, true, Target.ROW, Request.HUB, false),
+    /** {@code a}: 1 for yes, 0 for no; {@code b}: which vote, as the page named it. */
+    INVEST_SHARE_VOTE(HubTab.INVEST, false, Target.NONE, Request.HUB, false);
+
+    /** What the Company tab shows. */
+    public enum CompanyView {
+        /** The viewer's companies and invitations. */
+        HOME, OVERVIEW, STAFF, INVITE, BOOKS, MANAGE,
+        /** The founding form; only at a Company Registry. */
+        FOUND,
+        /** Going to the stock market and, once there, the company's side of it. */
+        SHARES;
+
+        public static CompanyView byOrdinal(long ordinal) {
+            CompanyView[] all = values();
+            return ordinal >= 0L && ordinal < all.length ? all[(int) ordinal] : HOME;
+        }
+    }
 
     /** What the Admin tab shows. */
     public enum AdminView {
@@ -190,9 +254,16 @@ public enum HubAction {
         /** Pick a product, say how much, confirm. */
         PRODUCTS,
         /** What the viewer holds. */
-        PORTFOLIO;
+        PORTFOLIO,
+        /** The players' companies on the stock market. */
+        COMPANIES,
+        /** One of them: its best offers, the viewer's own orders and a running vote. */
+        COMPANY;
 
-        public static InvestView byOrdinal(long ordinal) { return ordinal == 1L ? PORTFOLIO : PRODUCTS; }
+        public static InvestView byOrdinal(long ordinal) {
+            InvestView[] all = values();
+            return ordinal >= 0L && ordinal < all.length ? all[(int) ordinal] : PRODUCTS;
+        }
     }
 
     /** What the Trade tab shows. */
@@ -243,6 +314,22 @@ public enum HubAction {
 
     /** Whether the action names a row of the last page sent. */
     public enum Target { NONE, ROW, OPTIONAL_ROW }
+
+    /**
+     * What a hub that acts for a company needs its player to be allowed before this action goes
+     * through; null for everything a player always does for themselves.
+     */
+    public CompanyPermission needs() {
+        return switch (this) {
+            case MARKET_BUY, MARKET_SELL, MARKET_BID, ORDER_CANCEL, RULE_PAUSE, RULE_DELETE, RULE_PAUSE_ALL, RULE_ADD,
+                    JOB_POST, JOB_CANCEL -> CompanyPermission.TRADE;
+            case VAULT_COLLECT -> CompanyPermission.TAKE_GOODS;
+            case VAULT_OPEN -> CompanyPermission.VIEW;
+            case SHOP_PRICE, SHOP_MAP_LISTING -> CompanyPermission.SHOP;
+            case SHOP_OPEN -> CompanyPermission.STOCK;
+            default -> null;
+        };
+    }
 
     /** Who records the request id. */
     public enum Request {

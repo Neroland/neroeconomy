@@ -62,7 +62,8 @@ final class HubVaultView extends HubTabView {
                 : "gui.neroeconomy.hub.vault.hint_elsewhere"), 8, 31, 240,
                 over() ? EconomyHubScreen.BAD : TexturedContainerScreen.SUBTLE);
         if (this.page.rows().isEmpty())
-            s.wrapped(g, Component.translatable("gui.neroeconomy.hub.vault.empty"), 10, 46, 236,
+            s.wrapped(g, Component.translatable(forCompany() ? "gui.neroeconomy.hub.vault.empty_company"
+                    : "gui.neroeconomy.hub.vault.empty"), 10, 46, 236,
                     TexturedContainerScreen.SUBTLE);
         for (int index = 0; index < this.page.rows().size() && index < this.visibleRows; index++) {
             HubPage.Row row = this.page.rows().get(index);
@@ -75,7 +76,11 @@ final class HubVaultView extends HubTabView {
             s.textRight(g, Component.translatable("gui.neroeconomy.hub.vault.count", row.num(0)), 246, y + 5,
                     TexturedContainerScreen.SUBTLE);
         }
-        drawPageText(g, 204, 208);
+        drawPageTextShort(g, 204, 208);
+        long left = header(HubPages.ACTOR_ITEMS);
+        if (forCompany() && left >= 0L)
+            s.text(g, Component.translatable("gui.neroeconomy.hub.vault.left_today", left), 8, 208, 190,
+                    left == 0L ? EconomyHubScreen.WARNING : TexturedContainerScreen.SUBTLE);
     }
 
     @Override

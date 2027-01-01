@@ -24,6 +24,9 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 import org.jetbrains.annotations.Nullable;
 
+import za.co.neroland.neroeconomy.company.CompanyPermission;
+import za.co.neroland.neroeconomy.company.CompanyResult;
+import za.co.neroland.neroeconomy.company.CompanyWork;
 import za.co.neroland.neroeconomy.economy.EconomyHealth;
 import za.co.neroland.neroeconomy.economy.EconomyStore;
 import za.co.neroland.neroeconomy.market.MarketListing;
@@ -33,6 +36,8 @@ import za.co.neroland.neroeconomy.market.PurchaseResult;
 import za.co.neroland.neroeconomy.menu.PlayerShopMenu;
 import za.co.neroland.neroeconomy.network.IntentGuard;
 import za.co.neroland.neroeconomy.registry.ModBlockEntities;
+import za.co.neroland.neroeconomy.shop.HandOver;
+import za.co.neroland.neroeconomy.shop.OwnerAccess;
 import za.co.neroland.neroeconomy.shop.ShopOwnershipState;
 import za.co.neroland.neroeconomy.vault.VaultStacks;
 
@@ -91,10 +96,28 @@ public final class PlayerShopBlockEntity extends BlockEntity implements WorldlyC
         return level instanceof ServerLevel serverLevel
                 ? ShopOwnershipState.get(serverLevel.getServer()).owner(serverLevel, worldPosition) : null;
     }
-    public boolean isOwner(UUID player) { UUID current = owner(); return current != null && current.equals(player); }
+    /** The player or company the shop belongs to, or null. Never shown or sent: a company is shown by its name. */
+    public UUID ownerId() { return owner(); }
+    /** Whether this player may do {@code what} here right now: as the owner, or by their role in the company that is. */
+    public boolean may(UUID player, CompanyPermission what) {
+        return level instanceof ServerLevel serverLevel
+                && OwnerAccess.may(EconomyStore.get(serverLevel.getServer()), CompanyWork.enabled(), owner(), player, what);
+    }
     public boolean hasOwner() { return owner() != null; }
-    /** Whether this player may stock and price the shop. Nobody manages a demo shop, its builder included. */
-    public boolean canManage(UUID player) { return !demo && isOwner(player); }
+    /** Whether this player may put goods in. Nobody stocks or manages a demo shop, its builder included. */
+    public boolean mayStock(UUID player) { return !demo && may(player, CompanyPermission.STOCK); }
+    /** Whether this player may price the shop, take goods out and hand it over. */
+    public boolean canManage(UUID player) { return !demo && may(player, CompanyPermission.SHOP); }
+
+    /** Hands the shop to a company, or back to {@code player}. The listing and its stock stay as they are. */
+    public CompanyResult handOver(UUID player, UUID to) {
+        if (demo || !(level instanceof ServerLevel serverLevel) || isRemoved()) return CompanyResult.FAILED;
+        syncOffer();
+        CompanyResult result = HandOver.shop(EconomyStore.get(serverLevel.getServer()), CompanyWork.enabled(), location(),
+                player, to);
+        if (result == CompanyResult.OK) setChanged();
+        return result;
+    }
     public boolean isDemo() { return demo; }
     /** Marks a gallery shop; set once, straight after placement and before any stock is added. */
     public void markDemo() { demo = true; super.setChanged(); }
@@ -163,9 +186,9 @@ public final class PlayerShopBlockEntity extends BlockEntity implements WorldlyC
         offer.setItem(OFFER_SLOT, stored);
     }
 
-    /** An owner opening the shop is an interaction: it restarts the listing's idle-expiry clock. */
+    /** An owner, or staff of the owning company, opening the shop is an interaction: it restarts the listing's idle-expiry clock. */
     private void touch(Player player) {
-        if (level == null || level.isClientSide() || !isOwner(player.getUUID())) return;
+        if (level == null || level.isClientSide() || !mayStock(player.getUUID())) return;
         MarketSavedData.get(level.getServer()).touchShop(listingId);
     }
 

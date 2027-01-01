@@ -127,6 +127,26 @@ Every key the mod reads is listed below, with its default, its bounds and its me
 | `practiceStartingCredits` | 10,000 | 0 to 1,000,000,000 | Play credits a practice portfolio starts with and is reset to. They are not credits: nothing converts between practice and the real economy. |
 | `exchangeActionsPerMinute` | 20 | 1 to 600 | Buys, sells and bond actions one account may make on the exchange per minute; practice is counted separately, at the same rate. |
 
+### Companies
+
+See [Player companies](Player-Companies.md) and [Company shares](Company-Shares.md).
+
+| Key | Default | Bounds | Meaning |
+| --- | ---: | --- | --- |
+| `companiesEnabled` | true | true or false | Let players found and run companies. Off, companies stand still: nothing is paid, counted or lost, and their shops and orders wait. |
+| `companyFoundingFee` | 1,000 | 0 to 1,000,000,000 | Credits founding a company costs. They go to the Reserve. |
+| `companyMinCapital` | 2,000 | 1 to 1,000,000,000 | Least credits the first founder puts into a new company, on top of the fee. |
+| `companiesPerOwner` | 1 | 1 to 16 | Companies one player may own. |
+| `companiesPerWorker` | 3 | 1 to 32 | Companies one player may work for, their own included. |
+| `companyMaxStaff` | 16 | 1 to 64 | People in one company, the owner included. |
+| `companyWageCap` | 1,000 | 0 to 1,000,000,000 | Highest daily wage. A company on the share market also pays one person no more than this a day, bounties included, and spends no more than this a day on goods without a market price. |
+| `companyBlockedWords` | "" | text | Words a company name may not contain, as a comma-separated list. |
+| `companyListing` | true | true or false | Let companies go on the share market. Off, there are no new listings, orders, trades or votes; open orders wait and can be cancelled. |
+| `companyListingDays` | 14 | 0 to 365 | Days a company has to be open before it can go on the share market. |
+| `companyListingSales` | 10,000 | 0 to 1,000,000,000 | Credits it has to have sold for, to players who neither work there nor hold its shares. |
+| `companyListingCustomers` | 5 | 0 to 100 | Different customers of that kind it has to have had. |
+| `companyDailyPriceLimit` | 20 | 1 to 100 | Percent a share can move in a day, up or down. |
+
 ### Companion app
 
 | Key | Default | Bounds | Meaning |
@@ -167,6 +187,7 @@ Every key the mod reads is listed below, with its default, its bounds and its me
 | `adminMutationsEnabled` | true | true or false | Allow the permission-level-3 grant/take/set commands, accepting a fresh start for a frozen economy, and the admin gallery. |
 | `giveHandbookOnFirstJoin` | true | true or false | Give each player one Trader's Handbook the first time they join (never in spectator mode, never twice); with a full inventory it goes to their vault. The book is craftable either way. |
 | `telemetryEnabled` | true | true or false | Send anonymous NeroEconomy-only crash reports (Sentry, EU servers). On by default; set false to opt out (client-local, takes effect on restart). No player data is sent. See PRIVACY.md. |
+
 Back up the world before changing economic policy on a live server.
 
 ## Blocking items from trade
@@ -199,6 +220,7 @@ commands, `export`, `erase` and the gallery need level 3. Everything that change
 | `/eco admin health` | Shows whether the economy store is healthy or frozen. `/eco admin health accept` accepts a fresh start for a frozen economy. |
 | `/eco admin market close` / `open` | Closes the market (player trading, the Houses and the exchange refuse; reads, collecting and refunds continue) or reopens it. |
 | `/eco admin sim` | Shows how far the simulation has got. `/eco admin sim step [n]` runs steps by hand. |
+| `/eco company list`, `rename <id> <name>`, `close <id>` | Lists, renames and closes player companies. On the console the list shows ids only. |
 | `/eco export <player\|uuid>`, `/eco erase <player\|uuid>` | Data export and erasure; see below. |
 
 The **Admin** tab of the Economy Hub (level 3) shows the same views and the counts of operator
@@ -224,7 +246,7 @@ NeroEconomy keeps **one** store in the overworld's `data` folder, `neroeconomy:e
 marker store (`neroeconomy:economy_marker`) that records that an economy exists. The store holds
 every section: the ledger, the market (shop listings, credit claims, request ids), obligations (jobs
 and auctions), shop owners, goods, the vault, the order book, offers, rules, direct-trade escrow,
-Auto-Trader owners, the exchange, the Merchant Houses, the admin counts, the gallery's sandbox, the
+Auto-Trader owners, player companies and their share market, the exchange, the Merchant Houses, the admin counts, the gallery's sandbox, the
 companion app's spend and the simulation. The whole economy is one saved-data file, so a save can
 never persist half an operation.
 

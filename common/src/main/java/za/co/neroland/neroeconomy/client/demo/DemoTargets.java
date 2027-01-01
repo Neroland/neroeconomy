@@ -81,6 +81,7 @@ public final class DemoTargets {
         public static final DemoTarget WEEK = area(8, 160, 240, 28);
         public static final DemoTarget CONFIRM = widget(8, 202, 120, 14);
         public static final DemoTarget CONFIRM_AREA = area(8, 189, 240, 28);
+        public static final DemoTarget PLAYERS = area(8, 36, 240, 142);
 
         private Invest() { }
     }
@@ -149,5 +150,22 @@ public final class DemoTargets {
         public static final DemoTarget OPEN = widget(150, 186, 98, 14);
 
         private Shop() { }
+    }
+
+    /** {@code HubCompanyView}. */
+    public static final class Company {
+        public static final DemoTarget ABOUT = area(8, 36, 240, 42);
+        public static final DemoTarget LIST = area(8, 82, 240, 96);
+        public static final DemoTarget FIGURES = area(8, 61, 240, 46);
+        public static final DemoTarget ACT = widget(8, 128, 126, 14);
+        public static final DemoTarget PAY_IN_AMOUNT = widget(8, 146, 72, 14);
+        public static final DemoTarget PAY_IN = widget(84, 146, 50, 14);
+        public static final DemoTarget PAY_IN_ROW = area(8, 145, 126, 16);
+        public static final DemoTarget STAFF = area(8, 38, 240, 120);
+        public static final DemoTarget WAGE = widget(8, 180, 62, 14);
+        public static final DemoTarget BOOKS = area(8, 38, 240, 136);
+        public static final DemoTarget SHARES = area(8, 38, 240, 44);
+
+        private Company() { }
     }
 }

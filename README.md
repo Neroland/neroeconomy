@@ -1,7 +1,7 @@
 # NeroEconomy
 
 NeroEconomy is a server-authoritative economy for the Neroland family of Minecraft mods.
-It requires Neroland Core 1.39.2 or newer (below 2.0). The Minecraft 1.20 line supports
+It requires Neroland Core 1.42.0 or newer (below 2.0). The Minecraft 1.20 line supports
 Fabric from 1.20 through 1.20.6, Forge from 1.20 through 1.20.4 and on 1.20.6, and
 NeoForge on 1.20.2 through 1.20.6. The NeoForge builds for Minecraft 1.20.3 and 1.20.5 use
 20.3.8-beta and 20.5.21-beta respectively. Use Java 17 through Minecraft 1.20.4 and Java 21 for
@@ -14,7 +14,7 @@ NeoForge on 1.20.2 through 1.20.6. The NeoForge builds for Minecraft 1.20.3 and 
   budgets, so credits are never created without limit. Starting balances are locked until a player
   has some play time.
 - **One Economy Hub screen** for the wallet, Vault, market, orders, investing, trading, jobs,
-  auctions, shops and (for operators) administration, with a tooltip on every control, a "Show me"
+  auctions, shops, companies and (for operators) administration, with a tooltip on every control, a "Show me"
   walkthrough per tab and an in-game Trader's Handbook.
 - **The Vault.** A private store of goods for every player, where purchases made while away,
   refunds and expired orders are delivered.
@@ -22,6 +22,10 @@ NeoForge on 1.20.2 through 1.20.6. The NeoForge builds for Minecraft 1.20.3 and 
   selling while their owner is offline; direct trade with a two-sided window; and offers that are
   escrowed until the recipient answers. A purchase never costs more than the price the buyer
   confirmed.
+- **Player companies.** A business run by several players, founded at a Company Registry: its own
+  balance, vault, shops and books, roles with daily limits, wages, shares and staff-only jobs.
+- **Company shares.** A company that does well can sell new shares to other players, who trade them with each other
+  at prices with daily limits and vote on its big decisions.
 - **Auto-trade.** Standing buy and sell rules that work while you are offline, and the Auto-Trader
   block that hoppers and ducts can feed.
 - **The exchange.** Twelve fictional companies, an index fund, Savings Bonds, dividends, splits and
@@ -90,9 +94,9 @@ later register modifiers. Other mods compile against the API as an optional `com
 Maven dependency (see [USING-NEROECONOMY.md](USING-NEROECONOMY.md)). Core Link exposes the player's own data, trading and exchange actions,
 live topics, and alerts with fixed text.
 
-NeroEconomy also ships a **NeroQuests quest pack**: the chapter "Trader's Ledger" (15 quests, three of
+NeroEconomy also ships a **NeroQuests quest pack**: the chapter "Trader's Ledger" (20 quests, three of
 them server-wide world-log entries) appears in the quest book when NeroQuests is installed and is inert
-data otherwise. NeroQuests is optional and neither mod depends on the other; the quests read the nine
+data otherwise. NeroQuests is optional and neither mod depends on the other; the quests read the sixteen
 per-player milestone gates and the threshold channels described on the wiki's
 [APIs and integrations](wiki/APIs-and-Integrations.md) page, and two of its rewards reach back through
 Core gate hooks (a one-off listing-fee waiver and the Handbook's Trader's Notes).

@@ -7,7 +7,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 import za.co.neroland.neroeconomy.api.AccountId;
-import za.co.neroland.neroeconomy.api.PlayerAccountId;
 import za.co.neroland.neroeconomy.economy.EconomyHealth;
 import za.co.neroland.neroeconomy.economy.EconomyStore;
 import za.co.neroland.neroeconomy.goods.GoodsSource;
@@ -39,7 +38,7 @@ public final class BookStacks {
      */
     public record HandSale(Placed placed, ItemStack offered) { }
 
-    private static AccountId account(UUID player) { return new PlayerAccountId(player); }
+    private static AccountId account(UUID player) { return za.co.neroland.neroeconomy.trade.Accounts.of(player); }
 
     // --- selling -----------------------------------------------------------------------------
 

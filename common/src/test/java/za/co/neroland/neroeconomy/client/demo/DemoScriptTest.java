@@ -42,10 +42,18 @@ class DemoScriptTest {
     private static final List<String> SERVERBOUND = List.of("NeroEconomyNetwork", "sendToServer", "Payload",
             "za/co/neroland/neroeconomy/network/", "za.co.neroland.neroeconomy.network", "net/minecraft/network/protocol",
             "net.minecraft.network.protocol", "sendCommand", "sendChat", "sendUnsignedCommand");
-    private static final Map<HubTab, String> VIEWS = Map.of(HubTab.WALLET, "HubWalletView",
-            HubTab.VAULT, "HubVaultView", HubTab.MARKET, "HubMarketView", HubTab.ORDERS, "HubOrdersView",
-            HubTab.INVEST, "HubInvestView", HubTab.TRADE, "HubTradeView", HubTab.JOBS, "HubJobsView",
-            HubTab.AUCTIONS, "HubAuctionsView", HubTab.SHOP, "HubShopView", HubTab.ADMIN, "HubAdminView");
+    private static final Map<HubTab, String> VIEWS = Map.ofEntries(
+            Map.entry(HubTab.WALLET, "HubWalletView"),
+            Map.entry(HubTab.VAULT, "HubVaultView"),
+            Map.entry(HubTab.MARKET, "HubMarketView"),
+            Map.entry(HubTab.ORDERS, "HubOrdersView"),
+            Map.entry(HubTab.INVEST, "HubInvestView"),
+            Map.entry(HubTab.TRADE, "HubTradeView"),
+            Map.entry(HubTab.JOBS, "HubJobsView"),
+            Map.entry(HubTab.AUCTIONS, "HubAuctionsView"),
+            Map.entry(HubTab.SHOP, "HubShopView"),
+            Map.entry(HubTab.ADMIN, "HubAdminView"),
+            Map.entry(HubTab.COMPANY, "HubCompanyView"));
 
     private static Path java;
     private static Path client;

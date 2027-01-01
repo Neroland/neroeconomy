@@ -12,7 +12,8 @@ import net.minecraft.world.level.block.Block;
 
 import za.co.neroland.neroeconomy.NeroEconomyCommon;
 import za.co.neroland.neroeconomy.api.AccountId;
-import za.co.neroland.neroeconomy.api.PlayerAccountId;
+import za.co.neroland.neroeconomy.api.CompanyAccountId;
+import za.co.neroland.neroeconomy.company.CompanyRules;
 import za.co.neroland.neroeconomy.config.EconomyConfig;
 import za.co.neroland.neroeconomy.economy.EconomyHealth;
 import za.co.neroland.neroeconomy.economy.EconomyStore;
@@ -58,7 +59,18 @@ public final class VaultStacks {
     /** The stack count past which a system delivery is still booked but an operator is warned. */
     public static int hardBound() { return cap() * HARD_BOUND_FACTOR; }
 
-    private static AccountId account(UUID player) { return new PlayerAccountId(player); }
+    /** The cap of one owner's vault: a company's is always {@link CompanyRules#VAULT_STACKS} stacks. */
+    public static int cap(UUID owner) { return CompanyAccountId.isCompany(owner) ? CompanyRules.VAULT_STACKS : cap(); }
+
+    /** {@link #tradeCap()} for one owner's vault. */
+    public static int tradeCap(UUID owner) {
+        return CompanyAccountId.isCompany(owner) ? CompanyRules.VAULT_STACKS : tradeCap();
+    }
+
+    /** {@link #hardBound()} for one owner's vault. */
+    public static int hardBound(UUID owner) { return cap(owner) * HARD_BOUND_FACTOR; }
+
+    private static AccountId account(UUID player) { return za.co.neroland.neroeconomy.trade.Accounts.of(player); }
 
     // --- reads -------------------------------------------------------------------------------
 
@@ -93,7 +105,7 @@ public final class VaultStacks {
             Lot lot = goods.peekLot(stack);
             if (lot != null) lots.add(lot);
         }
-        return store.vault().canAccept(account(player), lots, tradeCap(), goods.limits());
+        return store.vault().canAccept(account(player), lots, tradeCap(player), goods.limits());
     }
 
     /**
@@ -106,10 +118,10 @@ public final class VaultStacks {
         GoodsSection goods = store.goods();
         Lot lot = goods.lotOf(stack);
         if (lot == null) return;
-        Vault.Delivery delivery = store.vault().deliver(account(player), List.of(lot), cap(), hardBound(),
+        Vault.Delivery delivery = store.vault().deliver(account(player), List.of(lot), cap(player), hardBound(player),
                 goods.limits());
         if (delivery.overBound()) warnOverBound();
-        if (delivery.overCap()) {
+        if (delivery.overCap() && !CompanyAccountId.isCompany(player)) {
             try {
                 za.co.neroland.neroeconomy.link.EconomyAlerts.raise(NeroEconomyCommon.CURRENCY_PROVIDER.serverOrNull(),
                         player, za.co.neroland.neroeconomy.link.EconomyAlerts.Kind.VAULT_FULL,
@@ -142,18 +154,27 @@ public final class VaultStacks {
      * @return how many items were moved
      */
     public static int collect(EconomyStore store, ServerPlayer player) {
-        if (store == null || player == null || EconomyHealth.frozen()) return 0;
+        return player == null ? 0 : collect(store, player, player.getUUID(), Long.MAX_VALUE);
+    }
+
+    /**
+     * {@link #collect(EconomyStore, ServerPlayer)} out of {@code owner}'s vault, at most {@code most} items. The
+     * caller has asked whether the player may take from it.
+     */
+    public static int collect(EconomyStore store, ServerPlayer player, UUID owner, long most) {
+        if (store == null || player == null || owner == null || most <= 0L || EconomyHealth.frozen()) return 0;
         GoodsSection goods = store.goods();
         VaultSection vault = store.vault();
-        AccountId account = account(player.getUUID());
+        AccountId account = account(owner);
         int delivered = 0;
         // Oldest stack first. A stack taken whole leaves the list, so the ones after it move up by one.
         List<Lot> held = vault.stacks(account);
         int gone = 0;
-        for (int index = 0; index < held.size(); index++) {
+        for (int index = 0; index < held.size() && delivered < most; index++) {
             Lot lot = held.get(index);
             ItemStack stack = goods.stackOf(lot);
             if (stack.isEmpty()) continue;
+            if (stack.getCount() > most - delivered) stack.setCount((int) (most - delivered));
             int moved = give(player, stack);
             if (moved <= 0) continue;
             vault.withdrawAt(account, index - gone, moved);

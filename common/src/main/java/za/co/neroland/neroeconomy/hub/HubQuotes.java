@@ -25,10 +25,16 @@ public final class HubQuotes {
     public static final String UNKNOWN_ITEM = PREFIX + "refused.unknown_item";
     public static final String UNTRADEABLE = PREFIX + "refused.untradeable";
     public static final String NO_ROOM = PREFIX + "refused.no_room";
+    /** A company asked a Merchant House: those trade with players only. */
+    public static final String PLAYERS_ONLY = PREFIX + "refused.players_only";
+
+    /** A company's goods are sold from its vault, never from the hand of whoever acts for it. */
+    public static final String COMPANY_HAND = "gui.neroeconomy.hub.market.company_hand";
 
     /** Every key a quote can come back with, for the lang check. */
     public static final List<String> KEYS = List.of(BUY_INVENTORY, BUY_VAULT, SELL, BID, INVALID, TOO_LARGE,
-            OUT_OF_STOCK, OWN_LISTING, NOT_HOLDING, UNKNOWN_ITEM, UNTRADEABLE, NO_ROOM);
+            OUT_OF_STOCK, OWN_LISTING, NOT_HOLDING, UNKNOWN_ITEM, UNTRADEABLE, NO_ROOM, PLAYERS_ONLY,
+            COMPANY_HAND);
 
     /**
      * A quote.
@@ -98,6 +104,18 @@ public final class HubQuotes {
         } catch (ArithmeticException overflow) {
             return Quote.refused(TOO_LARGE);
         }
+    }
+
+    /**
+     * Selling what the player holds: an empty hand is "not holding", never "cannot be traded".
+     *
+     * @param company whether the player acts for a company
+     * @param held    how many the hand holds, 0 when it is empty
+     */
+    public static Quote sellHeld(boolean company, long quantity, long unit, long held, boolean tradeable, long listingFee,
+            double feePercent) {
+        if (company) return Quote.refused(COMPANY_HAND);
+        return sell(quantity, unit, held, held < 1L || tradeable, listingFee, feePercent);
     }
 
     /**

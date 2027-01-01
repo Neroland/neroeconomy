@@ -41,7 +41,7 @@ final class BookOperations {
     static long price(FuzzWorld world) { return 1L + world.random.nextInt(world.random.nextInt(4) == 0 ? 60 : 9); }
 
     /** A number for the digest: what was placed, what filled and for how much. */
-    private static long outcome(Placed placed) {
+    static long outcome(Placed placed) {
         if (!placed.ok()) return 0L;
         long value = 1L + placed.rested() * 31L + placed.listingFee();
         for (Fill fill : placed.fills()) {

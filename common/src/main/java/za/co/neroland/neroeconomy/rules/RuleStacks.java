@@ -5,7 +5,6 @@ import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 
 import za.co.neroland.neroeconomy.api.AccountId;
-import za.co.neroland.neroeconomy.api.PlayerAccountId;
 import za.co.neroland.neroeconomy.economy.EconomyHealth;
 import za.co.neroland.neroeconomy.economy.EconomyStore;
 import za.co.neroland.neroeconomy.trade.Trading;
@@ -19,7 +18,7 @@ import za.co.neroland.neroeconomy.trade.Trading;
 public final class RuleStacks {
     private RuleStacks() { }
 
-    private static AccountId account(UUID player) { return new PlayerAccountId(player); }
+    private static AccountId account(UUID player) { return za.co.neroland.neroeconomy.trade.Accounts.of(player); }
 
     /**
      * Creates a rule for {@code owner}. A buy rule's whole budget is escrowed here.

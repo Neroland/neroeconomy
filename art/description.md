@@ -9,6 +9,8 @@ Everyone gets a credit account, and one screen, the Economy Hub, holds the rest:
 ## Why you'll want it
 
 - 🏪 **Sell while you sleep.** Put a stack in a Player Shop and set your price. It keeps selling when you are offline, and the credits go straight to your balance.
+- 🏢 **Start a company with friends.** Found it at a Company Registry, hire staff, pay wages and split the profit. It has its own balance, vault, shops and books.
+- 💹 **Take your company public.** Once it sells well, offer shares to the whole server. Other players buy in, trade them with each other, get a part of the profit and vote on the big decisions.
 - 📈 **Play the stock market.** Invest in twelve fictional companies, an index fund or Savings Bonds. Not sure yet? Practice mode gives you play credits and costs nothing.
 - 🤝 **Trade without getting scammed.** Sneak and right-click a player with an empty hand to open a safe trade. If either side changes anything, both must confirm again.
 - 🛒 **A market that never closes.** Nine Merchant Houses trade alongside players, and prices keep moving even while the server is empty.
@@ -32,7 +34,7 @@ All optional. NeroEconomy is complete without them.
 
 - [NeroColonies](https://www.curseforge.com/minecraft/mc-mods/nerocolonies): your colony can build a Trading Post that sells its exports for you.
 - [NeroFactions](https://www.curseforge.com/minecraft/mc-mods/nerofactions): factions get treasuries, and members get better prices.
-- [NeroQuests](https://www.curseforge.com/minecraft/mc-mods/neroquests): the 15-quest Trader's Ledger chapter, daily contracts and quests that pay credits.
+- [NeroQuests](https://www.curseforge.com/minecraft/mc-mods/neroquests): the 20-quest Trader's Ledger chapter, daily contracts and quests that pay credits.
 - [NeroEvents](https://www.curseforge.com/minecraft/mc-mods/neroevents): sudden shortages and gluts move prices for a while. Buy low, sell high.
 - [NeroMaps](https://www.curseforge.com/minecraft/mc-mods/neromaps): see your own shops on your map.
 

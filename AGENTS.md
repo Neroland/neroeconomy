@@ -21,6 +21,13 @@ blueprints folder>`. Edit the Python, never the JSON. `colony/ColonyBlueprintsTe
 terminals go in it, never a Player Shop or an Auto-Trader. The sale is NeroColonies' own (same payee and budgets);
 no new block or item, nothing stored, and no Java or manifest dependency on NeroColonies.
 
+0.17.0 adds player companies (`company/`, see "Company rules"), the Company Registry block and the hub's Company tab. They can
+go on the stock market (`company/shares/`, see "Share market rules"), with votes on new shares and on closing.
+`company/CompanyBusinesses` answers Core's `economy.Businesses`, so other mods can pay a company; the link section `companies`
+(`link/CompanyLink`) shows the requester's own companies by logo and a handle that changes at every server start, never by
+name; five record milestones about companies go to the player they are about, never to a company; the quests are in the
+Trader's Ledger and the trophies in `neroland_trophies/` (`TrophyPackTest`). Core pin 1.42.0.
+
 0.16.0 finishes every block texture in the shared Neroland block style (see "Build layout and verification").
 
 0.15.0 adds the demo-world exhibit: `demo/NeroEconomyDemoModule` (Core's `DemoModule`, gated `>=26.3`), registered in
@@ -67,6 +74,47 @@ Forge (all but 1.20.5, which Forge has no release for), and NeoForge (1.20.2+): 
 - **Fixed text off-server.** Alerts and Link payloads carry catalogue sentences and base item names
   only: no player names, UUIDs, pseudonyms, locations or custom item names.
 - **Public API.** `za.co.neroland.neroeconomy.api` is source-compatible: add, never rename or remove.
+
+## Company rules
+
+- **A company is an account.** Its id is a `CompanyAccountId` (a marked UUID, never a player's), and its balance, vault,
+  orders, rules, jobs, shops and Auto-Traders stand in the ordinary sections under that id. Ask `CompanyAccountId.isCompany`
+  before treating an owner, seller or issuer as a player. Companies get no alerts, link events, map cards or milestones,
+  take no part in auctions, direct trade or the exchange, and Merchant Houses do not trade with them.
+- **One question for rights.** Every action for a company goes through `Company.may` with a `CompanyPermission`, and the
+  daily limits are counted on the server when the action runs. The hub acts through `HubActor`, shops and Auto-Traders
+  through `shop/OwnerAccess`. Never trust a role or limit the client sends.
+- **Wages come first.** Credits owed as wages cannot be spent, shared or withdrawn. Books count a wage only under
+  `COMPANY_WAGE`.
+- **Who did what is not stored.** No row names the person who acted for a company. Names of staff are resolved when a page
+  is built, are sent only to people of that company, and carry no UUID.
+- **A company name is free text.** Never log it or put it in an alert, a push, a link payload, telemetry or the console.
+- **Closing and erasure** go through `CompanySection` (`finish`, the eraser): owed wages, then shares, then the heir, and
+  nothing may be left behind under the company's id. A new kind of thing a company can own joins that path, the export and
+  `PRIVACY.md` in the same change.
+- `companiesEnabled=false` pauses companies. It never deletes, pays or closes anything.
+- `CompanyRole`, `CompanyPermission`, `Company.VoteKind` and the logo's symbol order are saved or sent: append only.
+
+## Share market rules
+
+- **Shares stay in `Company.shares`.** `company/shares/ShareMarket` moves them only through `CompanySection.moveShares` and
+  only together with the credits that pay for them, one ledger plan a fill. Credits behind buy orders are in escrow and in
+  `escrowObligations`; offered shares stay with their holder.
+- **Credits leave a listed company** only as wages, job pay, purchases, buy-backs and shared profit. Every new way to
+  buy for an account asks `ListedSpending.check` before anything moves and reports with `bought`, or `ordered` and
+  `returned` for an order; goods handed in for a job are a purchase too (`checkGoods`, `boughtGoods`). Every new way to pay a
+  player, founder or not, asks `payLeft` and reports with `paid`. This holds while listing is off, too.
+- **A buy-back costs at most what a share is worth** (`backMost`), when it is placed and at every fill, and never counts for
+  the price.
+- **Shareholders who are not staff** of a listed company see what everybody sees and their own rows: no balance, wages,
+  staff, limits or books.
+- **A vote is answered by its id** (`VoteView.id`), so that an answer never counts for another vote.
+- **Every new sale path** calls `ShareMarket.sold`, which counts it toward the listing bar.
+- **The owner does not hand over, close or issue alone.** For a listed company that is a vote (`callVote`, `callCloseVote`,
+  `callIssueVote`); only operators, the 90-day rule and the owner of a company with no shares left close without one.
+- **Nobody is named.** Screens get `ShareViews` only: prices, sums and the viewer's own orders, never who holds or trades.
+- `companyListing=false`, paused companies and a closed market stop listings, orders, fills and votes. Cancelling always
+  works, also with companies switched off, and nothing runs out while listing is off. Counts of the day are wiped in any case.
 
 ## Build layout and verification
 

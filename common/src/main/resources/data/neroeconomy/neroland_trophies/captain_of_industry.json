@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "icon": "neroeconomy:company_registry",
+  "tier": "nero",
+  "hidden": false,
+  "title": "trophy.neroeconomy.captain_of_industry.title",
+  "description": "trophy.neroeconomy.captain_of_industry.description",
+  "requires_mod": "neroeconomy",
+  "category": "neroeconomy",
+  "order": 200
+}

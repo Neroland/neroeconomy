@@ -1,11 +1,14 @@
 package za.co.neroland.neroeconomy.economy;
 
 import java.nio.file.Files;
+import java.util.Optional;
 import java.util.UUID;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.LevelResource;
+
+
 
 /**
  * Who may be named as the other side of a payment. {@code /eco pay}, {@code /eco balance} and the
@@ -37,6 +40,25 @@ public final class KnownAccounts {
         if (value == null) return null;
         try { return UUID.fromString(value.trim()); }
         catch (IllegalArgumentException notAnId) { return null; }
+    }
+
+    /**
+     * The name {@code id} plays under, as the server knows it right now: of a player who is online, or of one
+     * the server remembers. Empty when it knows none. Looked up for a screen each time, never stored by this mod.
+     */
+    public static String name(MinecraftServer server, UUID id) {
+        if (server == null || id == null) return "";
+        ServerPlayer online = server.getPlayerList().getPlayer(id);
+        return online != null ? online.getScoreboardName() : remembered(server, id).orElse("");
+    }
+
+    private static Optional<String> remembered(MinecraftServer server, UUID id) {
+        //? if >=1.21.9 {
+        return server.services().nameToIdCache().get(id).map(entry -> entry.name());
+        //?} else {
+        /*net.minecraft.server.players.GameProfileCache cache = server.getProfileCache();
+        return cache == null ? Optional.empty() : cache.get(id).map(profile -> profile.getName());
+        *///?}
     }
 
     private static boolean hasPlayerData(MinecraftServer server, UUID player) {

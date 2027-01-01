@@ -24,6 +24,8 @@ import net.minecraft.world.level.storage.SavedDataStorage;
 import za.co.neroland.nerolandcore.data.SavedDataCompat;
 import za.co.neroland.nerolandcore.data.SavedDataRecovery;
 import za.co.neroland.neroeconomy.NeroEconomyCommon;
+import za.co.neroland.neroeconomy.company.CompanySection;
+import za.co.neroland.neroeconomy.company.shares.ShareMarket;
 import za.co.neroland.neroeconomy.admin.AdminSection;
 import za.co.neroland.neroeconomy.api.AccountId;
 import za.co.neroland.neroeconomy.api.PlayerAccountId;
@@ -135,16 +137,18 @@ public final class EconomyStore extends SavedData {
 
     /**
      * The trading sections, added from the order book on; every one optional, so an older store loads
-     * them empty. Thirteen fields: room for three more sections before a third group is needed.
+     * them empty. Fifteen fields: room for one more section before a third group is needed.
      */
     private record Markets(Optional<BookSection> book, Optional<OffersSection> offers, Optional<RulesSection> rules,
             Optional<TradeEscrowSection> tradeEscrow, Optional<AutoTraderSection> autoTraders,
             Optional<ExchangeSection> exchange, Optional<HouseSection> houses, Optional<AdminSection> admin,
             Optional<GallerySandbox> gallery, Optional<RemoteSpendSection> remoteSpend,
-            Optional<SiblingSection> sibling, Optional<MilestoneSection> milestones, Optional<PerkSection> perks) {
+            Optional<SiblingSection> sibling, Optional<MilestoneSection> milestones, Optional<PerkSection> perks,
+            Optional<CompanySection> companies, Optional<ShareMarket> shareMarket) {
         static final Markets EMPTY = new Markets(Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
                 Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-                Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty());
+                Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty());
 
         static final MapCodec<Markets> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
                 // An older store loads the book empty and its Market Board rows, still in the market
@@ -172,14 +176,19 @@ public final class EconomyStore extends SavedData {
                 // Each player's economy milestones and the gates waiting to open: an older store loads with none.
                 MilestoneSection.CODEC.optionalFieldOf("milestones").forGetter(Markets::milestones),
                 // The perks quest hooks granted (a pending listing-fee waiver): an older store loads with none.
-                PerkSection.CODEC.optionalFieldOf("perks").forGetter(Markets::perks))
+                PerkSection.CODEC.optionalFieldOf("perks").forGetter(Markets::perks),
+                // Player companies: an older store loads with none.
+                CompanySection.CODEC.optionalFieldOf("companies").forGetter(Markets::companies),
+                // The listed companies and the orders for their shares: an older store loads with none.
+                ShareMarket.CODEC.optionalFieldOf("share_market").forGetter(Markets::shareMarket))
                 .apply(instance, Markets::new));
 
         static Markets of(EconomyStore store) {
             return new Markets(present(store.book), present(store.offers), present(store.rules),
                     present(store.tradeEscrow), present(store.autoTraders), present(store.exchange),
                     present(store.houses), present(store.admin), present(store.gallery), present(store.remoteSpend),
-                    present(store.sibling), present(store.milestones), present(store.perks));
+                    present(store.sibling), present(store.milestones), present(store.perks), present(store.companies),
+                    present(store.shareMarket));
         }
     }
 
@@ -218,6 +227,8 @@ public final class EconomyStore extends SavedData {
     private final SiblingSection sibling;
     private final MilestoneSection milestones;
     private final PerkSection perks;
+    private final CompanySection companies;
+    private final ShareMarket shareMarket;
 
     public EconomyStore() {
         this(Core.EMPTY, Markets.EMPTY, false);
@@ -250,6 +261,8 @@ public final class EconomyStore extends SavedData {
         this.sibling = adopt(trading.sibling().orElseGet(SiblingSection::new));
         this.milestones = adopt(trading.milestones().orElseGet(MilestoneSection::new));
         this.perks = adopt(trading.perks().orElseGet(PerkSection::new));
+        this.companies = adopt(trading.companies().orElseGet(CompanySection::new));
+        this.shareMarket = adopt(trading.shareMarket().orElseGet(ShareMarket::new));
         // A store written before the vault existed still holds item claims in its market section.
         adoptItemClaims(false);
         // And one written before the order book existed still holds its Market Board rows there.
@@ -303,6 +316,12 @@ public final class EconomyStore extends SavedData {
     /** The operators' section: the market freeze switch and the counts of operator actions. */
     public AdminSection admin() { return admin; }
 
+    /** The player companies. */
+    public CompanySection companies() { return companies; }
+
+    /** The stock market for player companies: listings, orders for shares and what listed companies may spend. */
+    public ShareMarket shareMarket() { return shareMarket; }
+
     /** The gallery's sandbox: sample rows and what the gallery placed, apart from the real economy. */
     public GallerySandbox gallery() { return gallery; }
 
@@ -351,7 +370,8 @@ public final class EconomyStore extends SavedData {
      */
     private List<EconomySection> sections() {
         return List.of(ledger, market, obligations, shopOwners, goods, vault, simulation, book, offers, rules,
-                tradeEscrow, autoTraders, exchange, houses, admin, gallery, remoteSpend, sibling, milestones, perks);
+                tradeEscrow, autoTraders, exchange, houses, admin, gallery, remoteSpend, sibling, milestones, perks,
+                companies, shareMarket);
     }
 
     /** The names of the sections that hold anything, for the health report. */
@@ -377,6 +397,8 @@ public final class EconomyStore extends SavedData {
         if (!sibling.isEmpty()) names.add("sibling");
         if (!milestones.isEmpty()) names.add("milestones");
         if (!perks.isEmpty()) names.add("perks");
+        if (!companies.isEmpty()) names.add("companies");
+        if (!shareMarket.isEmpty()) names.add("share_market");
         return names;
     }
 
@@ -424,12 +446,12 @@ public final class EconomyStore extends SavedData {
         for (MarketListing listing : rows.listings()) {
             Lot lot = goods.lotOf(listing.stock());
             // An id that is somehow taken keeps its goods all the same: they go to the seller's vault.
-            if (lot != null && !book.adoptSell(listing.listingId(), new PlayerAccountId(listing.seller()), lot,
+            if (lot != null && !book.adoptSell(listing.listingId(), za.co.neroland.neroeconomy.trade.Accounts.of(listing.seller()), lot,
                     listing.baseUnitPrice(), listing.expiresAt())) VaultStacks.deliver(this, listing.seller(), listing.stock());
         }
         for (MarketBuyOffer offer : rows.buyOffers()) {
             // Likewise the escrow of an offer that cannot be adopted: it becomes the buyer's claim.
-            if (!book.adoptBuy(offer.offerId(), new PlayerAccountId(offer.buyer()), offer.itemId().toString(),
+            if (!book.adoptBuy(offer.offerId(), za.co.neroland.neroeconomy.trade.Accounts.of(offer.buyer()), offer.itemId().toString(),
                     offer.remaining(), offer.unitPrice(), offer.escrow(), offer.expiresAt()))
                 market.addCreditClaim(offer.buyer(), offer.escrow(), TransactionType.ESCROW_REFUND);
         }

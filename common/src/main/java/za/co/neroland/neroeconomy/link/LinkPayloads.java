@@ -245,6 +245,7 @@ public final class LinkPayloads {
             case "investment" -> "Exchange purchase";
             case "redemption" -> "Exchange sale";
             case "earnings" -> "Exchange earnings";
+            case "wage" -> "Company wage";
             default -> "Transaction";
         };
     }
@@ -272,6 +273,16 @@ public final class LinkPayloads {
             // The exchange: what goes into a position, what comes back out of it, and what it earned.
             case SHARE_BUY, BOND_BUY -> "investment";
             case SHARE_SELL, BOND_REDEEM -> "redemption";
+            // Player companies.
+            case COMPANY_FEE -> "fee";
+            case COMPANY_CAPITAL -> "investment";
+            case COMPANY_WAGE -> "wage";
+            case COMPANY_PROFIT_SHARE -> "earnings";
+            // A player's shares in a player company: what they set aside for them, and what comes back.
+            case COMPANY_SHARE_ESCROW -> "investment";
+            case COMPANY_SHARE_REFUND -> "refund";
+            case COMPANY_SHARE_TRADE, COMPANY_SHARE_BUYBACK -> "redemption";
+            case COMPANY_SHARE_ISSUE -> "investment";
             case CAPITAL_GAIN, DIVIDEND, BOND_INTEREST -> "earnings";
             // Never part of a player's own history: they move between system accounts only.
             case RESERVE_MINT, MIGRATION, ERASURE_SWEEP, CAPITAL_LOSS, BOND_INTEREST_RESERVED,

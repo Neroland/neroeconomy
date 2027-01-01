@@ -25,6 +25,13 @@ public final class HubPages {
     public static final String ADMIN = "admin";
     public static final String AT_BANK = "at_bank";
     public static final String STALL = "stall";
+    /** The player's role in the company the hub acts for, 1 to 3; absent when it acts for the player. */
+    public static final String ACTOR = "actor";
+    public static final String ACTOR_LOGO = "actor_logo";
+    /** What the player may still take out of that company's vault today; -1 for no limit. */
+    public static final String ACTOR_ITEMS = "actor_items";
+    /** Header text: the name of the company the hub acts for. */
+    public static final String ACTOR_NAME = "actor_name";
     public static final String HOUSE = "house";
     public static final String BALANCE = "balance";
     public static final String LOCKED = "locked";
@@ -44,6 +51,8 @@ public final class HubPages {
     public static final String QUOTE_LISTING = "q_listing";
     public static final String QUOTE_NET = "q_net";
     public static final String QUOTE_VAULT = "q_vault";
+    /** 1 when the market tab is used for a company: Merchant Houses do not trade with it. */
+    public static final String FOR_COMPANY = "company";
     public static final String RULES = "rules";
     public static final String MAX_RULES = "max_rules";
     public static final String VALUE_TODAY = "value_today";
@@ -109,7 +118,21 @@ public final class HubPages {
             /** The account an operator looked up on the Admin tab ({@code id} is its UUID; never sent). */
             ADMIN_TARGET,
             /** A read-only line of an Admin tab table. */
-            ADMIN_LINE
+            ADMIN_LINE,
+            /** A company the viewer works for or holds shares of ({@code item} its id). */
+            COMPANY,
+            /** A company that invited the viewer ({@code item} its id). */
+            COMPANY_INVITE,
+            /** A player online who could be invited ({@code item} their UUID; never sent). */
+            COMPANY_ONLINE,
+            /** Somebody the company on screen has invited ({@code item} their UUID; never sent). */
+            COMPANY_INVITED,
+            /** Somebody on the staff of the company on screen ({@code item} their UUID; never sent). */
+            COMPANY_STAFF,
+            /** A player company on the stock market ({@code item} its id). */
+            SHARE_COMPANY,
+            /** An open order for shares, the viewer's own or their company's ({@code item} its number; never sent). */
+            SHARE_ORDER
         }
     }
 
@@ -233,7 +256,9 @@ public final class HubPages {
     public record MarketView(HubAction.MarketMode mode, List<MarketLine> lines, long total, List<VaultLine> vault,
             HubQuotes.Quote quote, HubAction quoteFor) { }
 
-    public static Built market(MarketView view, long requestedPage) {
+    public static Built market(MarketView view, long requestedPage) { return market(view, requestedPage, false); }
+
+    public static Built market(MarketView view, long requestedPage, boolean forCompany) {
         List<HubPage.Row> rows = new ArrayList<>();
         Map<UUID, RowRef> refs = new LinkedHashMap<>();
         int pages;
@@ -265,6 +290,7 @@ public final class HubPages {
         Map<String, Long> numbers = new LinkedHashMap<>();
         Map<String, String> keys = new LinkedHashMap<>();
         numbers.put(MODE, (long) view.mode().ordinal());
+        if (forCompany) numbers.put(FOR_COMPANY, 1L);
         putQuote(view.quote(), view.quoteFor(), numbers, keys);
         return new Built(new HubPage(0, 0, HubTab.MARKET, page, pages, rows, numbers, keys), refs);
     }

@@ -121,23 +121,23 @@ public final class EconomyEventBus<E> {
         SIBLING_PAID.queue(new EconomyEvents.SiblingPaid(player, modId, reason, amount, at));
     }
 
-    /** One player's side of a settled sale. A system account (a Merchant House) gets no event. */
+    /** One player's side of a settled sale. A system account (a Merchant House) and a player company get no event. */
     public static void sold(UUID seller, String item, long quantity, long unitPrice, EconomyEvents.Venue venue,
             long at) {
-        if (seller != null && item != null && quantity > 0L)
+        if (seller != null && !za.co.neroland.neroeconomy.api.CompanyAccountId.isCompany(seller) && item != null && quantity > 0L)
             SOLD.queue(new EconomyEvents.Sold(seller, item, quantity, unitPrice, venue, at));
     }
 
     /** One player's side of a settled purchase. */
     public static void bought(UUID buyer, String item, long quantity, long unitPrice, EconomyEvents.Venue venue,
             long at) {
-        if (buyer != null && item != null && quantity > 0L)
+        if (buyer != null && !za.co.neroland.neroeconomy.api.CompanyAccountId.isCompany(buyer) && item != null && quantity > 0L)
             BOUGHT.queue(new EconomyEvents.Bought(buyer, item, quantity, unitPrice, venue, at));
     }
 
     /** A resting order of a player filled. */
     public static void filled(UUID owner, String item, long quantity, long unitPrice, boolean buyOrder, long at) {
-        if (owner != null && item != null && quantity > 0L)
+        if (owner != null && !za.co.neroland.neroeconomy.api.CompanyAccountId.isCompany(owner) && item != null && quantity > 0L)
             FILLED.queue(new EconomyEvents.Filled(owner, item, quantity, unitPrice, buyOrder, at));
     }
 

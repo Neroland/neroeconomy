@@ -1,15 +1,21 @@
 package za.co.neroland.neroeconomy.client.demo;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import za.co.neroland.neroeconomy.hub.AuctionsPages;
+import za.co.neroland.neroeconomy.company.shares.ShareViews;
+import za.co.neroland.neroeconomy.hub.CompanyPages;
 import za.co.neroland.neroeconomy.hub.HubAction;
 import za.co.neroland.neroeconomy.hub.HubPage;
 import za.co.neroland.neroeconomy.hub.HubPages;
 import za.co.neroland.neroeconomy.hub.HubQuotes;
 import za.co.neroland.neroeconomy.hub.InvestPages;
 import za.co.neroland.neroeconomy.hub.JobsPages;
+import za.co.neroland.neroeconomy.hub.SharePages;
 import za.co.neroland.neroeconomy.hub.ShopPages;
 import za.co.neroland.neroeconomy.hub.TradePages;
 
@@ -141,12 +147,21 @@ public final class DemoPages {
                 0L).page();
     }
 
-    /** 0: the list; 1: company A picked; 2: a quote for 100 credits of it; 3: practice mode. */
+    /** 0: the list; 1: company A picked; 2: a quote for 100 credits of it; 3: practice mode; 4: the players' companies. */
     static List<HubPage> invest() {
         InvestPages.Quote quote = new InvestPages.Quote(HubAction.INVEST_QUOTE, true, "", 100L, 9L, 1_100L, 99L, 1L,
                 100L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, false);
         return List.of(invest(false, false, null), invest(false, true, null), invest(false, true, quote),
-                invest(true, false, null));
+                invest(true, false, null), players());
+    }
+
+    /** Two made-up companies on the share market; the viewer holds shares of the second one. */
+    private static HubPage players() {
+        InvestPages.Players companies = new InvestPages.Players(true, List.of(
+                new InvestPages.CompanyLine(id(81), COMPANY_A, 0x070409, 24L, 36_000L, 0, false),
+                new InvestPages.CompanyLine(id(71), COMPANY_B, 0x0B0408, 30L, 36_000L, 600, false)), null);
+        return InvestPages.build(new InvestPages.InvestView(false, HubAction.InvestView.COMPANIES, true, products(), bonds(),
+                List.of(), List.of(), null, 0L, false, null, null, null, null, companies), 0L).page();
     }
 
     // --- trade -------------------------------------------------------------------------------
@@ -177,11 +192,11 @@ public final class DemoPages {
     private static HubPages.Built jobsBuilt(HubAction.JobsView view, boolean claimed) {
         List<JobsPages.JobLine> jobs = List.of(
                 new JobsPages.JobLine(id(41), JOB_TYPE + "contract", "minecraft:wheat", "minecraft:wheat", true, "",
-                        JOB_STATE + (claimed ? "claimed" : "open"), 64L, 200L, 2L * DAY, false, claimed, "", 0L, 0L, 0L),
+                        JOB_STATE + (claimed ? "claimed" : "open"), 64L, 200L, 2L * DAY, false, claimed, false, "", 0L, 0L, 0L),
                 new JobsPages.JobLine(id(42), JOB_TYPE + "contract", "minecraft:iron_ingot", "minecraft:iron_ingot", true,
-                        "", JOB_STATE + "open", 32L, 400L, DAY, false, false, "", 0L, 0L, 0L),
+                        "", JOB_STATE + "open", 32L, 400L, DAY, false, false, false, "", 0L, 0L, 0L),
                 new JobsPages.JobLine(id(43), JOB_TYPE + "contract", "minecraft:bread", "minecraft:bread", true, "",
-                        JOB_STATE + "open", 20L, 90L, 5L * HOUR, false, false, "", 0L, 0L, 0L));
+                        JOB_STATE + "open", 20L, 90L, 5L * HOUR, false, false, false, "", 0L, 0L, 0L));
         return JobsPages.build(new JobsPages.JobsView(view, view == HubAction.JobsView.POST ? List.of() : jobs, 1, 5,
                 48, false, "minecraft:overworld", 100L, 64L, -200L), 0L);
     }
@@ -208,6 +223,64 @@ public final class DemoPages {
     /** 0: every auction; 1: the "Create" form. */
     static List<HubPage> auctions() {
         return List.of(auctions(HubAction.AuctionsView.ALL), auctions(HubAction.AuctionsView.CREATE));
+    }
+
+    // --- company -----------------------------------------------------------------------------
+
+    private static HubPage company(HubAction.CompanyView view) {
+        boolean home = view == HubAction.CompanyView.HOME;
+        Map<String, Long> facts = new LinkedHashMap<>();
+        facts.put(CompanyPages.ENABLED, 1L);
+        facts.put(CompanyPages.COMPANIES, 1L);
+        facts.put(CompanyPages.MIN_CAPITAL, 2_000L);
+        facts.put(CompanyPages.ROLE, 3L);
+        if (!home) {
+            facts.put(CompanyPages.LOGO, 0x0B0408L);
+            facts.put(CompanyPages.BALANCE, 8_400L);
+            facts.put(CompanyPages.FREE, 8_400L);
+            facts.put(CompanyPages.STAFF, 3L);
+            facts.put(CompanyPages.MAX_STAFF, 20L);
+            facts.put(CompanyPages.MY_WAGE, 200L);
+            facts.put(CompanyPages.MY_SHARES, 600L);
+            facts.put(CompanyPages.ITEMS_LEFT, -1L);
+            facts.put(CompanyPages.CREDITS_LEFT, -1L);
+            facts.put(CompanyPages.WAGE_CAP, 1_000L);
+        }
+        if (view == HubAction.CompanyView.SHARES) {
+            SharePages.putFacts(facts, new ShareViews.Facts(0L, 30L, 30L, 24L, 36L, 36_000L, 1_200, 80L, 45L, 60L, 30L),
+                    false);
+            facts.put(SharePages.HELD, 600L);
+        }
+        List<CompanyPages.Day> days = new ArrayList<>();
+        if (view == HubAction.CompanyView.BOOKS) {
+            long income = 0L;
+            long costs = 0L;
+            for (int day = 0; day < 30; day++) {
+                CompanyPages.Day next = new CompanyPages.Day(day, 600L + day * 37L % 410L, 350L, 40L + day * 53L % 170L, 0L);
+                days.add(next);
+                income += next.income();
+                costs += next.costs();
+            }
+            facts.put(CompanyPages.INCOME, income);
+            facts.put(CompanyPages.WAGES, 30L * 350L);
+            facts.put(CompanyPages.COSTS, costs);
+            facts.put(CompanyPages.SHARED, 0L);
+        }
+        return CompanyPages.build(new CompanyPages.CompanyView(view, home ? null : id(71), home ? "" : COMPANY_B, "", facts,
+                home ? List.of(new CompanyPages.CompanyLine(id(71), COMPANY_B, 0x0B0408, 3, 3, false)) : List.of(),
+                home ? List.of(new CompanyPages.InviteLine(id(72), COMPANY_A, 0x070409, 1, false, 5L * DAY)) : List.of(),
+                view == HubAction.CompanyView.STAFF ? List.of(
+                        new CompanyPages.Person(id(73), NAME_A, 3, 200L, 600, 0L, true, true, true, 0L),
+                        new CompanyPages.Person(id(74), NAME_B, 2, 120L, 400, 0L, true, false, true, 0L),
+                        new CompanyPages.Person(id(75), NAME_C, 1, 80L, 0, 0L, false, false, false, 0L)) : List.of(),
+                List.of(), days), 0L).page();
+    }
+
+    /** 0: a company and an invitation; 1: its overview; 2: its staff; 3: its books; 4: its shares. */
+    static List<HubPage> company() {
+        return List.of(company(HubAction.CompanyView.HOME), company(HubAction.CompanyView.OVERVIEW),
+                company(HubAction.CompanyView.STAFF), company(HubAction.CompanyView.BOOKS),
+                company(HubAction.CompanyView.SHARES));
     }
 
     // --- shop --------------------------------------------------------------------------------

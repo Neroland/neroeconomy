@@ -60,7 +60,7 @@ final class HubAdminView extends HubTabView {
         this.listX = 8;
         this.listW = 240;
         switch (view()) {
-            case SUPPLY -> { this.listY = 118; this.rowH = 10; this.visibleRows = AdminPages.TABLE_ROWS; }
+            case SUPPLY -> { this.listY = 126; this.rowH = 9; this.visibleRows = AdminPages.TABLE_ROWS; }
             case SIM -> { this.listY = 142; this.rowH = 9; this.visibleRows = AdminPages.TABLE_ROWS; }
             case COMMODITIES, STOCKS, HOUSES -> { this.listY = 58; this.rowH = 16; this.visibleRows = AdminPages.TABLE_ROWS; }
             case CHECK -> { this.listY = 124; this.rowH = 9; this.visibleRows = AdminPages.TABLE_ROWS; }
@@ -489,7 +489,7 @@ final class HubAdminView extends HubTabView {
         HubPage.Row row = rowAt(x, y);
         return switch (view()) {
             case SUPPLY -> row != null ? Component.translatable("gui.neroeconomy.hub.admin.supply.reason.tooltip")
-                    : y >= 58 && y < 118 ? Component.translatable("gui.neroeconomy.hub.admin.supply.tooltip") : null;
+                    : y >= 58 && y < 126 ? Component.translatable("gui.neroeconomy.hub.admin.supply.tooltip") : null;
             case SIM -> row != null ? Component.translatable("gui.neroeconomy.hub.admin.sim.action.tooltip")
                     : y >= 58 && y < 108 ? Component.translatable("gui.neroeconomy.hub.admin.sim.tooltip") : null;
             case COMMODITIES -> row != null ? Component.translatable("gui.neroeconomy.hub.admin.commodities.row.tooltip") : null;

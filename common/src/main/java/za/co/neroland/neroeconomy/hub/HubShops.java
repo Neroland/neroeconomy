@@ -36,8 +36,11 @@ final class HubShops {
 
     private final ServerPlayer player;
 
-    HubShops(ServerPlayer player) {
+    private final HubActor actor;
+
+    HubShops(ServerPlayer player, HubActor actor) {
         this.player = player;
+        this.actor = actor;
     }
 
     private MinecraftServer server() { return player.level().getServer(); }
@@ -62,16 +65,16 @@ final class HubShops {
     private List<ShopPages.ShopLine> lines() {
         long now = NeroEconomyCommon.CURRENCY_PROVIDER.now();
         Map<String, MarketListing> listings = new HashMap<>();
-        for (MarketListing listing : MarketSavedData.get(server()).listingsOf(self()))
+        for (MarketListing listing : MarketSavedData.get(server()).listingsOf(actor.id()))
             if (listing.source() == ListingSource.PLAYER_SHOP && !listing.demo()) listings.put(listing.location(), listing);
         List<ShopPages.ShopLine> out = new ArrayList<>();
-        for (String location : ShopOwnershipState.get(server()).locationsOf(self())) {
+        for (String location : ShopOwnershipState.get(server()).locationsOf(actor.id())) {
             ShopSweep.Location at = ShopSweep.parse(location);
             if (at == null) continue;
             BlockPos pos = BlockPos.of(at.packedPosition());
             MarketListing listing = listings.get(location);
             PlayerShopBlockEntity shop = loaded(location);
-            boolean inReach = shop != null && shop.canManage(self()) && IntentGuard.anchored(player, shop);
+            boolean inReach = shop != null && shop.mayStock(self()) && IntentGuard.anchored(player, shop);
             long price = listing != null ? listing.baseUnitPrice() : shop != null ? shop.price() : 0L;
             long idle = listing == null || listing.lastActivityAt() <= 0L ? 0L
                     : Math.max(0L, now - listing.lastActivityAt()) / DAY_MILLIS;
@@ -109,7 +112,7 @@ final class HubShops {
      * decides, so it works while the shop's chunk is unloaded and never for someone else's shop.
      */
     void mapListing(HubPages.RowRef row, boolean listed) {
-        if (!ShopOwnershipState.get(server()).setListedOnMaps(row.item(), self(), listed)) {
+        if (!ShopOwnershipState.get(server()).setListedOnMaps(row.item(), actor.id(), listed)) {
             say("gui.neroeconomy.hub.shop.not_yours");
             return;
         }
@@ -119,7 +122,7 @@ final class HubShops {
     /** Opens the shop's own window, for a shop of the viewer's within reach. */
     void open(HubPages.RowRef row) {
         PlayerShopBlockEntity shop = loaded(row.item());
-        if (shop == null || !shop.canManage(self()) || !IntentGuard.anchored(player, shop)) {
+        if (shop == null || !shop.mayStock(self()) || !IntentGuard.anchored(player, shop)) {
             say("gui.neroeconomy.hub.shop.not_in_reach");
             return;
         }

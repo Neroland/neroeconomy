@@ -78,14 +78,14 @@ public final class TraderRules {
             AccountId owner, String binding) {
         if (store == null || binding == null || !binding.startsWith(BINDING_PREFIX)) return null;
         String location = binding.substring(BINDING_PREFIX.length());
-        UUID player = Accounts.player(owner);
+        UUID trader = Accounts.id(owner);
         // Somebody else's Auto-Trader, or none recorded there: this binding names nothing of theirs.
-        if (player == null || !player.equals(store.autoTraders().owner(location))) return null;
+        if (trader == null || !trader.equals(store.autoTraders().owner(location))) return null;
         TradeRule rule = store.rules().boundTo(owner, binding);
         Consumer<Lot> vault = lot -> VaultGoods.deliver(store, env, owner, lot);
         TraderInventory.Slots slots = blocks.at(location);
         boolean sells = rule != null && !rule.buys();
-        return new TraderInventory(slots == null ? UNLOADED : slots, sells, vault, !sells || maySupply.test(player));
+        return new TraderInventory(slots == null ? UNLOADED : slots, sells, vault, !sells || maySupply.test(trader));
     }
 
     /**

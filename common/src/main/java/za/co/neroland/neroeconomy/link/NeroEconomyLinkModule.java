@@ -80,10 +80,11 @@ public final class NeroEconomyLinkModule implements LinkSnapshotProvider, LinkAc
     static final String OFFERS = "offers";
     static final String JOBS = "jobs";
     static final String AUCTIONS = "auctions";
+    static final String COMPANIES = "companies";
     /** The live topics besides {@code balance}. */
     static final String ALERTS = "alerts";
     static final List<String> SECTIONS = List.of(BALANCE, TRANSACTIONS, MARKET, SUMMARY, ORDERS, VAULT, STOCKS,
-            PORTFOLIO, OFFERS, JOBS, AUCTIONS);
+            PORTFOLIO, OFFERS, JOBS, AUCTIONS, COMPANIES);
     static final List<String> ACTIONS = LinkActions.ALL;
     static final List<String> TOPICS = List.of(BALANCE, ORDERS, OFFERS, PORTFOLIO, ALERTS);
     private static final List<String> JOB_VIEWS = List.of("open", "contracts", "deliveries", "bounties", "mine");
@@ -191,6 +192,7 @@ public final class NeroEconomyLinkModule implements LinkSnapshotProvider, LinkAc
             case PORTFOLIO -> LinkViews.portfolio(LinkReads.portfolio(server, player));
             case OFFERS -> LinkViews.offers(LinkReads.offers(server, player));
             case JOBS -> LinkViews.jobs(LinkReads.jobs(server, player, view));
+            case COMPANIES -> CompanyLink.json(CompanyLink.read(server, player));
             default -> LinkViews.auctions(LinkReads.auctions(server, player,
                     server.getPlayerList().getPlayer(player), view));
         };
@@ -231,6 +233,7 @@ public final class NeroEconomyLinkModule implements LinkSnapshotProvider, LinkAc
                     EconomyConfig.MAX_OFFERS_PER_PLAYER.get(), asOf));
             case JOBS -> LinkViews.jobs(new LinkViews.Jobs(view, List.of(), 0, EconomyConfig.MAX_JOBS_PER_PLAYER.get(),
                     asOf));
+            case COMPANIES -> CompanyLink.json(CompanyLink.none(asOf));
             case AUCTIONS -> LinkViews.auctions(new LinkViews.Auctions(view, List.of(), asOf));
             default -> {
                 // The balance and the summary: the balance is the real one, everything else empty.

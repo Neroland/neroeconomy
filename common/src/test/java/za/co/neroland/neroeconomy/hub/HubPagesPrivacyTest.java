@@ -53,7 +53,8 @@ class HubPagesPrivacyTest {
                         "house.neroeconomy.smiths", 9L, 500L, 8L, 10L, 30L, 40L, false, false));
         HubQuotes.Quote quote = HubQuotes.buy(4L, 4L, 64L, false, 3L, 5.0, true, true);
         built.add(HubPages.market(new HubPages.MarketView(HubAction.MarketMode.BROWSE, lines, 3L, vault, quote,
-                HubAction.MARKET_QUOTE), 0));
+                HubAction.MARKET_QUOTE), 0, true));
+        assertEquals(1L, built.get(built.size() - 1).page().number(HubPages.FOR_COMPANY, 0L));
         built.add(HubPages.market(new HubPages.MarketView(HubAction.MarketMode.VAULT, List.of(), 0L, vault, null, null), 0));
 
         List<HubPages.OrderLine> orders = List.of(
@@ -77,6 +78,8 @@ class HubPagesPrivacyTest {
     @Test void everyTabIsCoveredByThisTest() {
         java.util.Set<HubTab> covered = java.util.EnumSet.noneOf(HubTab.class);
         for (HubPages.Built built : everyTab()) covered.add(built.page().tab());
+        // The Company tab is the one that shows names, to a company's own people: HubCompanyTest reads its pages.
+        covered.add(HubTab.COMPANY);
         for (HubTab tab : HubTab.values())
             if (tab.built()) assertTrue(covered.contains(tab), tab + " has no page in the privacy test");
     }
@@ -88,7 +91,7 @@ class HubPagesPrivacyTest {
         for (Class<?> type : List.of(InvestPages.InvestView.class, InvestPages.ProductLine.class,
                 InvestPages.BondTermLine.class, InvestPages.HoldingLine.class, InvestPages.BondLine.class,
                 InvestPages.Totals.class, InvestPages.Picked.class, InvestPages.Chart.class, InvestPages.Quote.class,
-                InvestPages.Outlook.class, TradePages.TradeView.class, TradePages.OfferLine.class,
+                InvestPages.Outlook.class, SharePages.OrderLine.class, TradePages.TradeView.class, TradePages.OfferLine.class,
                 JobsPages.JobsView.class, JobsPages.JobLine.class, AuctionsPages.AuctionsView.class,
                 AuctionsPages.AuctionLine.class, ShopPages.ShopView.class, ShopPages.ShopLine.class,
                 DataPages.DataLine.class)) {

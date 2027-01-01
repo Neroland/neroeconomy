@@ -23,7 +23,7 @@ import za.co.neroland.neroeconomy.link.EconomyAlerts;
  * every such test does — open an account, hand out credits and goods, read where they ended up.
  * No game, no registries. Call {@link #close()} in an {@code @AfterEach}.
  */
-public final class TradeWorld {
+public class TradeWorld {
     public static final long RESERVE = 250_000L;
     public static final long HOUR = 3_600_000L;
     public static final long DAY = 86_400_000L;
