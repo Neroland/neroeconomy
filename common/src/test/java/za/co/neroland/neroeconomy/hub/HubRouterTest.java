@@ -141,6 +141,15 @@ class HubRouterTest {
         @Override public void companyVote(boolean yes) { calls.add("companyVote " + yes); }
         @Override public void companyLeave() { calls.add("companyLeave"); }
         @Override public void companyClose() { calls.add("companyClose"); }
+        @Override public void companyList(int shares, long price) { calls.add("companyList " + shares + " " + price); }
+        @Override public void companyIssueVote(int shares, long price) { calls.add("companyIssueVote " + shares + " " + price); }
+        @Override public void companyBuyBack(int shares, long price) { calls.add("companyBuyBack " + shares + " " + price); }
+        @Override public void companyOrderCancel(RowRef row) { calls.add("companyOrderCancel " + row.item()); }
+        @Override public void investSharePick(RowRef row) { calls.add("investSharePick " + row.kind()); }
+        @Override public void investShareBuy(int shares, long price) { calls.add("investShareBuy " + shares + " " + price); }
+        @Override public void investShareSell(int shares, long price) { calls.add("investShareSell " + shares + " " + price); }
+        @Override public void investShareCancel(RowRef row) { calls.add("investShareCancel " + row.item()); }
+        @Override public void investShareVote(boolean yes) { calls.add("investShareVote " + yes); }
     }
 
     private static HubRouter.Context on(HubTab tab) { return new HubRouter.Context(tab, ROWS, false, true, false); }
@@ -194,8 +203,8 @@ class HubRouterTest {
 
     @Test void everyActionIsCoveredByTheRoutingTest() {
         // A new action must get a line in eachActionReachesItsOwnCall, or in HubRouterF1bTest for the F1b tabs,
-        // in HubRouterAdminTest for the Admin tab, or in HubCompanyTest for the Company tab.
-        assertEquals(83, HubAction.values().length);
+        // in HubRouterAdminTest for the Admin tab, in HubCompanyTest for the Company tab, or in SharePagesTest for shares.
+        assertEquals(92, HubAction.values().length);
     }
 
     @Test void anIntentWithoutARequestIdOrActionIsRefused() {

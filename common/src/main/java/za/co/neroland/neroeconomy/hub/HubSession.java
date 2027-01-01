@@ -836,4 +836,27 @@ public final class HubSession implements HubRouter.HubServices {
     @Override public void companyLeave() { company.leave(); companyTop(); }
 
     @Override public void companyClose() { company.close(); companyTop(); }
+
+    // --- companies on the stock market -------------------------------------------------------
+
+    @Override public void companyList(int shares, long price) { company.list(shares, price); companyTop(); }
+
+    @Override public void companyIssueVote(int shares, long price) { company.issueVote(shares, price); }
+
+    @Override public void companyBuyBack(int shares, long price) { company.buyBack(shares, price); }
+
+    @Override public void companyOrderCancel(HubPages.RowRef row) { company.cancelOrder(row); }
+
+    @Override public void investSharePick(HubPages.RowRef row) {
+        invest.pickCompany(row);
+        pages.put(HubTab.INVEST, 0);
+    }
+
+    @Override public void investShareBuy(int shares, long price) { invest.shareBuy(shares, price); }
+
+    @Override public void investShareSell(int shares, long price) { invest.shareSell(shares, price); }
+
+    @Override public void investShareCancel(HubPages.RowRef row) { invest.shareCancel(row); }
+
+    @Override public void investShareVote(boolean yes) { invest.shareVote(yes); }
 }

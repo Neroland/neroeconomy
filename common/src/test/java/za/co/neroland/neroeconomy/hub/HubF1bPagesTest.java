@@ -92,7 +92,8 @@ class HubF1bPagesTest {
     }
 
     @Test void everyPracticePageCarriesThePracticeBanner() {
-        for (HubAction.InvestView view : HubAction.InvestView.values())
+        // The players' companies are only ever bought with real credits: they have no practice page.
+        for (HubAction.InvestView view : List.of(HubAction.InvestView.PRODUCTS, HubAction.InvestView.PORTFOLIO))
             for (int page = 0; page < 3; page++) {
                 HubPage practice = InvestPages.build(invest(true, view, null), page).page();
                 assertEquals(1L, practice.number(InvestPages.PRACTICE, 0L));

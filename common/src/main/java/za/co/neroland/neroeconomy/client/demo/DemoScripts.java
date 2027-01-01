@@ -116,13 +116,13 @@ final class DemoScripts {
         return script(HubTab.INVEST, DemoPages.invest(),
                 at(DemoTargets.Invest.LIST),
                 on(1, DemoTargets.Invest.CHART, click(20, 52)),
-                at(DemoTargets.Invest.HOW_MUCH),
                 at(DemoTargets.Invest.CREDITS, press(DemoTargets.Invest.HOW_MUCH),
                         type(DemoTargets.Invest.CREDITS, "100")),
                 on(2, DemoTargets.Invest.QUOTE_LINES, press(DemoTargets.Invest.QUOTE)),
                 at(DemoTargets.Invest.WEEK),
                 at(DemoTargets.Invest.CONFIRM_AREA, press(DemoTargets.Invest.CONFIRM)),
-                on(3, DemoTargets.Invest.PRACTICE));
+                on(3, DemoTargets.Invest.PRACTICE),
+                on(4, DemoTargets.Invest.PLAYERS, click(20, 72)));
     }
 
     // --- trade -------------------------------------------------------------------------------
@@ -187,7 +187,7 @@ final class DemoScripts {
 
     // --- company -----------------------------------------------------------------------------
 
-    /** Pick a company, pay in, act for it, set a wage, and read its books. */
+    /** Pick a company, pay in, act for it, set a wage, read its books and look at its shares. */
     private static DemoScript company() {
         return script(HubTab.COMPANY, DemoPages.company(),
                 at(DemoTargets.Company.ABOUT),
@@ -198,7 +198,7 @@ final class DemoScripts {
                 at(DemoTargets.Company.ACT),
                 on(2, DemoTargets.Company.STAFF, click(40, 62), type(DemoTargets.Company.WAGE, "150")),
                 on(3, DemoTargets.Company.BOOKS),
-                at(DemoTargets.Company.DAYS));
+                on(4, DemoTargets.Company.SHARES));
     }
 
     // --- admin -------------------------------------------------------------------------------

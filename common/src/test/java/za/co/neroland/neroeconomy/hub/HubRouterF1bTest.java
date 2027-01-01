@@ -25,6 +25,7 @@ class HubRouterF1bTest {
     private static final UUID AUCTION = new UUID(2L, 9L);
     private static final UUID SHOP = new UUID(2L, 10L);
     private static final UUID DATA = new UUID(2L, 11L);
+    private static final UUID SHARE_ORDER = new UUID(2L, 12L);
     private static final Map<UUID, RowRef> ROWS = Map.ofEntries(
             Map.entry(STOCK, new RowRef(RowRef.Kind.STOCK, null, "neroeconomy:company", 0)),
             Map.entry(TERM, new RowRef(RowRef.Kind.BOND_TERM, null, "3d", 0)),
@@ -36,6 +37,7 @@ class HubRouterF1bTest {
             Map.entry(JOB, new RowRef(RowRef.Kind.JOB, JOB, "", 0)),
             Map.entry(AUCTION, new RowRef(RowRef.Kind.AUCTION, AUCTION, "minecraft:diamond", 0)),
             Map.entry(SHOP, new RowRef(RowRef.Kind.PLAYER_SHOP, null, "minecraft:overworld|1", 0)),
+            Map.entry(SHARE_ORDER, new RowRef(RowRef.Kind.SHARE_ORDER, null, "5", 0)),
             Map.entry(DATA, new RowRef(RowRef.Kind.DATA, null, "", 0)));
 
     private static HubRouter.Context on(HubTab tab) { return new HubRouter.Context(tab, ROWS, false, true, false); }
@@ -129,6 +131,7 @@ class HubRouterF1bTest {
                 case OFFER_CANCEL -> OFFER_OUT;
                 case JOB_CLAIM, JOB_RELEASE, JOB_FULFIL, JOB_CANCEL -> JOB;
                 case AUCTION_BID, AUCTION_CANCEL -> AUCTION;
+                case INVEST_SHARE_CANCEL -> SHARE_ORDER;
                 case SHOP_PRICE -> SHOP;
                 default -> null;
             };
@@ -181,7 +184,7 @@ class HubRouterF1bTest {
 
     @Test void numbersOutsideTheirRangeAreRefused() {
         assertEquals(Result.BAD_NUMBER, refusal(HubAction.WALLET_MY_DATA, null, 2, 0, ""));
-        assertEquals(Result.BAD_NUMBER, refusal(HubAction.INVEST_VIEW, null, 2, 0, ""));
+        assertEquals(Result.BAD_NUMBER, refusal(HubAction.INVEST_VIEW, null, 4, 0, ""));
         assertEquals(Result.BAD_NUMBER, refusal(HubAction.INVEST_PRACTICE, null, -1, 0, ""));
         assertEquals(Result.BAD_NUMBER, refusal(HubAction.INVEST_QUOTE, null, 0, 0, ""));
         assertEquals(Result.BAD_NUMBER, refusal(HubAction.INVEST_BUY, null, HubRouter.MAX_CREDITS + 1, 0, ""));

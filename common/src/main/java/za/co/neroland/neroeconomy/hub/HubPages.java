@@ -128,7 +128,11 @@ public final class HubPages {
             /** Somebody the company on screen has invited ({@code item} their UUID; never sent). */
             COMPANY_INVITED,
             /** Somebody on the staff of the company on screen ({@code item} their UUID; never sent). */
-            COMPANY_STAFF
+            COMPANY_STAFF,
+            /** A player company on the stock market ({@code item} its id). */
+            SHARE_COMPANY,
+            /** An open order for shares, the viewer's own or their company's ({@code item} its number; never sent). */
+            SHARE_ORDER
         }
     }
 

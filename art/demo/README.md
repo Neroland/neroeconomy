@@ -15,3 +15,7 @@ released jar), and crash reporting is off for the run.
 The shots are data, in `fabric/src/gametest/resources/demo_shots.json`: `camera` and `target` are positions inside the plot,
 counted from its north-west corner, `open` right-clicks a block first, and `commands` run before the frame. The images
 contain no player names, chat or other player data.
+
+The pictures of the Company and Invest screens in `wiki/images/` come from a second local task,
+`./gradlew :fabric:26.4.1:captureCompanies`. It makes a world with three made-up companies, walks through the pages and saves
+them to `fabric/versions/26.4.1/build/company-capture/`.

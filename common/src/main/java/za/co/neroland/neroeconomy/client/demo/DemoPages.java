@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import za.co.neroland.neroeconomy.hub.AuctionsPages;
+import za.co.neroland.neroeconomy.company.shares.ShareViews;
 import za.co.neroland.neroeconomy.hub.CompanyPages;
 import za.co.neroland.neroeconomy.hub.HubAction;
 import za.co.neroland.neroeconomy.hub.HubPage;
@@ -14,6 +15,7 @@ import za.co.neroland.neroeconomy.hub.HubPages;
 import za.co.neroland.neroeconomy.hub.HubQuotes;
 import za.co.neroland.neroeconomy.hub.InvestPages;
 import za.co.neroland.neroeconomy.hub.JobsPages;
+import za.co.neroland.neroeconomy.hub.SharePages;
 import za.co.neroland.neroeconomy.hub.ShopPages;
 import za.co.neroland.neroeconomy.hub.TradePages;
 
@@ -145,12 +147,21 @@ public final class DemoPages {
                 0L).page();
     }
 
-    /** 0: the list; 1: company A picked; 2: a quote for 100 credits of it; 3: practice mode. */
+    /** 0: the list; 1: company A picked; 2: a quote for 100 credits of it; 3: practice mode; 4: the players' companies. */
     static List<HubPage> invest() {
         InvestPages.Quote quote = new InvestPages.Quote(HubAction.INVEST_QUOTE, true, "", 100L, 9L, 1_100L, 99L, 1L,
                 100L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, false);
         return List.of(invest(false, false, null), invest(false, true, null), invest(false, true, quote),
-                invest(true, false, null));
+                invest(true, false, null), players());
+    }
+
+    /** Two made-up companies on the share market; the viewer holds shares of the second one. */
+    private static HubPage players() {
+        InvestPages.Players companies = new InvestPages.Players(true, List.of(
+                new InvestPages.CompanyLine(id(81), COMPANY_A, 0x070409, 24L, 36_000L, 0, false),
+                new InvestPages.CompanyLine(id(71), COMPANY_B, 0x0B0408, 30L, 36_000L, 600, false)), null);
+        return InvestPages.build(new InvestPages.InvestView(false, HubAction.InvestView.COMPANIES, true, products(), bonds(),
+                List.of(), List.of(), null, 0L, false, null, null, null, null, companies), 0L).page();
     }
 
     // --- trade -------------------------------------------------------------------------------
@@ -235,6 +246,10 @@ public final class DemoPages {
             facts.put(CompanyPages.CREDITS_LEFT, -1L);
             facts.put(CompanyPages.WAGE_CAP, 1_000L);
         }
+        if (view == HubAction.CompanyView.SHARES) {
+            SharePages.putFacts(facts, new ShareViews.Facts(0L, 30L, 30L, 24L, 36L, 36_000L, 1_200, 80L, 45L, 60L), false);
+            facts.put(SharePages.HELD, 600L);
+        }
         List<CompanyPages.Day> days = new ArrayList<>();
         if (view == HubAction.CompanyView.BOOKS) {
             long income = 0L;
@@ -260,10 +275,11 @@ public final class DemoPages {
                 List.of(), days), 0L).page();
     }
 
-    /** 0: a company and an invitation; 1: its overview; 2: its staff; 3: its books. */
+    /** 0: a company and an invitation; 1: its overview; 2: its staff; 3: its books; 4: its shares. */
     static List<HubPage> company() {
         return List.of(company(HubAction.CompanyView.HOME), company(HubAction.CompanyView.OVERVIEW),
-                company(HubAction.CompanyView.STAFF), company(HubAction.CompanyView.BOOKS));
+                company(HubAction.CompanyView.STAFF), company(HubAction.CompanyView.BOOKS),
+                company(HubAction.CompanyView.SHARES));
     }
 
     // --- shop --------------------------------------------------------------------------------

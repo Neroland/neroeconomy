@@ -65,6 +65,7 @@ class HubKeysTest {
         }
         // The F1b tabs: row titles, the "My data" lines and their tooltips, and the keys the views put together.
         keys.addAll(InvestPages.KEYS);
+        keys.addAll(SharePages.KEYS);
         keys.addAll(TradePages.KEYS);
         keys.addAll(AuctionsPages.KEYS);
         keys.addAll(ShopPages.KEYS);

@@ -91,7 +91,7 @@ class HubPagesPrivacyTest {
         for (Class<?> type : List.of(InvestPages.InvestView.class, InvestPages.ProductLine.class,
                 InvestPages.BondTermLine.class, InvestPages.HoldingLine.class, InvestPages.BondLine.class,
                 InvestPages.Totals.class, InvestPages.Picked.class, InvestPages.Chart.class, InvestPages.Quote.class,
-                InvestPages.Outlook.class, TradePages.TradeView.class, TradePages.OfferLine.class,
+                InvestPages.Outlook.class, SharePages.OrderLine.class, TradePages.TradeView.class, TradePages.OfferLine.class,
                 JobsPages.JobsView.class, JobsPages.JobLine.class, AuctionsPages.AuctionsView.class,
                 AuctionsPages.AuctionLine.class, ShopPages.ShopView.class, ShopPages.ShopLine.class,
                 DataPages.DataLine.class)) {

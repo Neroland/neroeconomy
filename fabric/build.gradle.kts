@@ -123,4 +123,22 @@ if (nerolandNode.mc == "26.4.1") {
             }
         }
     }
+
+    // The screens of player companies and their shares, for the wiki; same rules as captureGallery.
+    //   ./gradlew :fabric:26.4.1:captureCompanies     (shots go to build/company-capture/)
+    val companyOutDir = layout.buildDirectory.dir("company-capture")
+    tasks.register("captureCompanies") {
+        group = "gallery"
+        description = "Opens the game (Fabric 26.4.1) and screenshots the company and share screens. Local only."
+        dependsOn(prepareGalleryRun, "runClientGameTest")
+    }
+    val captureCompaniesPath = "${project.path}:captureCompanies"
+    gradle.taskGraph.whenReady {
+        if (hasTask(captureCompaniesPath)) {
+            tasks.named<JavaExec>("runClientGameTest").configure {
+                systemProperty("neroland.company.capture", "true")
+                systemProperty("neroland.company.outDir", companyOutDir.get().asFile.absolutePath)
+            }
+        }
+    }
 }

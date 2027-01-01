@@ -1,5 +1,6 @@
 package za.co.neroland.neroeconomy.client;
 
+import java.util.List;
 import java.util.UUID;
 
 import net.minecraft.client.Minecraft;
@@ -94,17 +95,20 @@ abstract class HubTabView {
         return item ? this.screen.itemName(value) : EconomyHubScreen.arg(value);
     }
 
+    /** The rows of the list on screen: the page's own, unless a view shows only some of them as a list. */
+    protected List<HubPage.Row> listRows() { return this.page.rows(); }
+
     /** Draws the list's rows with {@code drawer}, and "nothing here" when there are none. */
     protected void drawRows(GuiGraphicsExtractor g, String emptyKey, RowDrawer drawer) {
-        if (this.page.rows().isEmpty()) {
+        if (listRows().isEmpty()) {
             // Wrapped: with no rows the list's whole area is free for it.
             this.screen.wrapped(g, Component.translatable(emptyKey), this.listX + 2, this.listY + 2, this.listW - 4,
                     TexturedContainerScreen.SUBTLE);
             return;
         }
         drawSelection(g);
-        for (int index = 0; index < this.page.rows().size() && index < this.visibleRows; index++)
-            drawer.draw(this.page.rows().get(index), this.listY + index * this.rowH);
+        for (int index = 0; index < listRows().size() && index < this.visibleRows; index++)
+            drawer.draw(listRows().get(index), this.listY + index * this.rowH);
     }
 
     /** Draws one row at a body-relative top. */
@@ -129,7 +133,7 @@ abstract class HubTabView {
 
     protected HubPage.Row selectedRow() {
         if (this.selected == null) return null;
-        for (HubPage.Row row : this.page.rows()) if (row.id().equals(this.selected)) return row;
+        for (HubPage.Row row : listRows()) if (row.id().equals(this.selected)) return row;
         return null;
     }
 
@@ -137,8 +141,8 @@ abstract class HubTabView {
     boolean click(int x, int y) {
         if (this.visibleRows <= 0 || x < this.listX || x >= this.listX + this.listW || y < this.listY) return false;
         int index = (y - this.listY) / this.rowH;
-        if (index < 0 || index >= this.visibleRows || index >= this.page.rows().size()) return false;
-        UUID picked = this.page.rows().get(index).id();
+        if (index < 0 || index >= this.visibleRows || index >= listRows().size()) return false;
+        UUID picked = listRows().get(index).id();
         this.selected = picked.equals(this.selected) ? null : picked;
         disarm();
         onSelect();
@@ -152,14 +156,14 @@ abstract class HubTabView {
     protected HubPage.Row rowAt(int x, int y) {
         if (this.visibleRows <= 0 || x < this.listX || x >= this.listX + this.listW || y < this.listY) return null;
         int index = (y - this.listY) / this.rowH;
-        return index >= 0 && index < this.visibleRows && index < this.page.rows().size()
-                ? this.page.rows().get(index) : null;
+        return index >= 0 && index < this.visibleRows && index < listRows().size()
+                ? listRows().get(index) : null;
     }
 
     /** Draws the selection band behind the picked row. */
     protected void drawSelection(GuiGraphicsExtractor g) {
-        for (int index = 0; index < this.page.rows().size() && index < this.visibleRows; index++) {
-            if (!this.page.rows().get(index).id().equals(this.selected)) continue;
+        for (int index = 0; index < listRows().size() && index < this.visibleRows; index++) {
+            if (!listRows().get(index).id().equals(this.selected)) continue;
             int y = this.listY + index * this.rowH;
             this.screen.fill(g, this.listX, y, this.listW, this.rowH - 1, 0x4030D6BE);
             this.screen.fill(g, this.listX, y, 2, this.rowH - 1, TexturedContainerScreen.SELECTED);

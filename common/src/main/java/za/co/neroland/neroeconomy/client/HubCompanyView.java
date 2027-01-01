@@ -11,14 +11,16 @@ import za.co.neroland.neroeconomy.hub.CompanyPages;
 import za.co.neroland.neroeconomy.hub.HubAction;
 import za.co.neroland.neroeconomy.hub.HubAction.CompanyView;
 import za.co.neroland.neroeconomy.hub.HubPage;
+import za.co.neroland.neroeconomy.hub.SharePages;
 
 /**
  * The Company tab: the player's companies and invitations, and for the one on screen its overview,
- * staff, invitations, books and settings, each showing only what the player's role allows; at a
+ * staff, invitations, books, shares and settings, each showing only what the player's role allows; at a
  * Company Registry also the founding form. The server checks the role again on every press. Pay-in,
- * profit share, removing, handing over, leaving, founding and closing take a second press.
+ * profit share, removing, handing over, leaving, founding, closing, going on the stock market and
+ * every order for shares take a second press.
  */
-final class HubCompanyView extends HubTabView {
+final class HubCompanyView extends HubSharesTab {
     private static final String K = "gui.neroeconomy.hub.company.";
     private static final int WORKER = 1;
     private static final int MANAGER = 2;
@@ -61,6 +63,7 @@ final class HubCompanyView extends HubTabView {
             case STAFF -> list(38, 20, CompanyPages.STAFF_ROWS);
             case INVITE -> list(38, 16, CompanyPages.INVITE_ROWS);
             case BOOKS -> list(108, 11, CompanyPages.BOOK_ROWS);
+            case SHARES -> list(168, 11, listed() ? CompanyPages.ORDER_ROWS : 0);
             default -> { }
         }
     }
@@ -75,6 +78,8 @@ final class HubCompanyView extends HubTabView {
     private String shape() {
         return view() + "|" + role() + "|" + company() + "|" + enabled() + "|" + header(CompanyPages.AT_REGISTRY) + "|"
                 + header(CompanyPages.ACTING) + "|" + (header(CompanyPages.VOTE_LEFT) > 0L) + "|"
+                + header(SharePages.VOTE) + "|" + header(SharePages.VOTE_MINE) + "|" + header(SharePages.LISTED) + "|"
+                + header(SharePages.PAUSED) + "|" + barMet() + "|"
                 + header(CompanyPages.FOUNDING) + "|" + header(CompanyPages.OWNER_AWAY) + "|"
                 + (header(CompanyPages.COMPANIES) > 0L);
     }
@@ -136,10 +141,11 @@ final class HubCompanyView extends HubTabView {
         if (view() == CompanyView.FOUND) tab(CompanyView.HOME, "back", 8, 40);
         else if (company() || header(CompanyPages.COMPANIES) > 0L) {
             tab(CompanyView.HOME, "home", 8, 30);
-            tab(CompanyView.OVERVIEW, "overview", 39, 54);
-            if (role() >= WORKER) tab(CompanyView.STAFF, "staff", 94, 34);
-            tab(CompanyView.BOOKS, "books", 129, 36);
-            if (role() >= MANAGER) tab(CompanyView.INVITE, "invite", 166, 38);
+            tab(CompanyView.OVERVIEW, "overview", 39, 25);
+            if (role() >= WORKER) tab(CompanyView.STAFF, "staff", 65, 31);
+            tab(CompanyView.BOOKS, "books", 97, 33);
+            if (role() >= WORKER) tab(CompanyView.SHARES, "shares", 131, 39);
+            if (role() >= MANAGER) tab(CompanyView.INVITE, "invite", 171, 33);
             if (role() >= OWNER) tab(CompanyView.MANAGE, "manage", 205, 43);
         }
         switch (view()) {
@@ -148,6 +154,7 @@ final class HubCompanyView extends HubTabView {
             case STAFF -> initStaff();
             case INVITE -> initInvite();
             case BOOKS -> pageButtons(8, 180);
+            case SHARES -> initShares();
             case MANAGE -> initManage();
             case FOUND -> initFound();
             default -> { }
@@ -193,9 +200,182 @@ final class HubCompanyView extends HubTabView {
                         send(HubAction.COMPANY_LEAVE, 0L, 0L, "")));
         }
         if (header(CompanyPages.VOTE_LEFT) > 0L && header(CompanyPages.MY_SHARES) > 0L) {
-            this.vote = add("vote_yes", 184, 110, 30, () -> send(HubAction.COMPANY_VOTE, 1L, 0L, ""));
-            add("vote_no", 218, 110, 30, () -> send(HubAction.COMPANY_VOTE, 0L, 0L, ""));
+            voteButtons(HubAction.COMPANY_VOTE, 110);
         }
+    }
+
+    // --- the stock market --------------------------------------------------------------------
+
+    /** Whether the company has everything it needs to go on the market. */
+    private boolean barMet() {
+        return header(SharePages.DAYS) >= header(SharePages.DAYS_NEEDED)
+                && header(SharePages.SALES) >= header(SharePages.SALES_NEEDED)
+                && header(SharePages.CUSTOMERS) >= header(SharePages.CUSTOMERS_NEEDED);
+    }
+
+    private boolean owns() { return role() >= OWNER && header(SharePages.PAUSED) != 1L; }
+
+    private void initShares() {
+        if (voting() && header(SharePages.HELD) > 0L) voteButtons(HubAction.COMPANY_VOTE, 84);
+        if (listed()) {
+            pageButtons(8, 204);
+            if (role() >= OWNER) this.strong = add("order_cancel", 150, 204, 98,
+                    () -> sendRow(HubAction.COMPANY_ORDER_CANCEL, 0L, 0L));
+            if (!owns()) return;
+            this.first = field(this.first, "share_count", 8, 108, 58, 7);
+            this.second = field(this.second, "share_price", 70, 108, 58, 10);
+            this.primary = add("issue", 132, 108, 58, () -> shares("issue", HubAction.COMPANY_ISSUE_VOTE));
+            this.secondary = add("buy_back", 194, 108, 54, () -> shares("back", HubAction.COMPANY_BUY_BACK));
+        } else if (owns() && barMet()) {
+            this.first = field(this.first, "share_count", 8, 124, 70, 7);
+            this.second = field(this.second, "share_price", 82, 124, 70, 10);
+            this.primary = add("go_public", 156, 124, 92, () -> shares("list", HubAction.COMPANY_LIST));
+        }
+    }
+
+    private String sharesKey(String what) { return what + "|" + number(this.first) + "|" + number(this.second); }
+
+    private void shares(String what, HubAction action) {
+        long count = number(this.first);
+        long price = number(this.second);
+        if (total(this.first, this.second) > 0L) press(sharesKey(what), () -> {
+            send(action, count, price, "");
+            this.first.setValue("");
+            this.second.setValue("");
+        });
+    }
+
+    private void tickShares() {
+        if (this.strong != null) this.strong.active = order(selectedRow());
+        if (this.primary == null) return;
+        if (!this.armedFor.isEmpty() && !armed(sharesKey("issue")) && !armed(sharesKey("back"))
+                && !armed(sharesKey("list"))) disarm();
+        boolean typed = total(this.first, this.second) > 0L;
+        if (!listed()) {
+            this.primary.active = typed && number(this.first) <= header(SharePages.TOTAL);
+            label(this.primary, K + "go_public", armed(sharesKey("list")));
+            return;
+        }
+        // One vote at a time, and no buying back while the company still sells new shares.
+        this.primary.active = typed && !voting();
+        label(this.primary, K + "issue", armed(sharesKey("issue")));
+        this.secondary.active = typed && header(SharePages.NEW) == 0L;
+        label(this.secondary, K + "buy_back", armed(sharesKey("back")));
+    }
+
+    /** One thing a company still needs: its name, how far it is, and a bar. */
+    private void progress(GuiGraphicsExtractor g, String name, long have, long need, int y) {
+        EconomyHubScreen s = this.screen;
+        boolean met = have >= need;
+        Component value = Component.translatable(K + name + ".value", Math.min(have, need), need);
+        readout(g, K + name, value, 8, y, 240, met ? EconomyHubScreen.GOOD : TexturedContainerScreen.TITLE);
+        s.fill(g, 8, y + 10, 240, 3, 0x60000000);
+        int filled = met ? 240 : (int) (240.0D * Math.max(0L, have) / Math.max(1L, need));
+        s.fill(g, 8, y + 10, filled, 3, met ? EconomyHubScreen.GOOD : EconomyHubScreen.WARNING);
+    }
+
+    private Component candidate() { return named(this.page.key(CompanyPages.CANDIDATE)); }
+
+    private void drawShares(GuiGraphicsExtractor g) {
+        if (listed()) drawListed(g);
+        else drawUnlisted(g);
+    }
+
+    private void drawUnlisted(GuiGraphicsExtractor g) {
+        EconomyHubScreen s = this.screen;
+        s.wrapped(g, Component.translatable(K + "market_about"), 8, 38, 240, TexturedContainerScreen.SUBTLE);
+        progress(g, "bar_days", header(SharePages.DAYS), header(SharePages.DAYS_NEEDED), 68);
+        progress(g, "bar_sales", header(SharePages.SALES), header(SharePages.SALES_NEEDED), 84);
+        progress(g, "bar_customers", header(SharePages.CUSTOMERS), header(SharePages.CUSTOMERS_NEEDED), 100);
+        if (this.primary == null) {
+            s.wrapped(g, Component.translatable(K + (header(SharePages.PAUSED) == 1L ? "market_closed"
+                    : !barMet() ? "bar_hint" : "bar_owner")), 8, 124, 240, header(SharePages.PAUSED) == 1L
+                            ? EconomyHubScreen.WARNING : TexturedContainerScreen.SUBTLE);
+            return;
+        }
+        long all = header(SharePages.TOTAL);
+        long added = number(this.first);
+        if (added > all) {
+            s.wrapped(g, Component.translatable(K + "list_too_many", all), 8, 144, 240, EconomyHubScreen.WARNING);
+            return;
+        }
+        if (total(this.first, this.second) <= 0L) {
+            s.wrapped(g, Component.translatable(K + "list_hint", all), 8, 144, 240, TexturedContainerScreen.SUBTLE);
+            return;
+        }
+        drawDilution(g, 144);
+        s.text(g, Component.translatable(K + "list_money", total(this.first, this.second)), 8, 164, 240,
+                TexturedContainerScreen.CREDIT);
+        boolean sure = armed(sharesKey("list"));
+        s.wrapped(g, Component.translatable(K + (sure ? "confirm_list" : "list_forever")), 8, 176, 240,
+                sure ? EconomyHubScreen.WARNING : TexturedContainerScreen.SUBTLE);
+    }
+
+    /** "You hold 33 %. After this you hold 22 %." and that the same goes for every other owner. */
+    private void drawDilution(GuiGraphicsExtractor g, int y) {
+        long all = header(SharePages.TOTAL);
+        long mine = header(SharePages.HELD);
+        this.screen.text(g, Component.translatable(K + "dilution", SharePages.percent(mine, all),
+                SharePages.percent(mine, all + number(this.first))), 8, y, 240, TexturedContainerScreen.TITLE);
+        this.screen.text(g, Component.translatable(K + "dilution_all"), 8, y + 10, 240, TexturedContainerScreen.SUBTLE);
+    }
+
+    private void drawListed(GuiGraphicsExtractor g) {
+        EconomyHubScreen s = this.screen;
+        int title = TexturedContainerScreen.TITLE;
+        long all = header(SharePages.TOTAL);
+        readout(g, S + "last", credits(header(SharePages.LAST)), 8, 38, 116, TexturedContainerScreen.CREDIT);
+        readout(g, S + "worth", credits(header(SharePages.WORTH)), 134, 38, 114, TexturedContainerScreen.CREDIT);
+        readout(g, S + "total", Component.literal(String.valueOf(all)), 8, 49, 116, title);
+        readout(g, S + "today", Component.translatable(S + "range", header(SharePages.LOW), header(SharePages.HIGH)),
+                134, 49, 114, title);
+        readout(g, S + "for_sale", Component.literal(String.valueOf(header(SharePages.FOR_SALE))), 8, 60, 116, title);
+        readout(g, S + "wanted", Component.literal(String.valueOf(header(SharePages.WANTED))), 134, 60, 114, title);
+        readout(g, S + "mine", Component.translatable(S + "percent", SharePages.percent(header(SharePages.HELD), all)), 8,
+                71, 116, title);
+        readout(g, S + "new", Component.literal(String.valueOf(header(SharePages.NEW))), 134, 71, 114, title);
+        if (voting()) drawVote(g, candidate(), 8, 84, 172);
+        else s.wrapped(g, Component.translatable(K + "own_shares_hint"), 8, 84, 240, TexturedContainerScreen.SUBTLE);
+        if (this.primary != null) {
+            long count = number(this.first);
+            long total = total(this.first, this.second);
+            if (armed(sharesKey("issue"))) {
+                long mine = header(SharePages.HELD);
+                s.wrapped(g, Component.translatable(K + "confirm_issue", count, number(this.second),
+                        SharePages.percent(mine, all), SharePages.percent(mine, all + count)), 8, 125, 240,
+                        EconomyHubScreen.WARNING);
+            } else if (armed(sharesKey("back"))) s.wrapped(g, Component.translatable(K + "confirm_back", count,
+                    number(this.second), total), 8, 125, 240, EconomyHubScreen.WARNING);
+            else s.wrapped(g, Component.translatable(K + "issue_hint", header(CompanyPages.FREE)), 8, 125, 240,
+                        TexturedContainerScreen.SUBTLE);
+        } else s.wrapped(g, Component.translatable(K + (header(SharePages.PAUSED) == 1L ? "market_closed"
+                : "market_owner")), 8, 108, 240, header(SharePages.PAUSED) == 1L ? EconomyHubScreen.WARNING
+                        : TexturedContainerScreen.SUBTLE);
+        s.text(g, Component.translatable(K + "orders"), 8, 157, 240, title);
+        drawRows(g, K + "no_orders", (row, top) -> drawOrder(g, row, top, this.listW));
+        drawPageText(g, 54, 207);
+    }
+
+    private Component sharesTooltip(int x, int y) {
+        Component vote = voteTooltip(candidate(), x, y);
+        if (vote != null) return vote;
+        if (listed()) {
+            if (y < 38 || y >= 82) return null;
+            int line = (y - 38) / 11;
+            return Component.translatable(S + (x < 128 ? switch (line) {
+                case 0 -> "last";
+                case 1 -> "total";
+                case 2 -> "for_sale";
+                default -> "mine";
+            } : switch (line) {
+                case 0 -> "worth";
+                case 1 -> "today";
+                case 2 -> "wanted";
+                default -> "new";
+            }) + ".tooltip");
+        }
+        if (y < 68 || y >= 116) return null;
+        return Component.translatable(K + (y < 84 ? "bar_days" : y < 100 ? "bar_sales" : "bar_customers") + ".tooltip");
     }
 
     private void initStaff() {
@@ -369,6 +549,7 @@ final class HubCompanyView extends HubTabView {
                 label(this.secondary, K + "share", armed(what));
                 label(this.strong, K + "close", armed("close"));
             }
+            case SHARES -> tickShares();
             case FOUND -> {
                 if (this.primary == null) return;
                 if (!this.armedFor.isEmpty() && !armed(foundKey())) disarm();
@@ -395,17 +576,6 @@ final class HubCompanyView extends HubTabView {
                 + (role == OWNER ? "owner" : role == MANAGER ? "manager" : role == WORKER ? "worker" : "shareholder"));
     }
 
-    /** A company's or player's name as the server sent it; the demo's made-up names are lang keys. */
-    private static Component named(String name) {
-        return name.startsWith("gui.neroeconomy.hub.demo.") ? Component.translatable(name) : Component.literal(name);
-    }
-
-    private static Component credits(long amount) { return Component.translatable("gui.neroeconomy.hub.credits", amount); }
-
-    private void picture(GuiGraphicsExtractor g, long packed, int x, int y, int scale) {
-        CompanyLogoArt.draw(g, (int) packed, this.screen.bodyLeft() + x, this.screen.bodyTop() + y, scale);
-    }
-
     @Override
     void draw(GuiGraphicsExtractor g) {
         if (!enabled()) {
@@ -418,6 +588,7 @@ final class HubCompanyView extends HubTabView {
             case STAFF -> drawStaff(g);
             case INVITE -> drawInvite(g);
             case BOOKS -> drawBooks(g);
+            case SHARES -> drawShares(g);
             case MANAGE -> drawManage(g);
             case FOUND -> drawFound(g);
             default -> { }
@@ -447,13 +618,6 @@ final class HubCompanyView extends HubTabView {
             s.wrapped(g, Component.translatable(K + "at_registry"), 8, 202, 160, TexturedContainerScreen.SUBTLE);
     }
 
-    private void readout(GuiGraphicsExtractor g, String name, Component value, int x, int y, int w, int colour) {
-        Component label = Component.translatable(K + name);
-        int width = this.screen.width(value);
-        this.screen.text(g, label, x, y, w - width - 4, TexturedContainerScreen.SUBTLE);
-        this.screen.textRight(g, value, x + w, y, colour);
-    }
-
     private static Component left(long amount) {
         return amount < 0L ? Component.translatable(K + "no_limit") : Component.literal(String.valueOf(amount));
     }
@@ -464,23 +628,22 @@ final class HubCompanyView extends HubTabView {
         s.text(g, named(this.page.key(CompanyPages.NAME)), 30, 38, 218, TexturedContainerScreen.TITLE);
         s.text(g, Component.translatable(K + "your_role", role(role())), 30, 48, 218, TexturedContainerScreen.SUBTLE);
         long owed = header(CompanyPages.OWED);
-        readout(g, "balance", credits(header(CompanyPages.BALANCE)), 8, 62, 116, TexturedContainerScreen.CREDIT);
-        readout(g, "owed", credits(owed), 8, 73, 116, owed > 0L ? EconomyHubScreen.WARNING : TexturedContainerScreen.TITLE);
-        readout(g, "staff", Component.literal(header(CompanyPages.STAFF) + "/" + header(CompanyPages.MAX_STAFF)), 8, 84,
+        readout(g, K + "balance", credits(header(CompanyPages.BALANCE)), 8, 62, 116, TexturedContainerScreen.CREDIT);
+        readout(g, K + "owed", credits(owed), 8, 73, 116, owed > 0L ? EconomyHubScreen.WARNING : TexturedContainerScreen.TITLE);
+        readout(g, K + "staff", Component.literal(header(CompanyPages.STAFF) + "/" + header(CompanyPages.MAX_STAFF)), 8, 84,
                 116, TexturedContainerScreen.TITLE);
-        readout(g, "shares", Component.literal(String.valueOf(header(CompanyPages.MY_SHARES))), 8, 95, 116,
+        readout(g, K + "shares", Component.literal(String.valueOf(header(CompanyPages.MY_SHARES))), 8, 95, 116,
                 TexturedContainerScreen.TITLE);
         if (role() > 0) {
-            readout(g, "my_wage", credits(header(CompanyPages.MY_WAGE)), 134, 62, 114, TexturedContainerScreen.TITLE);
-            readout(g, "my_owed", credits(header(CompanyPages.MY_OWED)), 134, 73, 114,
+            readout(g, K + "my_wage", credits(header(CompanyPages.MY_WAGE)), 134, 62, 114, TexturedContainerScreen.TITLE);
+            readout(g, K + "my_owed", credits(header(CompanyPages.MY_OWED)), 134, 73, 114,
                     header(CompanyPages.MY_OWED) > 0L ? EconomyHubScreen.WARNING : TexturedContainerScreen.TITLE);
-            readout(g, "items_left", left(header(CompanyPages.ITEMS_LEFT)), 134, 84, 114, TexturedContainerScreen.TITLE);
-            if (role() >= MANAGER) readout(g, "credits_left", left(header(CompanyPages.CREDITS_LEFT)), 134, 95, 114,
+            readout(g, K + "items_left", left(header(CompanyPages.ITEMS_LEFT)), 134, 84, 114, TexturedContainerScreen.TITLE);
+            if (role() >= MANAGER) readout(g, K + "credits_left", left(header(CompanyPages.CREDITS_LEFT)), 134, 95, 114,
                     TexturedContainerScreen.TITLE);
         }
         if (header(CompanyPages.VOTE_LEFT) > 0L)
-            s.wrapped(g, Component.translatable(K + "vote", Component.literal(this.page.key(CompanyPages.CANDIDATE)),
-                    timeLeft(header(CompanyPages.VOTE_LEFT))), 8, 108, 170, EconomyHubScreen.WARNING);
+            drawVote(g, candidate(), 8, 107, 172);
         else if (header(CompanyPages.OWNER_AWAY) == 1L)
             s.wrapped(g, Component.translatable(K + "owner_away"), 8, 108, 240, EconomyHubScreen.WARNING);
         if (role() == 0) {
@@ -511,7 +674,7 @@ final class HubCompanyView extends HubTabView {
         });
         drawPageText(g, 54, 165);
         String id = selectedRow() == null ? "" : String.valueOf(selectedRow().id());
-        String key = armed("hand|" + id) ? "confirm_hand_over" : armed("remove|" + id) ? "confirm_remove"
+        String key = armed("hand|" + id) ? listed() ? "confirm_hand_over_vote" : "confirm_hand_over" : armed("remove|" + id) ? "confirm_remove"
                 : armed("vote|" + id) ? "confirm_vote" : "";
         if (!key.isEmpty()) s.wrapped(g, Component.translatable(K + key), 8, role() >= OWNER ? 197 : 180, 138,
                 EconomyHubScreen.WARNING);
@@ -596,7 +759,7 @@ final class HubCompanyView extends HubTabView {
         if (armed("share|" + number(this.fourth))) s.wrapped(g, Component.translatable(K + "confirm_share",
                 number(this.fourth)), 8, 143, 240, EconomyHubScreen.WARNING);
         else s.wrapped(g, Component.translatable(K + "share_hint"), 8, 143, 240, TexturedContainerScreen.SUBTLE);
-        s.wrapped(g, Component.translatable(armed("close") ? K + "confirm_close" : K + "close_hint"), 8, 184, 240,
+        s.wrapped(g, Component.translatable(K + (armed("close") ? "confirm_close" : "close_hint") + (listed() ? "_vote" : "")), 8, 184, 240,
                 armed("close") ? EconomyHubScreen.WARNING : TexturedContainerScreen.SUBTLE);
     }
 
@@ -621,6 +784,14 @@ final class HubCompanyView extends HubTabView {
 
     @Override
     Component tooltipAt(int x, int y) {
+        if (view() == CompanyView.SHARES) {
+            Component shown = sharesTooltip(x, y);
+            if (shown != null) return shown;
+        }
+        if (view() == CompanyView.OVERVIEW) {
+            Component shown = voteTooltip(candidate(), x, y);
+            if (shown != null) return shown;
+        }
         if (view() == CompanyView.OVERVIEW && role() >= 0 && y >= 62 && y < 106 && company()) {
             int line = (y - 62) / 11;
             if (x >= 8 && x < 126) return Component.translatable(K + switch (line) {
@@ -638,6 +809,7 @@ final class HubCompanyView extends HubTabView {
         }
         HubPage.Row row = rowAt(x, y);
         if (row == null) return null;
+        if (view() == CompanyView.SHARES) return orderTooltip(row);
         return Component.translatable(K + switch (view()) {
             case STAFF -> "row.staff.tooltip";
             case INVITE -> CompanyPages.ROW_ONLINE.equals(row.title()) ? "row.online.tooltip" : "row.invited.tooltip";

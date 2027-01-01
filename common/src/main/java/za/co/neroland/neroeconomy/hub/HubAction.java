@@ -184,14 +184,28 @@ public enum HubAction {
     /** {@code a}: 1 yes, 0 no. */
     COMPANY_VOTE(HubTab.COMPANY, false, Target.NONE, Request.HUB, false),
     COMPANY_LEAVE(HubTab.COMPANY, false, Target.NONE, Request.HUB, false),
-    COMPANY_CLOSE(HubTab.COMPANY, true, Target.NONE, Request.HUB, false);
+    COMPANY_CLOSE(HubTab.COMPANY, true, Target.NONE, Request.HUB, false),
+
+    // Companies on the stock market (0.18.0). {@code a} is a number of shares and {@code b} a price a share.
+    COMPANY_LIST(HubTab.COMPANY, true, Target.NONE, Request.HUB, false),
+    COMPANY_ISSUE_VOTE(HubTab.COMPANY, false, Target.NONE, Request.HUB, false),
+    COMPANY_BUY_BACK(HubTab.COMPANY, true, Target.NONE, Request.HUB, false),
+    COMPANY_ORDER_CANCEL(HubTab.COMPANY, true, Target.ROW, Request.HUB, false),
+    INVEST_SHARE_PICK(HubTab.INVEST, false, Target.ROW, Request.NONE, false),
+    INVEST_SHARE_BUY(HubTab.INVEST, true, Target.NONE, Request.HUB, false),
+    INVEST_SHARE_SELL(HubTab.INVEST, true, Target.NONE, Request.HUB, false),
+    INVEST_SHARE_CANCEL(HubTab.INVEST, true, Target.ROW, Request.HUB, false),
+    /** {@code a}: 1 for yes, 0 for no. */
+    INVEST_SHARE_VOTE(HubTab.INVEST, false, Target.NONE, Request.HUB, false);
 
     /** What the Company tab shows. */
     public enum CompanyView {
         /** The viewer's companies and invitations. */
         HOME, OVERVIEW, STAFF, INVITE, BOOKS, MANAGE,
         /** The founding form; only at a Company Registry. */
-        FOUND;
+        FOUND,
+        /** Going to the stock market and, once there, the company's side of it. */
+        SHARES;
 
         public static CompanyView byOrdinal(long ordinal) {
             CompanyView[] all = values();
@@ -240,9 +254,16 @@ public enum HubAction {
         /** Pick a product, say how much, confirm. */
         PRODUCTS,
         /** What the viewer holds. */
-        PORTFOLIO;
+        PORTFOLIO,
+        /** The players' companies on the stock market. */
+        COMPANIES,
+        /** One of them: its best offers, the viewer's own orders and a running vote. */
+        COMPANY;
 
-        public static InvestView byOrdinal(long ordinal) { return ordinal == 1L ? PORTFOLIO : PRODUCTS; }
+        public static InvestView byOrdinal(long ordinal) {
+            InvestView[] all = values();
+            return ordinal >= 0L && ordinal < all.length ? all[(int) ordinal] : PRODUCTS;
+        }
     }
 
     /** What the Trade tab shows. */

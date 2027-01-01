@@ -81,6 +81,7 @@ public final class DemoTargets {
         public static final DemoTarget WEEK = area(8, 160, 240, 28);
         public static final DemoTarget CONFIRM = widget(8, 202, 120, 14);
         public static final DemoTarget CONFIRM_AREA = area(8, 189, 240, 28);
+        public static final DemoTarget PLAYERS = area(8, 36, 240, 142);
 
         private Invest() { }
     }
@@ -162,8 +163,8 @@ public final class DemoTargets {
         public static final DemoTarget PAY_IN_ROW = area(8, 145, 126, 16);
         public static final DemoTarget STAFF = area(8, 38, 240, 120);
         public static final DemoTarget WAGE = widget(8, 180, 62, 14);
-        public static final DemoTarget BOOKS = area(8, 38, 240, 42);
-        public static final DemoTarget DAYS = area(8, 96, 240, 78);
+        public static final DemoTarget BOOKS = area(8, 38, 240, 136);
+        public static final DemoTarget SHARES = area(8, 38, 240, 44);
 
         private Company() { }
     }

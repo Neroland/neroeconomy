@@ -26,6 +26,8 @@ import za.co.neroland.neroeconomy.company.CompanyRole;
 import za.co.neroland.neroeconomy.company.CompanyRules;
 import za.co.neroland.neroeconomy.company.CompanySection;
 import za.co.neroland.neroeconomy.company.CompanyWork;
+import za.co.neroland.neroeconomy.company.shares.ShareMarket;
+import za.co.neroland.neroeconomy.company.shares.ShareViews;
 import za.co.neroland.neroeconomy.economy.EconomyStore;
 import za.co.neroland.neroeconomy.economy.KnownAccounts;
 
@@ -116,8 +118,10 @@ final class HubCompany {
         facts.put(CompanyPages.AT_REGISTRY, atRegistry() ? 1L : 0L);
         facts.put(CompanyPages.COMPANIES, (long) mine().size());
         facts.put(CompanyPages.INVITES, enabled ? invitedBy.size() : 0L);
-        facts.put(CompanyPages.FEE, rules.foundingFee());
-        facts.put(CompanyPages.MIN_CAPITAL, rules.minCapital());
+        if (view != HubAction.CompanyView.SHARES) {
+            facts.put(CompanyPages.FEE, rules.foundingFee());
+            facts.put(CompanyPages.MIN_CAPITAL, rules.minCapital());
+        }
         List<CompanyPages.CompanyLine> lines = new ArrayList<>();
         List<CompanyPages.InviteLine> invites = new ArrayList<>();
         // Also on the first page: the form is drawn as soon as it is opened, before its own page has arrived.
@@ -141,7 +145,10 @@ final class HubCompany {
             return CompanyPages.build(new CompanyPages.CompanyView(view, null, "", "", facts, lines, invites, List.of(),
                     List.of(), List.of()), page);
 
+        if (view == HubAction.CompanyView.SHARES) return shares(facts, company, role, now, page);
         facts(facts, company, role, now);
+        if (view == HubAction.CompanyView.OVERVIEW)
+            SharePages.putVote(facts, companies.vote(company, self()), now);
         String candidate = company.candidate() == null || role == null ? "" : name(company.candidate());
         List<CompanyPages.Person> people = new ArrayList<>();
         List<CompanyPages.Person> online = new ArrayList<>();
@@ -198,8 +205,32 @@ final class HubCompany {
         facts.put(CompanyPages.WAGE_CAP, rules.wageCap());
         facts.put(CompanyPages.ACTING, company.id().equals(actor.id()) ? 1L : 0L);
         facts.put(CompanyPages.FOUNDING, CompanySection.founding(company, now) ? 1L : 0L);
-        facts.put(CompanyPages.VOTE_LEFT, company.candidate() == null ? 0L : Math.max(1L, company.voteEnds() - now));
+        CompanySection.VoteView vote = companies.vote(company, self());
+        facts.put(CompanyPages.VOTE_LEFT, vote == null ? 0L : Math.max(1L, vote.endsAt() - now));
         facts.put(CompanyPages.OWNER_AWAY, CompanySection.ownerAway(company, now) ? 1L : 0L);
+        facts.put(SharePages.LISTED, market().isListed(company.id()) ? 1L : 0L);
+    }
+
+    private ShareMarket market() { return store().shareMarket(); }
+
+    /** The Shares page: the way to the stock market, or the company's side of it. It leaves out pay and limits. */
+    private HubPages.Built shares(Map<String, Long> facts, Company company, CompanyRole role, long now, int page) {
+        facts.put(CompanyPages.ROLE, (long) role(role));
+        facts.put(CompanyPages.LOGO, (long) company.logo().packed());
+        facts.put(CompanyPages.FREE, companies().free(company));
+        facts.put(SharePages.HELD, (long) company.shares(self()));
+        ShareViews.Facts listed = market().facts(company.id(), now);
+        boolean paused = market().paused();
+        List<SharePages.OrderLine> orders = List.of();
+        if (listed == null) SharePages.putBar(facts, market().bar(company.id(), now), company.totalShares(), paused);
+        else {
+            SharePages.putFacts(facts, listed, paused);
+            orders = SharePages.orders(market().own(company.id(), company.id(), now), now);
+        }
+        SharePages.putVote(facts, companies().vote(company, self()), now);
+        String candidate = company.candidate() == null ? "" : name(company.candidate());
+        return CompanyPages.build(new CompanyPages.CompanyView(view, company.id(), company.name(), candidate, facts,
+                List.of(), List.of(), List.of(), List.of(), List.of(), orders), page);
     }
 
     private List<CompanyPages.Person> staff(Company company) {
@@ -229,7 +260,10 @@ final class HubCompany {
                         ? server().getPlayerList().getPlayers().size() : 0,
                 view == HubAction.CompanyView.FOUND || view == HubAction.CompanyView.HOME
                         ? NeroEconomyCommon.CURRENCY_PROVIDER.spendable(self()) : 0L,
-                companies().invitesOf(self(), now).size());
+                companies().invitesOf(self(), now).size(), market().revision(), market().paused(),
+                // The bar counts whole days, and prices get new limits every day.
+                Math.floorDiv(now, CompanyRules.DAY), view != HubAction.CompanyView.SHARES || company == null ? 0L
+                        : market().bar(company.id(), now).days());
     }
 
     // --- the calls ---------------------------------------------------------------------------
@@ -417,5 +451,31 @@ final class HubCompany {
         picked = null;
         view = HubAction.CompanyView.HOME;
         say("message.neroeconomy.company.closed");
+    }
+
+    // --- the stock market --------------------------------------------------------------------
+
+    void list(int shares, long price) {
+        UUID company = target();
+        if (company != null) done(market().list(company, self(), shares, price, now()),
+                "message.neroeconomy.company.listed", shares, price);
+    }
+
+    void issueVote(int shares, long price) {
+        UUID company = target();
+        if (company != null) done(companies().callIssueVote(company, self(), shares, price, CompanyWork.rules(), now()),
+                "message.neroeconomy.company.vote_called");
+    }
+
+    void buyBack(int shares, long price) {
+        UUID company = target();
+        if (company != null) done(market().buyBack(company, self(), shares, price, now()),
+                "message.neroeconomy.company.order_placed");
+    }
+
+    void cancelOrder(HubPages.RowRef row) {
+        UUID company = target();
+        if (company != null) done(market().cancel(company, self(), Long.parseLong(row.item()), now()),
+                "message.neroeconomy.company.order_cancelled");
     }
 }

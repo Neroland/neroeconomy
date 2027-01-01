@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import za.co.neroland.neroeconomy.company.shares.ShareViews;
+
 /**
  * The Invest tab's pages, from a plain view of the exchange as one viewer may see it: what can be
  * bought, the viewer's own portfolio (real or practice), the product they picked with its price
@@ -21,6 +23,7 @@ public final class InvestPages {
     /** Rows per page of each list. */
     public static final int PRODUCT_ROWS = 8;
     public static final int PORTFOLIO_ROWS = 6;
+    public static final int COMPANY_ROWS = 6;
     /** At most this many recent points go into the chart; the rest of the series is the daily history. */
     public static final int CHART_RECENT = 48;
     public static final int CHART_DAILY = 30;
@@ -67,6 +70,14 @@ public final class InvestPages {
     public static final String P_LAST_DIVIDEND = "p_last_div";
     public static final String P_DIVIDEND_PERCENT = "p_div_pct";
     public static final String P_DIVIDEND_SCALED = "p_div_scaled";
+    /** Whether the players' companies have a page at all for this viewer, and how many are on it. */
+    public static final String PLAYERS_ON = "players_on";
+    public static final String PLAYERS = "players";
+    /** The logo of the player company on screen, and the credits the viewer could pay with. */
+    public static final String S_LOGO = "s_logo";
+    public static final String S_SPENDABLE = "s_spendable";
+    /** Header text: the player company's name. */
+    public static final String S_NAME = "s_name";
     /** Header keys. */
     public static final String BANNER = "banner";
     public static final String PICK_NAME = "pick_name";
@@ -77,13 +88,16 @@ public final class InvestPages {
     /** The banner every practice page carries, whatever else it shows. */
     public static final String PRACTICE_BANNER = "gui.neroeconomy.hub.invest.practice_banner";
     public static final String BOND_ROW = "gui.neroeconomy.hub.invest.bond_row";
-    public static final List<String> KEYS = List.of(PRACTICE_BANNER, BOND_ROW);
+    public static final String COMPANY_ROW = "gui.neroeconomy.hub.invest.company_row";
+    public static final List<String> KEYS = List.of(PRACTICE_BANNER, BOND_ROW, COMPANY_ROW);
 
     /** Row flags. */
     public static final int FLAG_INDEX = HubPage.FLAG_A;
     public static final int FLAG_BOND = HubPage.FLAG_B;
     public static final int FLAG_STOPPED = HubPage.FLAG_C;
     public static final int FLAG_MATURED = HubPage.FLAG_D;
+    /** A vote the viewer's shares count in and that they have not voted in yet. */
+    public static final int FLAG_VOTE = HubPage.FLAG_A;
 
     private InvestPages() { }
 
@@ -142,12 +156,47 @@ public final class InvestPages {
     /** "What could happen in a week": what comes back, in credits, from the stake. */
     public record Outlook(long bad, long typical, long good, int days) { }
 
+    /** A player company on the stock market. @param held the viewer's own shares @param vote it waits for their vote */
+    public record CompanyLine(UUID company, String name, int logo, long last, long worth, int held, boolean vote) { }
+
+    /**
+     * The player company on screen.
+     *
+     * @param facts   the header numbers of {@link SharePages}
+     * @param sellers the cheapest offers, added up by price
+     * @param buyers  the highest bids, added up by price
+     * @param orders  the viewer's own open orders
+     */
+    public record CompanyTrade(UUID company, String name, int logo, long spendable, Map<String, Long> facts,
+            List<ShareViews.Level> sellers, List<ShareViews.Level> buyers, List<SharePages.OrderLine> orders) { }
+
+    /**
+     * The players' companies as one viewer may see them.
+     *
+     * @param on    whether they are shown at all: always while going on the market is allowed, and otherwise only
+     *              to somebody who still holds shares or has an open order
+     * @param trade the company picked; null for none
+     */
+    public record Players(boolean on, List<CompanyLine> lines, CompanyTrade trade) {
+        public static final Players NONE = new Players(false, List.of(), null);
+        public Players { lines = lines == null ? List.of() : List.copyOf(lines); }
+    }
+
     /** Everything one Invest page is built from. Nothing in it names a player. */
     public record InvestView(boolean practice, HubAction.InvestView view, boolean exchangeOn,
             List<ProductLine> products, List<BondTermLine> bondTerms, List<HoldingLine> holdings,
             List<BondLine> bonds, Totals totals, long playBalance, boolean canReset, Picked picked, Chart chart,
-            Quote quote, Outlook outlook) {
+            Quote quote, Outlook outlook, Players companies) {
+        public InvestView(boolean practice, HubAction.InvestView view, boolean exchangeOn,
+                List<ProductLine> products, List<BondTermLine> bondTerms, List<HoldingLine> holdings,
+                List<BondLine> bonds, Totals totals, long playBalance, boolean canReset, Picked picked, Chart chart,
+                Quote quote, Outlook outlook) {
+            this(practice, view, exchangeOn, products, bondTerms, holdings, bonds, totals, playBalance, canReset, picked,
+                    chart, quote, outlook, Players.NONE);
+        }
+
         public InvestView {
+            companies = companies == null ? Players.NONE : companies;
             products = products == null ? List.of() : List.copyOf(products);
             bondTerms = bondTerms == null ? List.of() : List.copyOf(bondTerms);
             holdings = holdings == null ? List.of() : List.copyOf(holdings);
@@ -161,6 +210,8 @@ public final class InvestPages {
     }
 
     public static HubPages.Built build(InvestView view, long requestedPage) {
+        if (view.view() == HubAction.InvestView.COMPANIES || view.view() == HubAction.InvestView.COMPANY)
+            return players(view.view(), view.companies(), requestedPage);
         List<HubPage.Row> rows = new ArrayList<>();
         Map<UUID, HubPages.RowRef> refs = new LinkedHashMap<>();
         int pages;
@@ -220,6 +271,8 @@ public final class InvestPages {
         numbers.put(EXCHANGE_ON, view.exchangeOn() ? 1L : 0L);
         numbers.put(PLAY_BALANCE, view.practice() ? view.playBalance() : 0L);
         numbers.put(CAN_RESET, view.practice() && view.canReset() ? 1L : 0L);
+        numbers.put(PLAYERS_ON, view.companies().on() ? 1L : 0L);
+        numbers.put(PLAYERS, (long) view.companies().lines().size());
         long[] series = null;
         if (view.view() == HubAction.InvestView.PORTFOLIO) {
             Totals totals = view.totals();
@@ -269,6 +322,46 @@ public final class InvestPages {
         putQuote(view.quote(), numbers, keys);
         HubPage built = new HubPage(0, 0, HubTab.INVEST, page, pages, rows, numbers, keys, series);
         return new HubPages.Built(built, refs);
+    }
+
+    /** The list of players' companies, or the one picked. Real credits only: practice never reaches these. */
+    private static HubPages.Built players(HubAction.InvestView wanted, Players players, long requestedPage) {
+        CompanyTrade trade = wanted == HubAction.InvestView.COMPANY ? players.trade() : null;
+        List<HubPage.Row> rows = new ArrayList<>();
+        List<HubPages.RowRef> refs = new ArrayList<>();
+        Map<String, Long> numbers = new LinkedHashMap<>();
+        Map<String, String> keys = new LinkedHashMap<>();
+        numbers.put(PRACTICE, 0L);
+        numbers.put(VIEW, (long) (trade == null ? HubAction.InvestView.COMPANIES : wanted).ordinal());
+        numbers.put(PLAYERS_ON, players.on() ? 1L : 0L);
+        numbers.put(PLAYERS, (long) players.lines().size());
+        int perPage = COMPANY_ROWS;
+        if (trade == null) {
+            for (CompanyLine line : players.lines()) {
+                rows.add(new HubPage.Row(line.company(), "", COMPANY_ROW, List.of(line.name()),
+                        new long[] { line.logo(), line.last(), line.worth(), line.held() }, line.vote() ? FLAG_VOTE : 0));
+                refs.add(new HubPages.RowRef(HubPages.RowRef.Kind.SHARE_COMPANY, line.company(),
+                        line.company().toString(), 0));
+            }
+        } else {
+            // Six offers and at most five orders: always one page.
+            perPage = HubPage.MAX_ROWS;
+            keys.put(S_NAME, trade.name());
+            numbers.put(S_LOGO, (long) trade.logo());
+            numbers.put(S_SPENDABLE, trade.spendable());
+            numbers.putAll(trade.facts());
+            SharePages.addLevels(rows, refs, false, trade.sellers());
+            SharePages.addLevels(rows, refs, true, trade.buyers());
+            SharePages.addOrders(rows, refs, trade.company(), trade.orders());
+        }
+        int pages = HubPage.pages(rows.size(), perPage);
+        int page = HubPage.clampPage(requestedPage, pages);
+        int from = Math.min(rows.size(), page * perPage);
+        int to = Math.min(rows.size(), from + perPage);
+        Map<UUID, HubPages.RowRef> shown = new LinkedHashMap<>();
+        for (int index = from; index < to; index++) shown.put(rows.get(index).id(), refs.get(index));
+        return new HubPages.Built(new HubPage(0, 0, HubTab.INVEST, page, pages, rows.subList(from, to), numbers, keys,
+                null), shown);
     }
 
     private static void putQuote(Quote quote, Map<String, Long> numbers, Map<String, String> keys) {

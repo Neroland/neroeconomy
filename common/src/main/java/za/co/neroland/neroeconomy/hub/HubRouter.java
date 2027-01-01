@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import za.co.neroland.neroeconomy.book.BookSection;
 import za.co.neroland.neroeconomy.company.CompanyRole;
+import za.co.neroland.neroeconomy.company.shares.ShareRules;
 
 /**
  * Checks one hub intent and hands it to the one server call that carries it out. Everything a
@@ -195,6 +196,24 @@ public final class HubRouter {
         void companyVote(boolean yes);
         void companyLeave();
         void companyClose();
+
+        void companyList(int shares, long price);
+
+        void companyIssueVote(int shares, long price);
+
+        void companyBuyBack(int shares, long price);
+
+        void companyOrderCancel(HubPages.RowRef row);
+
+        void investSharePick(HubPages.RowRef row);
+
+        void investShareBuy(int shares, long price);
+
+        void investShareSell(int shares, long price);
+
+        void investShareCancel(HubPages.RowRef row);
+
+        void investShareVote(boolean yes);
     }
 
     /** An auction's length and orbit switch, as {@code AUCTION_CREATE} carries them: {@code minutes:0|1}. */
@@ -376,6 +395,15 @@ public final class HubRouter {
             case COMPANY_VOTE -> services.companyVote(a == 1L);
             case COMPANY_LEAVE -> services.companyLeave();
             case COMPANY_CLOSE -> services.companyClose();
+            case COMPANY_LIST -> services.companyList((int) a, b);
+            case COMPANY_ISSUE_VOTE -> services.companyIssueVote((int) a, b);
+            case COMPANY_BUY_BACK -> services.companyBuyBack((int) a, b);
+            case COMPANY_ORDER_CANCEL -> services.companyOrderCancel(row);
+            case INVEST_SHARE_PICK -> services.investSharePick(row);
+            case INVEST_SHARE_BUY -> services.investShareBuy((int) a, b);
+            case INVEST_SHARE_SELL -> services.investShareSell((int) a, b);
+            case INVEST_SHARE_CANCEL -> services.investShareCancel(row);
+            case INVEST_SHARE_VOTE -> services.investShareVote(a == 1L);
             default -> { return Result.UNKNOWN_ACTION; }
         }
         return Result.OK;
@@ -405,6 +433,8 @@ public final class HubRouter {
             case COMPANY_WITHDRAW -> kind == HubPages.RowRef.Kind.COMPANY_INVITED;
             case COMPANY_ROLE, COMPANY_HAND_OVER, COMPANY_WAGE, COMPANY_REMOVE, COMPANY_CALL_VOTE ->
                     kind == HubPages.RowRef.Kind.COMPANY_STAFF;
+            case INVEST_SHARE_PICK -> kind == HubPages.RowRef.Kind.SHARE_COMPANY;
+            case COMPANY_ORDER_CANCEL, INVEST_SHARE_CANCEL -> kind == HubPages.RowRef.Kind.SHARE_ORDER;
             default -> false;
         };
     }
@@ -446,7 +476,9 @@ public final class HubRouter {
             case ADMIN_GRANT, ADMIN_TAKE -> credits(a);
             case ADMIN_SET -> between(a, 0L, MAX_CREDITS);
             case COMPANY_VIEW -> between(a, 0L, HubAction.CompanyView.values().length - 1L);
-            case COMPANY_ACT, COMPANY_VOTE -> flag(a);
+            case COMPANY_ACT, COMPANY_VOTE, INVEST_SHARE_VOTE -> flag(a);
+            case COMPANY_LIST, COMPANY_ISSUE_VOTE, COMPANY_BUY_BACK, INVEST_SHARE_BUY, INVEST_SHARE_SELL ->
+                    between(a, 1L, ShareRules.MOST_SHARES) && between(b, 1L, ShareRules.MOST_PRICE);
             case COMPANY_FOUND -> credits(a) && between(b, 0L, MAX_LOGO);
             case COMPANY_ACCEPT, COMPANY_WAGE -> between(a, 0L, MAX_CREDITS);
             case COMPANY_INVITE -> between(a, ROLE_WORKER, ROLE_MANAGER) && flag(b);

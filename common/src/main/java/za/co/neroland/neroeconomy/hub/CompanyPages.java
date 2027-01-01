@@ -22,6 +22,7 @@ public final class CompanyPages {
     public static final int STAFF_ROWS = 6;
     public static final int INVITE_ROWS = 6;
     public static final int BOOK_ROWS = 6;
+    public static final int ORDER_ROWS = 3;
 
     // --- header names ------------------------------------------------------------------------
     public static final String VIEW = "view";
@@ -54,7 +55,7 @@ public final class CompanyPages {
     /** Whether a founder can still be invited. */
     public static final String FOUNDING = "founding";
     /** Milliseconds a running vote has left; 0 for no vote. */
-    public static final String VOTE_LEFT = "vote_left";
+    public static final String VOTE_LEFT = SharePages.VOTE_LEFT;
     public static final String OWNER_AWAY = "owner_away";
     public static final String INCOME = "income";
     public static final String WAGES = "wages";
@@ -110,10 +111,17 @@ public final class CompanyPages {
      * @param people  the staff on the staff page, or those invited on the invite page
      * @param online  players who could be invited
      * @param days    the books, newest first
+     * @param orders  the company's own open orders for its shares
      */
     public record CompanyView(HubAction.CompanyView view, UUID company, String name, String candidate,
             Map<String, Long> facts, List<CompanyLine> companies, List<InviteLine> invites, List<Person> people,
-            List<Person> online, List<Day> days) { }
+            List<Person> online, List<Day> days, List<SharePages.OrderLine> orders) {
+        public CompanyView(HubAction.CompanyView view, UUID company, String name, String candidate,
+                Map<String, Long> facts, List<CompanyLine> companies, List<InviteLine> invites, List<Person> people,
+                List<Person> online, List<Day> days) {
+            this(view, company, name, candidate, facts, companies, invites, people, online, days, List.of());
+        }
+    }
 
     /** The id a person's row has on one company's pages: it says nothing about the player it stands for. */
     static UUID personId(UUID company, UUID player) {
@@ -170,6 +178,10 @@ public final class CompanyPages {
                             new long[] { day.daysAgo(), day.income(), day.wages(), day.costs(), day.profit(), day.shared() },
                             0);
                 series = bars(view.days());
+            }
+            case SHARES -> {
+                perPage = ORDER_ROWS;
+                SharePages.addOrders(rows, refs, view.company(), view.orders());
             }
             default -> { }
         }

@@ -1,7 +1,9 @@
 package za.co.neroland.neroeconomy.hub;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -12,6 +14,12 @@ import net.minecraft.server.level.ServerPlayer;
 
 import za.co.neroland.neroeconomy.NeroEconomyCommon;
 import za.co.neroland.neroeconomy.api.ExchangeApi;
+import za.co.neroland.neroeconomy.company.Company;
+import za.co.neroland.neroeconomy.company.CompanyResult;
+import za.co.neroland.neroeconomy.company.CompanyRules;
+import za.co.neroland.neroeconomy.company.CompanySection;
+import za.co.neroland.neroeconomy.company.shares.ShareMarket;
+import za.co.neroland.neroeconomy.company.shares.ShareViews;
 import za.co.neroland.neroeconomy.economy.EconomyStore;
 import za.co.neroland.neroeconomy.exchange.BondOutcome;
 import za.co.neroland.neroeconomy.exchange.BondTerm;
@@ -43,6 +51,8 @@ final class HubInvest {
     private boolean pickedBond;
     private InvestPages.Quote quote;
     private InvestPages.Outlook outlook;
+    /** The player company picked; null for none. */
+    private UUID company;
 
     HubInvest(ServerPlayer player) {
         this.player = player;
@@ -76,8 +86,56 @@ final class HubInvest {
         return null;
     }
 
+    // --- the players' companies --------------------------------------------------------------
+
+    private EconomyStore store() { return EconomyStore.get(server()); }
+
+    private ShareMarket market() { return store().shareMarket(); }
+
+    /** The companies this player may see: every listed one, or only their own while listing is switched off. */
+    private List<Company> listed(long now) {
+        boolean open = market().rules().enabled();
+        List<Company> out = new ArrayList<>();
+        for (UUID id : market().listed()) {
+            Company one = store().companies().get(id);
+            if (one == null || !open && one.shares(self()) <= 0 && market().own(id, self(), now).orders().isEmpty()) continue;
+            out.add(one);
+        }
+        return out;
+    }
+
+    private InvestPages.Players players(long now) {
+        List<Company> listed = listed(now);
+        boolean on = market().rules().enabled() || !listed.isEmpty();
+        List<InvestPages.CompanyLine> lines = new ArrayList<>();
+        InvestPages.CompanyTrade trade = null;
+        for (Company one : listed) {
+            ShareViews.Facts facts = market().facts(one.id(), now);
+            if (facts == null) continue;
+            CompanySection.VoteView vote = store().companies().vote(one, self());
+            int held = one.shares(self());
+            lines.add(new InvestPages.CompanyLine(one.id(), one.name(), one.logo().packed(), facts.last(), facts.worth(),
+                    held, held > 0 && vote != null && vote.mine() == null));
+            if (view != HubAction.InvestView.COMPANY || !one.id().equals(company)) continue;
+            ShareViews.Own own = market().own(one.id(), self(), now);
+            Map<String, Long> numbers = new LinkedHashMap<>();
+            SharePages.putFacts(numbers, facts, market().paused());
+            SharePages.putOwn(numbers, own, now);
+            // Only shareholders vote, and only they are told how it goes.
+            SharePages.putVote(numbers, held > 0 ? vote : null, now);
+            trade = new InvestPages.CompanyTrade(one.id(), one.name(), one.logo().packed(),
+                    NeroEconomyCommon.CURRENCY_PROVIDER.spendable(self()), numbers,
+                    market().levels(one.id(), false, SharePages.LEVELS, now),
+                    market().levels(one.id(), true, SharePages.LEVELS, now), SharePages.orders(own, now));
+        }
+        return new InvestPages.Players(on, lines, trade);
+    }
+
     HubPages.Built build(int page) {
         long now = now();
+        InvestPages.Players players = players(now);
+        if (view == HubAction.InvestView.COMPANY && players.trade() == null) view = HubAction.InvestView.COMPANIES;
+        if (view == HubAction.InvestView.COMPANIES && !players.on()) view = HubAction.InvestView.PRODUCTS;
         List<ExchangeViews.Product> products = Investing.products(server());
         List<InvestPages.ProductLine> productLines = new ArrayList<>();
         for (ExchangeViews.Product product : products) {
@@ -124,7 +182,7 @@ final class HubInvest {
         }
         InvestPages.InvestView investView = new InvestPages.InvestView(practice, view, ExchangeApi.enabled(),
                 productLines, bondTerms, holdings, bonds, totals, mine.playBalance(), mine.canReset(), pick, chart,
-                quote, outlook);
+                quote, outlook, players);
         return InvestPages.build(investView, page);
     }
 
@@ -141,19 +199,30 @@ final class HubInvest {
 
     /** What the page depends on: prices, the portfolio, the choices made. Read every two seconds. */
     long signature() {
-        return Objects.hash(practice, view, picked, quote, outlook, Investing.products(server()), portfolio());
+        boolean company = view == HubAction.InvestView.COMPANY;
+        return Objects.hash(practice, view, picked, quote, outlook, Investing.products(server()), portfolio(), this.company,
+                market().revision(), market().paused(), store().companies().revision(),
+                company ? NeroEconomyCommon.CURRENCY_PROVIDER.spendable(self()) : 0L,
+                company ? Math.floorDiv(now(), CompanyRules.DAY) : 0L);
     }
 
     // --- the calls ---------------------------------------------------------------------------
 
     void view(HubAction.InvestView next) {
         view = next;
+        // Shares of players' companies are always real; practice is for the exchange's own companies.
+        if (players(next)) practice = false;
         clearQuote();
     }
 
     void practice(boolean next) {
         practice = next;
+        if (next && players(view)) view = HubAction.InvestView.PRODUCTS;
         clearQuote();
+    }
+
+    private static boolean players(HubAction.InvestView view) {
+        return view == HubAction.InvestView.COMPANIES || view == HubAction.InvestView.COMPANY;
     }
 
     void pick(HubPages.RowRef row) {
@@ -290,5 +359,58 @@ final class HubInvest {
             return;
         }
         say("command.neroeconomy.invest.practice.reset", Investing.practicePortfolio(server(), self()).playBalance());
+    }
+
+    // --- shares of players' companies: always real credits ------------------------------------
+
+    void pickCompany(HubPages.RowRef row) {
+        company = row.id();
+        practice = false;
+        view(HubAction.InvestView.COMPANY);
+    }
+
+    /** Says what came of an order: what changed hands at once, and whether the rest waits. */
+    private void placed(CompanyResult result, int before, int asked) {
+        if (!result.ok()) {
+            tell(result.key());
+            return;
+        }
+        Company one = store().companies().get(company);
+        int traded = one == null ? 0 : Math.abs(one.shares(self()) - before);
+        if (traded > 0) tell(traded >= asked ? "message.neroeconomy.company.shares_traded"
+                : "message.neroeconomy.company.shares_traded_part", traded);
+        else tell("message.neroeconomy.company.order_placed");
+    }
+
+    /** A line about real shares; it never says it is practice. */
+    private void tell(String key, Object... args) { player.sendSystemMessage(Component.translatable(key, args)); }
+
+    private int held() {
+        Company one = company == null ? null : store().companies().get(company);
+        return one == null ? 0 : one.shares(self());
+    }
+
+    void shareBuy(int shares, long price) {
+        if (company == null) return;
+        int before = held();
+        placed(market().placeBuy(company, self(), shares, price, now()), before, shares);
+    }
+
+    void shareSell(int shares, long price) {
+        if (company == null) return;
+        int before = held();
+        placed(market().placeSell(company, self(), shares, price, now()), before, shares);
+    }
+
+    void shareCancel(HubPages.RowRef row) {
+        if (company == null) return;
+        CompanyResult result = market().cancel(company, self(), Long.parseLong(row.item()), now());
+        tell(result.ok() ? "message.neroeconomy.company.order_cancelled" : result.key());
+    }
+
+    void shareVote(boolean yes) {
+        if (company == null) return;
+        CompanyResult result = store().companies().castVote(company, self(), yes);
+        tell(result.ok() ? "message.neroeconomy.company.voted" : result.key());
     }
 }

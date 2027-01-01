@@ -42,7 +42,7 @@ own when they accept, and joins as a worker or as a manager. The 1,000 shares of
 founder put in, and everybody who put something in holds at least one.
 
 The founding period ends early when the owner shares out profit for the first time. After it, the shares stay as they
-are. Anyone may still pay credits in on the Overview page, but that is a gift: it brings no shares.
+are. Anyone may still pay credits in on the Info page, but that is a gift: it brings no shares.
 
 ## Roles
 
@@ -71,7 +71,7 @@ decides for themselves; nobody is ever added without accepting. A company has at
 
 ## Acting for the company
 
-Press **Act for the company** on the Overview page. Until you press **Act for yourself** or close the hub, these tabs
+Press **Act for the company** on the Info page. Until you press **Act for yourself** or close the hub, these tabs
 work for the company:
 
 - **Vault:** the company's goods. Moving items by hand needs a Bank Terminal, as with your own [Vault](Vault.md).
@@ -83,7 +83,7 @@ work for the company:
 Wallet, Invest, Trade and Auctions always stay your own. If you lose your place in the company while you act for it, the
 hub goes back to you.
 
-![The Overview page](https://raw.githubusercontent.com/Neroland/neroeconomy/main/wiki/images/company_overview.png)
+![The Info page](https://raw.githubusercontent.com/Neroland/neroeconomy/main/wiki/images/company_overview.png)
 
 ![The company's vault](https://raw.githubusercontent.com/Neroland/neroeconomy/main/wiki/images/company_vault.png)
 
@@ -139,6 +139,29 @@ With a map mod, managers and the owner also see the company's shops in their own
 
 ![A company shop](https://raw.githubusercontent.com/Neroland/neroeconomy/main/wiki/images/company_shop.png)
 
+## The share market
+
+A company that does well can sell new shares to other players. The **Shares** page of the Company tab shows how far it is:
+the company has to be open for 14 days, have sold for 10000 credits, and have 5 different customers who do not work there.
+
+![The Shares page before the company is ready](https://raw.githubusercontent.com/Neroland/neroeconomy/main/wiki/images/company_shares_not_listed.png)
+
+Then the owner picks how many new shares to sell, and for how much each. Before the second press the page says how big the
+owner's part will be afterwards and how much money comes in if all of them sell. Going on the share market cannot be undone.
+
+![The last check before the company goes on the share market](https://raw.githubusercontent.com/Neroland/neroeconomy/main/wiki/images/company_shares_confirm.png)
+
+From then on the Shares page shows the last price, what a share would get if the company closed today, how many shares are
+for sale and how many are wanted. The owner can also buy shares back with the company's own credits, and cancel its orders.
+
+![The Shares page with a vote running](https://raw.githubusercontent.com/Neroland/neroeconomy/main/wiki/images/company_shares.png)
+
+**Big decisions need a vote.** More new shares, a new owner and closing the company are decided by everybody with shares.
+A vote runs for three days, every share counts once, and yes needs more than half of the votes that were cast. Shareholders who
+do not work for the company vote on the [Invest tab](Exchange-and-Investing.md#player-companies).
+
+**Founders wait.** They can sell their own shares seven days after the company went on the share market.
+
 ## When the owner leaves or stays away
 
 - **Handing over.** The owner picks somebody from the staff and presses **Hand over**. Nothing changes until that person
@@ -149,6 +172,8 @@ With a map mod, managers and the owner also see the company's shops in their own
 - **Nobody in charge.** After 90 days without its owner, a company closes by itself.
 
 ## Closing a company
+
+A company on the share market closes only after a vote of its shareholders.
 
 When a company closes:
 

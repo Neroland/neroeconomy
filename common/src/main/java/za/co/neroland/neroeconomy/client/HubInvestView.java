@@ -1,5 +1,7 @@
 package za.co.neroland.neroeconomy.client;
 
+import java.util.List;
+
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -9,6 +11,7 @@ import za.co.neroland.neroeconomy.exchange.PriceText;
 import za.co.neroland.neroeconomy.hub.HubAction;
 import za.co.neroland.neroeconomy.hub.HubPage;
 import za.co.neroland.neroeconomy.hub.InvestPages;
+import za.co.neroland.neroeconomy.hub.SharePages;
 
 /**
  * The Invest tab. By default three steps — <b>Pick → How much → Confirm</b> — with plain risk
@@ -27,14 +30,21 @@ import za.co.neroland.neroeconomy.hub.InvestPages;
  *             Back | 138, 148: the quote | 160..180: the week strip | 186: the confirm line | 202: Confirm
  *   PORTFOLIO 50, 60, 70: totals and dividend | 82: six rows of 16px | 182: page buttons | Sell or Cash in
  *             (150, 182, 98x14) | 200, 210: the confirm lines
+ *   COMPANIES 37: the warning | 68: six rows of 18px | 180: page buttons | Open (150, 180, 98x14)
+ *   COMPANY   36: logo, name, Back | 48: last price and worth | 59..87: the best offers on both sides
+ *             99, 109: the viewer's shares | 120: shares, price, Buy, Sell | 137: limits or the confirm
+ *             156: a running vote with Yes and No | the viewer's orders | Cancel order
  * </pre>
  */
-final class HubInvestView extends HubTabView {
+final class HubInvestView extends HubSharesTab {
     private enum Step { PICK, AMOUNT }
 
     private static final int CHART_LINE = 0xFF38E6A1;
     private static final int CHART_BACK = 0x40000000;
     private static final int BANNER = 0xC0A0302A;
+    private static final String I = "gui.neroeconomy.hub.invest.";
+    /** The most open orders a player has for one company. */
+    private static final int ORDERS = 5;
 
     private Step step = Step.PICK;
     private boolean advanced;
@@ -42,6 +52,12 @@ final class HubInvestView extends HubTabView {
     private Button quoteButton;
     private Button confirmButton;
     private Button sellButton;
+    private EditBox shares;
+    private EditBox price;
+    private Button openButton;
+    private Button buyShares;
+    private Button sellShares;
+    private Button cancelOrder;
     /** The credits a quote was asked for; the page's quote only counts while this still matches. */
     private long quotedCredits = -1L;
     /** Whether the reduced-gain confirm is showing for the selected holding. */
@@ -56,10 +72,28 @@ final class HubInvestView extends HubTabView {
 
     private boolean practice() { return header(InvestPages.PRACTICE) == 1L; }
 
+    private boolean viewing(HubAction.InvestView view) { return header(InvestPages.VIEW) == view.ordinal(); }
+
+    /** The list of players' companies, or one of them. */
+    private boolean players() { return companies() || company(); }
+
+    private boolean companies() { return viewing(HubAction.InvestView.COMPANIES); }
+
+    private boolean company() { return viewing(HubAction.InvestView.COMPANY); }
+
     private boolean portfolio() { return header(InvestPages.VIEW) == HubAction.InvestView.PORTFOLIO.ordinal(); }
 
     private void layout() {
-        if (portfolio()) {
+        this.listW = company() ? 182 : 240;
+        if (companies()) {
+            this.listY = 68;
+            this.rowH = 18;
+            this.visibleRows = InvestPages.COMPANY_ROWS;
+        } else if (company()) {
+            this.listY = voting() ? 177 : 167;
+            this.rowH = voting() ? 9 : 11;
+            this.visibleRows = ORDERS;
+        } else if (portfolio()) {
             this.listY = 82;
             this.rowH = 16;
             this.visibleRows = InvestPages.PORTFOLIO_ROWS;
@@ -70,12 +104,23 @@ final class HubInvestView extends HubTabView {
         }
     }
 
+    /** What decides which widgets there are; the same shape keeps the boxes and what is typed in them. */
+    private String shape() {
+        return header(InvestPages.VIEW) + "|" + practice() + "|" + this.page.key(InvestPages.S_NAME) + "|" + header(InvestPages.PLAYERS_ON)
+                + "|" + header(SharePages.VOTE) + "|" + header(SharePages.VOTE_MINE) + "|" + header(SharePages.PAUSED)
+                + "|" + (header(SharePages.HELD) > 0L);
+    }
+
+    @Override
+    protected List<HubPage.Row> listRows() {
+        return company() ? super.listRows().stream().filter(HubSharesTab::order).toList() : super.listRows();
+    }
+
     @Override
     void accept(HubPage next) {
-        boolean wasPortfolio = portfolio();
-        boolean wasPractice = practice();
+        String before = shape();
         super.accept(next);
-        if (wasPortfolio != portfolio() || wasPractice != practice()) {
+        if (!before.equals(shape())) {
             this.step = Step.PICK;
             this.selected = null;
             this.sellAsked = false;
@@ -91,7 +136,7 @@ final class HubInvestView extends HubTabView {
         Button products = this.screen.button(Component.translatable("gui.neroeconomy.hub.invest.products"),
                 "gui.neroeconomy.hub.invest.products.tooltip", 8, 20, 36, 14,
                 () -> this.intents.send(HubAction.INVEST_VIEW, null, HubAction.InvestView.PRODUCTS.ordinal(), 0L, ""));
-        products.active = portfolio();
+        products.active = portfolio() || players();
         Button mine = this.screen.button(Component.translatable("gui.neroeconomy.hub.invest.portfolio"),
                 "gui.neroeconomy.hub.invest.portfolio.tooltip", 46, 20, 62, 14,
                 () -> this.intents.send(HubAction.INVEST_VIEW, null, HubAction.InvestView.PORTFOLIO.ordinal(), 0L, ""));
@@ -114,6 +159,18 @@ final class HubInvestView extends HubTabView {
         this.quoteButton = null;
         this.confirmButton = null;
         this.sellButton = null;
+        this.openButton = null;
+        this.buyShares = null;
+        this.sellShares = null;
+        this.cancelOrder = null;
+        if (companies()) {
+            initCompanies();
+            return;
+        }
+        if (company()) {
+            initCompany();
+            return;
+        }
         if (portfolio()) {
             pageButtons(8, 182);
             this.sellButton = this.screen.button(Component.empty(), "gui.neroeconomy.hub.invest.sell.tooltip", 150, 182,
@@ -122,6 +179,9 @@ final class HubInvestView extends HubTabView {
         }
         if (this.step == Step.PICK) {
             pageButtons(8, 150);
+            if (header(InvestPages.PLAYERS_ON) == 1L && !practice())
+                this.screen.button(Component.translatable(I + "players_open", header(InvestPages.PLAYERS)),
+                        I + "players_open.tooltip", 148, 35, 100, 13, () -> view(HubAction.InvestView.COMPANIES));
             this.screen.button(Component.translatable("gui.neroeconomy.hub.invest.next"),
                     "gui.neroeconomy.hub.invest.next.tooltip", 184, 150, 64, 14, () -> {
                         if (header(InvestPages.PICKED) != 1L || selectedRow() == null) return;
@@ -152,7 +212,7 @@ final class HubInvestView extends HubTabView {
         HubPage.Row row = selectedRow();
         this.sellAsked = false;
         // Picking a product asks the server for its price line; picking a holding asks for nothing yet.
-        if (row != null && !portfolio()) this.intents.send(HubAction.INVEST_PICK, row.id(), 0L, 0L, "");
+        if (row != null && !portfolio() && !players()) this.intents.send(HubAction.INVEST_PICK, row.id(), 0L, 0L, "");
     }
 
     // --- the steps ---------------------------------------------------------------------------
@@ -216,8 +276,155 @@ final class HubInvestView extends HubTabView {
         });
     }
 
+    // --- the players' companies --------------------------------------------------------------
+
+    private void view(HubAction.InvestView next) { this.intents.send(HubAction.INVEST_VIEW, null, next.ordinal(), 0L, ""); }
+
+    private void initCompanies() {
+        pageButtons(8, 180);
+        this.openButton = this.screen.button(Component.translatable(I + "open"), I + "open.tooltip", 150, 180, 98, 14,
+                () -> {
+                    HubPage.Row row = selectedRow();
+                    if (row != null) this.intents.send(HubAction.INVEST_SHARE_PICK, row.id(), 0L, 0L, "");
+                });
+    }
+
+    private void initCompany() {
+        this.screen.button(Component.translatable(I + "back"), I + "players_back.tooltip", 200, 34, 48, 12,
+                () -> view(HubAction.InvestView.COMPANIES));
+        this.shares = this.screen.box(this.shares, I + "share_count", 8, 120, 58, 7);
+        this.price = this.screen.box(this.price, I + "share_price", 70, 120, 58, 10);
+        this.buyShares = this.screen.button(Component.empty(), I + "share_buy.tooltip", 132, 120, 56, 14,
+                () -> trade("buy", HubAction.INVEST_SHARE_BUY));
+        this.sellShares = this.screen.button(Component.empty(), I + "share_sell.tooltip", 192, 120, 56, 14,
+                () -> trade("sell", HubAction.INVEST_SHARE_SELL));
+        if (voting() && header(SharePages.HELD) > 0L) voteButtons(HubAction.INVEST_SHARE_VOTE, 156);
+        this.cancelOrder = this.screen.button(Component.translatable(I + "share_cancel"), I + "share_cancel.tooltip", 194,
+                this.listY, 54, 14, () -> {
+                    HubPage.Row row = selectedRow();
+                    if (order(row)) this.intents.send(HubAction.INVEST_SHARE_CANCEL, row.id(), 0L, 0L, "");
+                });
+    }
+
+    private String tradeKey(String side) { return side + "-shares|" + number(this.shares) + "|" + number(this.price); }
+
+    private void trade(String side, HubAction action) {
+        long count = number(this.shares);
+        long each = number(this.price);
+        if (total(this.shares, this.price) > 0L)
+            press(tradeKey(side), () -> {
+                this.intents.send(action, null, count, each, "");
+                this.shares.setValue("");
+            });
+    }
+
+    private void tickPlayers() {
+        if (this.openButton != null) this.openButton.active = selectedRow() != null;
+        if (this.buyShares == null) return;
+        this.cancelOrder.active = order(selectedRow());
+        if (!this.armedFor.isEmpty() && !armed(tradeKey("buy")) && !armed(tradeKey("sell"))) disarm();
+        long total = total(this.shares, this.price);
+        long each = number(this.price);
+        boolean open = total > 0L && header(SharePages.PAUSED) != 1L && each >= header(SharePages.LOW)
+                && each <= header(SharePages.HIGH);
+        long count = number(this.shares);
+        this.buyShares.active = open && count <= header(SharePages.MOST_TO_BUY)
+                && total <= header(InvestPages.S_SPENDABLE);
+        this.sellShares.active = open && count <= header(SharePages.FREE) && header(SharePages.LOCK_LEFT) == 0L;
+        label(this.buyShares, I + "share_buy", armed(tradeKey("buy")));
+        label(this.sellShares, I + "share_sell", armed(tradeKey("sell")));
+    }
+
+    private void drawCompanies(GuiGraphicsExtractor g) {
+        EconomyHubScreen s = this.screen;
+        s.wrapped(g, Component.translatable(I + "players_note"), 8, 37, 240, EconomyHubScreen.WARNING);
+        drawRows(g, I + "players_none", (row, top) -> {
+            picture(g, row.num(0), 12, top + 1, 2);
+            Component last = Component.translatable(I + "each", String.valueOf(row.num(1)));
+            s.textRight(g, last, 246, top + 1, TexturedContainerScreen.CREDIT);
+            s.text(g, named(row.arg(0)), 32, top + 1, 208 - s.width(last), row.id().equals(this.selected)
+                    ? TexturedContainerScreen.SELECTED : TexturedContainerScreen.TITLE);
+            boolean vote = row.flag(InvestPages.FLAG_VOTE);
+            Component right = vote ? Component.translatable(I + "players_vote") : row.num(3) > 0L
+                    ? Component.translatable(I + "players_held", row.num(3)) : Component.empty();
+            s.textRight(g, right, 246, top + 9, vote ? EconomyHubScreen.WARNING : TexturedContainerScreen.TITLE);
+            s.text(g, Component.translatable(I + "players_worth", row.num(2)), 32, top + 9, 208 - s.width(right),
+                    TexturedContainerScreen.SUBTLE);
+        });
+        drawPageText(g, 54, 183);
+    }
+
+    private void drawCompany(GuiGraphicsExtractor g) {
+        EconomyHubScreen s = this.screen;
+        picture(g, header(InvestPages.S_LOGO), 8, 37, 2);
+        s.text(g, named(this.page.key(InvestPages.S_NAME)), 28, 37, 168, TexturedContainerScreen.TITLE);
+        readout(g, S + "last", Component.literal(String.valueOf(header(SharePages.LAST))), 28, 48, 96, TexturedContainerScreen.CREDIT);
+        readout(g, S + "worth", Component.literal(String.valueOf(header(SharePages.WORTH))), 132, 48, 116, TexturedContainerScreen.CREDIT);
+        drawLevels(g, SharePages.ROW_SELLERS, S + "for_sale", header(SharePages.FOR_SALE), 8);
+        drawLevels(g, SharePages.ROW_BUYERS, S + "wanted", header(SharePages.WANTED), 132);
+        long held = header(SharePages.HELD);
+        s.text(g, Component.translatable(I + "share_held", held, header(SharePages.TOTAL),
+                SharePages.percent(held, header(SharePages.TOTAL)), header(SharePages.MOST_TO_BUY)), 8, 99, 240,
+                TexturedContainerScreen.TITLE);
+        long lock = header(SharePages.LOCK_LEFT);
+        s.text(g, lock > 0L ? Component.translatable(I + "share_locked", timeLeft(lock))
+                : Component.translatable(I + "share_free", header(SharePages.FREE)), 8, 109, 240, lock > 0L
+                        ? EconomyHubScreen.WARNING : TexturedContainerScreen.SUBTLE);
+        drawTrade(g);
+        if (voting()) drawVote(g, Component.empty(), 8, 156, 172);
+        else s.text(g, Component.translatable(I + "share_orders"), 8, 157, 182, TexturedContainerScreen.TITLE);
+        drawRows(g, I + "share_orders_none", (row, top) -> drawOrder(g, row, this.rowH < 11 ? top - 1 : top, this.listW));
+    }
+
+    /** One side of the market: how many shares in all, then the best prices. Nobody's name is known here. */
+    private void drawLevels(GuiGraphicsExtractor g, String rowTitle, String key, long all, int x) {
+        EconomyHubScreen s = this.screen;
+        readout(g, key, Component.literal(String.valueOf(all)), x, 59, 116, TexturedContainerScreen.TITLE);
+        int y = 69;
+        for (HubPage.Row row : this.page.rows()) {
+            if (!rowTitle.equals(row.title())) continue;
+            s.text(g, Component.translatable(I + "share_level", row.num(1), row.num(0)), x + 6, y, 110,
+                    TexturedContainerScreen.CREDIT);
+            y += 9;
+        }
+        if (y == 69) s.text(g, Component.translatable(I + "share_level_none"), x + 6, y, 110, TexturedContainerScreen.SUBTLE);
+    }
+
+    private void drawTrade(GuiGraphicsExtractor g) {
+        EconomyHubScreen s = this.screen;
+        long count = number(this.shares);
+        long each = number(this.price);
+        long total = total(this.shares, this.price);
+        boolean buying = armed(tradeKey("buy"));
+        Component line;
+        int colour = TexturedContainerScreen.SUBTLE;
+        if (header(SharePages.PAUSED) == 1L) {
+            line = Component.translatable(I + "share_closed");
+            colour = EconomyHubScreen.WARNING;
+        } else if (buying || armed(tradeKey("sell"))) {
+            line = Component.translatable(I + (buying ? "share_buy_confirm" : "share_sell_confirm"), count, each, total);
+            colour = EconomyHubScreen.WARNING;
+        } else if (total > 0L && (each < header(SharePages.LOW) || each > header(SharePages.HIGH))) {
+            line = Component.translatable(I + "share_outside", header(SharePages.LOW), header(SharePages.HIGH));
+            colour = EconomyHubScreen.WARNING;
+        } else line = Component.translatable(I + "share_limits", header(SharePages.LOW), header(SharePages.HIGH));
+        s.wrapped(g, line, 8, 137, 240, colour);
+    }
+
+    private Component companyTooltip(int x, int y) {
+        Component vote = voteTooltip(Component.empty(), x, y);
+        if (vote != null) return vote;
+        if (y >= 48 && y < 58 && x >= 28) return Component.translatable(S + (x < 128 ? "last" : "worth") + ".tooltip");
+        if (y >= 59 && y < 97) return Component.translatable(S + (x < 128 ? "for_sale" : "wanted") + ".tooltip");
+        if (y >= 99 && y < 108) return Component.translatable(I + "share_held.tooltip");
+        if (y >= 109 && y < 118) return Component.translatable(header(SharePages.LOCK_LEFT) > 0L
+                ? I + "share_locked.tooltip" : I + "share_free.tooltip");
+        return null;
+    }
+
     @Override
     void tick() {
+        tickPlayers();
         if (this.confirmButton != null) {
             if (armed("buy|" + this.quotedCredits) && !quoteOk()) disarm();
             this.confirmButton.active = quoteOk();
@@ -245,8 +452,6 @@ final class HubInvestView extends HubTabView {
 
     // --- drawing -----------------------------------------------------------------------------
 
-    private static Component credits(long value) { return Component.translatable("gui.neroeconomy.hub.credits", value); }
-
     private static Component price(long cents) { return Component.literal(PriceText.credits(cents)); }
 
     private static Component signed(long value) {
@@ -261,6 +466,11 @@ final class HubInvestView extends HubTabView {
     @Override
     void draw(GuiGraphicsExtractor g) {
         EconomyHubScreen s = this.screen;
+        if (players()) {
+            if (company()) drawCompany(g);
+            else drawCompanies(g);
+            return;
+        }
         if (practice()) {
             s.fill(g, 8, 35, 240, 12, BANNER);
             s.text(g, Component.translatable(this.page.key(InvestPages.BANNER),
@@ -522,7 +732,7 @@ final class HubInvestView extends HubTabView {
      * draw it. Null when the pointer is not over a drawn chart.
      */
     private Component chartTooltip(int x, int y) {
-        if (portfolio() || header(InvestPages.PICK_BOND) == 1L) return null;
+        if (portfolio() || players() || header(InvestPages.PICK_BOND) == 1L) return null;
         int cx = 8;
         int cy;
         int h;
@@ -557,6 +767,9 @@ final class HubInvestView extends HubTabView {
     Component tooltipAt(int x, int y) {
         if (practice() && y >= 35 && y < 47 && x < 198) return Component.translatable("gui.neroeconomy.hub.invest.practice_banner.tooltip");
         HubPage.Row row = rowAt(x, y);
+        if (company()) return row == null ? companyTooltip(x, y) : orderTooltip(row);
+        if (companies()) return row == null ? null : Component.translatable(row.flag(InvestPages.FLAG_VOTE)
+                ? I + "players_row_vote.tooltip" : I + "players_row.tooltip", named(row.arg(0)));
         if (row == null) {
             Component chart = chartTooltip(x, y);
             if (chart != null) return chart;
